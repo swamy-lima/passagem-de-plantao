@@ -965,6 +965,23 @@ aside{height:calc(100dvh - 36px)}
 @media (max-width:640px){.fd-passos li{flex:1 1 44%}.fd-acao{flex:1 1 46%}.fd-grande{flex:1}}
 
 .perm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0}.perm-grid label{display:flex;gap:9px;align-items:center;background:#FBFAFF;border:1px solid #EDE8FA;border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer}.perm-grid input{width:20px;height:20px;accent-color:#7C3AED;flex:none}.user-perms{margin:6px 0 14px 44px}.user-perms summary{cursor:pointer;color:#6D3DF5;font-weight:700;padding:6px 0}
+
+/* mobile: trilho lateral de ícones estilo Instagram */
+@media(max-width:640px){
+ body{padding:0}
+ .shell{grid-template-columns:64px minmax(0,1fr);border-radius:0;min-height:100dvh}
+ aside{position:sticky;top:0;height:100dvh;padding:14px 8px;border-right:1px solid var(--line);border-bottom:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
+ .side-motiva{display:none}
+ nav{grid-template-columns:1fr;gap:10px;width:100%}
+ nav button{padding:12px 0;border-radius:16px}
+ nav button span{display:none}
+ nav button svg{width:24px;height:24px}
+ .side-user{display:block;margin-top:auto;padding:0}
+ .side-user .avatar{width:40px;height:40px;font-size:16px}
+ .side-user .quem,.side-user .ultimo-login,.side-logo .nome{display:none}
+ .side-logo{margin-top:10px}
+ main{padding:16px 12px 40px;min-width:0}
+}
 </style>
 </head>
 <body class="out">
