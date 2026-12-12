@@ -1500,10 +1500,10 @@ function guardarPosicao() {
     sessionStorage.setItem(POS_KEY, JSON.stringify({y: window.scrollY || 0, lista: lista ? lista.scrollTop : 0, view: S.view}));
   } catch (e) {}
 }
-function restaurarPosicao() {
+function restaurarPosicao(v) {
   try {
     const pos = JSON.parse(sessionStorage.getItem(POS_KEY) || 'null');
-    if (!pos) return;
+    if (!pos || pos.view !== v) return; /* trocar de aba volta ao topo; só recarregar a mesma aba mantém o ponto */
     requestAnimationFrame(() => {
       const lista = document.querySelector('.feed-lista');
       if (lista && pos.lista) lista.scrollTop = pos.lista;
@@ -1532,9 +1532,10 @@ function render(v) {
   if (v === 'consulta') lista();
   if (v === 'auditoria') AuditoriaMod.init();
   if (v === 'tarifas') AuditoriaMod.initTarifas();
-  restaurarPosicao();
+  restaurarPosicao(v);
 }
 async function go(v) {
+  if (v !== S.view) { try { sessionStorage.removeItem(POS_KEY); } catch (e) {} } /* aba nova começa no topo */
   S.view = v; document.querySelectorAll('nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (!cacheAt && v === 'painel') { entrarPainel(); return; } /* sem esperar o 'all' */
   if (!cacheAt) { /* outra tela na primeira carga: esqueleto vivo enquanto busca */
@@ -2518,7 +2519,7 @@ function tipos() {
   <div class="card"><h3>Quem está online agora</h3><div id="presenca-admin"><p class="meta">Buscando quem está conectado…</p></div>
   <p class="meta">Bolinha verde: perfil com o sistema aberto agora, em qualquer computador. Atualiza sozinho a cada 30 segundos.</p></div>
   <div class="card"><h3>Usuários</h3>
-  <div class="add" style="grid-template-columns:1fr 1fr 1fr auto"><div><label for="un">Nome</label><input id="un" maxlength="40" placeholder="Maria Silva"></div><div><label for="ul">Login</label><input id="ul" maxlength="20" autocapitalize="none" placeholder="maria"></div><div><label for="us">Senha</label><input id="us" type="password" autocomplete="new-password"></div><button class="btn" onclick="addUser()">Cadastrar</button></div>
+  <div class="add" style="grid-template-columns:1fr 1fr 1fr auto"><div><label for="un">Nome</label><input id="un" maxlength="40" placeholder="Maria Silva"></div><div><label for="ul">Login</label><input id="ul" maxlength="20" autocapitalize="none" placeholder="maria"></div><div><label for="us">Senha (4–8)</label><input id="us" type="password" autocomplete="new-password"></div><button class="btn" onclick="addUser()">Cadastrar</button></div>
   <p class="meta" style="margin-top:12px"><b>O que este login pode acessar?</b> Marque as caixinhas. Já vêm marcadas as da recepção; ajuste para cada pessoa. Quem tiver <b>Cadastros</b> marcado gerencia usuários, mas nunca altera a conta do Swamy.</p>
   ${permsHtml('novo-perm', PERMS_PADRAO, false)}
   <div style="margin-top:10px">${S.users.map(linhaUser).join('')}</div>
@@ -2531,12 +2532,12 @@ function tipos() {
   <p class="meta">O novo tipo passa a aparecer na passagem, na consulta e nos gráficos do painel.</p></div>
   <div class="card"><h3>Tipos existentes</h3>${Object.keys(CAT).map(k => `<div class="chk"><span class="b" style="background:${CAT[k][1]}">${esc(CAT[k][0])}</span><div style="flex:1" class="meta">${uso(k)} registro(s)${k in CAT0 ? ' · padrão' : ''}</div>${k in CAT0 ? '' : `<button class="btn ghost del" onclick="delTipo('${k}')">Excluir</button>`}</div>`).join('')}</div>`;
 }
-const cardSenha = () => `<div class="card"><h3>Alterar minha senha</h3><div class="add" style="grid-template-columns:1fr 1fr auto"><div><label for="sa">Senha atual</label><input id="sa" type="password" autocomplete="current-password"></div><div><label for="sn">Nova senha (mínimo 4)</label><input id="sn" type="password" autocomplete="new-password"></div><button class="btn" onclick="trocaSenha()">Salvar</button></div></div>`;
+const cardSenha = () => `<div class="card"><h3>Alterar minha senha</h3><div class="add" style="grid-template-columns:1fr 1fr auto"><div><label for="sa">Senha atual</label><input id="sa" type="password" autocomplete="current-password"></div><div><label for="sn">Nova senha (4 a 8 caracteres)</label><input id="sn" type="password" autocomplete="new-password"></div><button class="btn" onclick="trocaSenha()">Salvar</button></div></div>`;
 async function addUser() {
   if (!exigir('cadastros', 'Cadastros')) return;
   const nome = $('#un').value.trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()), login = $('#ul').value.trim().toLowerCase(), senha = $('#us').value;
   if (!nome || !/^[a-z0-9._-]{3,20}$/.test(login)) { toast('Informe o nome e um login de 3 a 20 letras minúsculas ou números.'); return; }
-  if (senha.length < 4) { toast('A senha precisa ter pelo menos 4 caracteres.'); return; }
+  if (senha.length < 4 || senha.length > 8) { toast('A senha precisa ter de 4 a 8 caracteres.'); return; }
   const permissoes = lerPerms('novo-perm');
   try { await api('saveUser', {user:{nome, login, senha, permissoes}}); S.users.push({id:'tmp-' + uid(), nome, login, perfil:'', permissoes}); tocarCache(); confirmacao('Usuário cadastrado com as permissões marcadas e conferido.'); render('tipos'); sincronizar('tipos'); } catch (e) { erroConfirmacao('Não foi possível cadastrar: ' + e.message); }
 }
@@ -2565,10 +2566,13 @@ async function delUser(id) {
 async function resetSenha(id) {
   const u = S.users.find(x => x.id === id);
   if (u && ehMestreUser(u)) { erroConfirmacao('A senha do Swamy só ele mesmo troca, em Alterar minha senha.'); return; }
-  const senha = await pedirTexto('Nova senha para este usuário (mínimo 4 caracteres):'); if (!senha) return;
+  const senha = await pedirTexto('Nova senha para este usuário (4 a 8 caracteres):'); if (!senha) return;
+  if (senha.length < 4 || senha.length > 8) { toast('A senha precisa ter de 4 a 8 caracteres.'); return; }
   try { await api('resetPass', {id, senha}); tocarCache(); confirmacao('Senha redefinida e conferida.'); } catch (e) { erroConfirmacao('Não foi possível redefinir: ' + e.message); }
 }
 async function trocaSenha() {
+  const nova = $('#sn').value;
+  if (nova.length < 4 || nova.length > 8) { toast('A nova senha precisa ter de 4 a 8 caracteres.'); return; }
   try { await api('changePass', {atual:$('#sa').value, nova:$('#sn').value}); tocarCache(); confirmacao('Senha alterada e conferida.'); $('#sa').value = ''; $('#sn').value = ''; } catch (e) { erroConfirmacao(e.message); }
 }
 
@@ -2782,7 +2786,7 @@ async function pingPresenca() {
     if (adm && r.perfis) {
       const fmt = em => { if (!em) return 'nunca entrou';
         const d = new Date(em), hoje = new Date();
-        return 'último login ' + (d.toDateString() === hoje.toDateString() ? 'hoje' : d.toLocaleDateString('pt-BR')) +
+        return 'visto por último ' + (d.toDateString() === hoje.toDateString() ? 'hoje' : d.toLocaleDateString('pt-BR')) +
           ' às ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); };
       adm.innerHTML = r.perfis.slice().sort((a,b) => (b.online - a.online) || String(b.ultimo_em).localeCompare(String(a.ultimo_em)))
         .map(u => `<div class="presenca-linha"><span class="presenca-ponto${u.online ? ' on' : ''}"></span><b>${esc(u.nome)}</b><span class="meta">${esc(u.login)} · ${u.online ? '<b style="color:#16A34A">online agora</b>' : fmt(u.ultimo_em)}</span></div>`).join('');
@@ -2833,13 +2837,13 @@ async function doLogin(e) {
   await proximoFrame(); /* garante a pintura do feedback antes do trabalho pesado */
   try {
     const j = await api('login', {login:loginDigitado, senha:senhaDigitada});
-    S.token = j.token; S.eu = j.eu; cacheAt = 0; assinatura = '';
+    S.token = j.token; S.eu = j.eu; cacheAt = 0; assinatura = ''; try { sessionStorage.removeItem(POS_KEY); } catch (x) {}
     limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria();
     try { sessionStorage.setItem('tk', j.token); sessionStorage.setItem('tk_url', location.href); } catch (x) {} /* sessão vale nesta operação/arquivo */
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} setMe(); telaLogin(); }
+function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); sessionStorage.removeItem(POS_KEY); } catch (x) {} setMe(); telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
@@ -5278,7 +5282,7 @@ function waBaixar() {
   if (waImagens.length) confirmacao('Download do JPEG iniciado. Anexe no grupo do WhatsApp.');
 }
 /*WA-FIM*/
-if (API_URL && !S.token) telaLogin(); else go('painel');
+if (API_URL && !S.token) telaLogin(); else { try { const pos = JSON.parse(sessionStorage.getItem(POS_KEY) || 'null'); if (pos && VIEWS[pos.view]) S.view = pos.view; } catch (e) {} go(S.view); }
 </script>
 <script>
 /* ---------- diálogos internos (substituem confirm/prompt do navegador,
