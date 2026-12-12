@@ -970,21 +970,19 @@ aside{height:calc(100dvh - 36px)}
 </head>
 <body class="out">
 <script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style>.login{display:none!important}/* mobile e tablet: trilho lateral de ícones estilo Instagram */
-@media(max-width:1400px){
- body{padding:0}
- .shell{grid-template-columns:64px minmax(0,1fr);border-radius:0;min-height:100dvh}
- aside{position:sticky;top:0;height:100dvh;padding:14px 8px;border-right:1px solid var(--line);border-bottom:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
- .side-motiva{display:none}
- nav{grid-template-columns:1fr;gap:10px;width:100%}
- nav button{padding:12px 0;border-radius:16px}
- nav button span{display:none}
- nav button svg{width:24px;height:24px}
- .side-user{display:block;margin-top:auto;padding:0}
- .side-user .avatar{width:40px;height:40px;font-size:16px}
- .side-user>*:not(.avatar),.side-logo .nome{display:none!important}
- .side-logo{margin-top:10px}
- main{padding:16px 12px 40px;min-width:0}
-}
+body.dispositivo-movel{padding:0}
+body.dispositivo-movel .shell{grid-template-columns:64px minmax(0,1fr);border-radius:0;min-height:100dvh}
+body.dispositivo-movel aside{position:sticky;top:0;height:100dvh;padding:14px 8px;border-right:1px solid var(--line);border-bottom:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
+body.dispositivo-movel .side-motiva{display:none}
+body.dispositivo-movel nav{grid-template-columns:1fr;gap:10px;width:100%}
+body.dispositivo-movel nav button{padding:12px 0;border-radius:16px}
+body.dispositivo-movel nav button span{display:none}
+body.dispositivo-movel nav button svg{width:24px;height:24px}
+body.dispositivo-movel .side-user{display:block;margin-top:auto;padding:0}
+body.dispositivo-movel .side-user .avatar{width:40px;height:40px;font-size:16px}
+body.dispositivo-movel .side-user>*:not(.avatar),body.dispositivo-movel .side-logo .nome{display:none!important}
+body.dispositivo-movel .side-logo{margin-top:10px}
+body.dispositivo-movel main{padding:16px 12px 40px;min-width:0}
 </style>');}}catch(e){}</script>
 <div class="shell">
 <aside>
@@ -5270,5 +5268,6 @@ function pedirTexto(msg) {
   });
 }
 </script>
+<script>(function(){function detectar(){var ua=navigator.userAgent||'';var toque=navigator.maxTouchPoints>0;var movel=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)||(toque&&Math.min(screen.width,screen.height)<=900);document.body.classList.toggle('dispositivo-movel',movel);document.body.classList.toggle('dispositivo-pc',!movel);}detectar();addEventListener('resize',detectar);})();</script>
 </body>
 </html>
