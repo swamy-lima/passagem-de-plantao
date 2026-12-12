@@ -967,26 +967,12 @@ aside{height:calc(100dvh - 36px)}
 .perm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0}.perm-grid label{display:flex;gap:9px;align-items:center;background:#FBFAFF;border:1px solid #EDE8FA;border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer}.perm-grid input{width:20px;height:20px;accent-color:#7C3AED;flex:none}.user-perms{margin:6px 0 14px 44px}.user-perms summary{cursor:pointer;color:#6D3DF5;font-weight:700;padding:6px 0}
 
 /* mobile e tablet: trilho lateral de ícones estilo Instagram */
-body.dispositivo-movel{padding:0}
-body.dispositivo-movel .shell{grid-template-columns:64px minmax(0,1fr);border-radius:0;min-height:100dvh}
-body.dispositivo-movel aside{position:sticky;top:0;height:100dvh;padding:14px 8px;border-right:1px solid var(--line);border-bottom:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
-body.dispositivo-movel .side-motiva{display:none}
-body.dispositivo-movel nav{grid-template-columns:1fr;gap:10px;width:100%}
-body.dispositivo-movel nav button{padding:12px 0;border-radius:16px}
-body.dispositivo-movel nav button span{display:none}
-body.dispositivo-movel nav button svg{width:24px;height:24px}
-body.dispositivo-movel .side-user{display:block;margin-top:auto;padding:0}
-body.dispositivo-movel .side-user .avatar{width:40px;height:40px;font-size:16px}
-body.dispositivo-movel .side-user>*:not(.avatar),body.dispositivo-movel .side-logo .nome{display:none!important}
-body.dispositivo-movel .side-logo{margin-top:10px}
-body.dispositivo-movel main{padding:16px 12px 40px;min-width:0}
 /* responsividade adaptativa por largura */
 .shell{max-width:1600px;margin-inline:auto}
 img{max-width:100%;height:auto}
 main{min-width:0}
 @media(max-width:767px){
- body.dispositivo-pc .shell{grid-template-columns:64px minmax(0,1fr)}
-}
+ }
 @media(max-width:480px){
  main{padding:12px 10px 36px}
  .feed-item{padding:14px}
@@ -998,7 +984,44 @@ main{min-width:0}
 </style>
 </head>
 <body class="out">
-<script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style>.login{display:none!important}</style>');}}catch(e){}</script>
+<script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style>.login{display:none!important}
+/* responsividade por largura (bloco final) */
+@media(min-width:2200px){body:not(.out) .shell{max-width:1900px}}
+@media(min-width:768px) and (max-width:1023px){
+ body:not(.out) .shell{grid-template-columns:88px minmax(0,1fr)}
+ body:not(.out) .side-motiva,body:not(.out) .side-user{display:none!important}
+ body:not(.out) nav{grid-template-columns:1fr;gap:8px}
+ body:not(.out) nav button{padding:10px 2px;font-size:10.5px}
+ body:not(.out) nav button span{font-size:10.5px}
+}
+@media(min-width:768px) and (max-width:1023px) and (orientation:landscape){body:not(.out) .feed-layout{grid-template-columns:1fr 1fr}}
+@media(max-width:767px){
+ body:not(.out) .shell{display:flex;flex-direction:column}
+ body:not(.out) aside{display:contents}
+ body:not(.out) main{order:1;padding-bottom:calc(76px + env(safe-area-inset-bottom) + 28px)}
+ body:not(.out) .side-motiva{order:2}
+ body:not(.out) .side-logo{order:3}
+ body:not(.out) .side-user{display:none!important}
+ body:not(.out) nav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+ body:not(.out) nav::-webkit-scrollbar{display:none}
+ body:not(.out) nav button{min-width:68px;min-height:52px;scroll-snap-align:center;padding:6px 4px}
+ body:not(.out) nav button span{font-size:10.5px}
+ body:not(.out) nav button[hidden]{display:none!important}
+ body:not(.out) .fab-novo{bottom:calc(92px + env(safe-area-inset-bottom))}
+ body:not(.out) #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+ body:not(.out) .modal-fundo{align-items:flex-end}
+ body:not(.out) .modal-card{width:100%;max-height:92dvh;border-radius:24px 24px 0 0}
+ body:not(.out) input,body:not(.out) select,body:not(.out) textarea{font-size:16px;min-height:44px}
+ body:not(.out) .btn{min-height:44px}
+ body:not(.out) .rowA,body:not(.out) .rowB,body:not(.out) .feed-layout,body:not(.out) .row{grid-template-columns:1fr}
+ body:not(.out) .quick{grid-template-columns:1fr 1fr}
+ body:not(.out) .scroll{overflow-x:auto}
+ body:not(.out) .scroll table{min-width:560px}
+ .cv-slide{pointer-events:none;isolation:isolate}
+ .cv-slide.on{pointer-events:auto;z-index:2}
+}
+@media(max-width:767px) and (max-height:480px){body:not(.out) nav button{min-height:44px}}
+</style>');}}catch(e){}</script>
 <div class="shell">
 <aside>
   <div class="side-motiva" id="motiva"></div>
@@ -5284,5 +5307,6 @@ function pedirTexto(msg) {
 }
 </script>
 <script>(function(){function detectar(){var ua=navigator.userAgent||'';var toque=navigator.maxTouchPoints>0;var movel=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)||(toque&&Math.min(screen.width,screen.height)<=900);document.body.classList.toggle('dispositivo-movel',movel);document.body.classList.toggle('dispositivo-pc',!movel);}detectar();addEventListener('resize',detectar);})();</script>
+<script>(function(){var nav=document.querySelector('nav');if(!nav)return;function centro(){var b=nav.querySelector('button.on');if(b)b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}new MutationObserver(centro).observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});})();</script>
 </body>
 </html>
