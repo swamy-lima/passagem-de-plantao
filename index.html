@@ -1007,7 +1007,7 @@ const fmt = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
 const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const dias = d => Math.max(0, Math.round((new Date(hoje()) - new Date(String(d).slice(0, 10))) / 864e5));
 const cat = c => CAT[c] || ['Outro', '#777'];
-let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaAutor:'', notaAutorLogin:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:'', apto:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
+let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaAutor:'', notaAutorLogin:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], acessos:[], feed:{q:'', cat:'', apto:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
 
 /* ---------- dados: planilha (API_URL) ou modo demonstração ---------- */
 const KEY = 'passagem_demo'; let mem = null;
@@ -1084,7 +1084,7 @@ let cacheAt = 0, carregando = null, assinatura = '';
 const TTL = 60000;
 function assinar() { let h = S.itens.length * 31 + S.turnos.length; for (const i of S.itens) h = (h * 33 + i.id.length + String(i.descricao || '').length * 7 + String(i.apto || '').length * 13 + (i.status === 'aberto' ? 7 : 13)) % 1e9; return h + ':' + S.users.length + ':' + S.tipos.length + ':' + (S.notaEm || '') + ':' + (S.nota ? S.nota.length : 0) + ':' + (S.layoutEm || '') + ':' + (S.fotoEm || '') + ':' + S.fotos.map(f => f.login + f.foto.length).join(','); }
 function aplicarDados(d) {
-  S.turnos = d.turnos || []; S.itens = d.itens || []; S.tipos = d.tipos || []; S.users = d.usuarios || []; if (d.eu) S.eu = d.eu;
+  S.turnos = d.turnos || []; S.acessos = d.acessos || []; S.itens = d.itens || []; S.tipos = d.tipos || []; S.users = d.usuarios || []; if (d.eu) S.eu = d.eu;
   Object.keys(CAT).forEach(k => { if (!(k in CAT0)) delete CAT[k]; });
   S.tipos.forEach(t => CAT[t.id] = [t.nome, t.cor || '#6B46C1']);
   adotarNota(d);
@@ -4576,6 +4576,19 @@ function resumoGerencia(itens, auditorias) {
     rotulo:nota >= 80 ? 'Sob controle' : nota >= 55 ? 'Atenção' : 'Crítico'};
 }
 let gerenciaAuditorias = null, gerenciaFonte = '';
+
+function plantonistaAtual() {
+  const agora = new Date(); const h = agora.getHours();
+  const inicio = new Date(agora); inicio.setMinutes(0,0,0);
+  if (h >= 19) inicio.setHours(19); else if (h >= 7) inicio.setHours(7); else { inicio.setDate(inicio.getDate()-1); inicio.setHours(19); }
+  const rotulo = inicio.getHours() === 7 ? 'Plantão do dia · 7h às 19h' : 'Plantão da noite · 19h às 7h';
+  const janela = (S.acessos || []).map(a => ({login:String(a.login||''), nome:String(a.nome||''), em:new Date(a.em)})).filter(a => !isNaN(a.em) && a.em >= new Date(inicio.getTime() - 3600e3)).sort((a,b) => a.em - b.em);
+  let quem = janela[0] || null;
+  if (!quem && S.turnos.length) { const t = S.turnos[S.turnos.length-1]; quem = {login:'', nome:String(t.plantonista||'')}; }
+  if (!quem || !quem.nome) quem = {login:S.eu.login, nome:S.eu.nome};
+  const foto = (S.fotos || []).find(f => f.login === quem.login) || (quem.login === S.eu.login && S.foto ? {foto:S.foto} : null);
+  return {nome:quem.nome, rotulo:rotulo, foto:foto ? foto.foto : ''};
+}
 function gerencia() {
   if (!pode('gerencia')) return '<h2>Gerência</h2><div class="empty">Esta área é só para a gerência. O seu usuário não tem acesso a ela.</div>';
   if (gerenciaAuditorias === null) setTimeout(carregarGerencia, 60);
@@ -4612,6 +4625,11 @@ function gerencia() {
     '<div><div style="font-size:13px;letter-spacing:2px;font-weight:700;color:#9FB6CC">PAINEL DA GERÊNCIA</div>' +
     '<h2 style="color:#fff;margin:4px 0 2px;font-size:28px">Como está o hotel hoje</h2>' +
     '<div style="color:#C7D5E4">' + fmt(hoje()) + ' · visão rápida, sem precisar ler relatório</div></div>' +
+    (() => { const pl = plantonistaAtual(); return '<div style="display:flex;align-items:center;gap:14px;background:#ffffff14;border-radius:18px;padding:14px 20px">' +
+    (pl.foto ? '<img src="' + pl.foto + '" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #7FB3E8">' : '<div style="width:64px;height:64px;border-radius:50%;background:#2B6CB0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800">' + esc(pl.nome.charAt(0).toUpperCase()) + '</div>') +
+    '<div><div style="font-size:12px;letter-spacing:2px;font-weight:700;color:#9FB6CC">PLANTONISTA AGORA</div>' +
+    '<div style="font-size:22px;font-weight:800">' + esc(pl.nome) + '</div>' +
+    '<div style="color:#C7D5E4;font-size:13px">' + pl.rotulo + '</div></div></div>'; })() +
     '<div style="text-align:center;background:#ffffff14;border-radius:18px;padding:14px 26px">' +
     '<div style="font-size:52px;font-weight:800;color:' + corNota + ';line-height:1">' + r.nota + '<span style="font-size:20px;color:#9FB6CC">/100</span></div>' +
     '<div style="font-weight:800;letter-spacing:1px">' + r.rotulo.toUpperCase() + '</div></div></div>' +
