@@ -994,7 +994,7 @@ body.out aside{display:none!important}
 @media(min-width:768px) and (max-width:1023px) and (orientation:landscape){body:not(.out) .feed-layout{grid-template-columns:1fr 1fr}}
 @media(max-width:767px){
  body:not(.out) .shell{display:flex;flex-direction:column}
- body:not(.out) aside{display:contents}
+ body:not(.out) .shell>aside{display:contents}
  body:not(.out) main{order:1;padding-bottom:calc(76px + env(safe-area-inset-bottom) + 28px)}
  body:not(.out) .side-motiva{order:2}
  body:not(.out) .side-logo{order:3}
@@ -1021,7 +1021,7 @@ body.out aside{display:none!important}
 
 @media(max-width:1023px){
  body:not(.out) .shell{display:block;margin-left:72px;width:calc(100% - 72px)}
- body:not(.out) aside{display:flex;flex-direction:column;align-items:center;position:fixed;left:0;top:0;width:72px;height:100dvh;z-index:40;background:#fff;padding:14px 8px;overflow-y:auto}
+ body:not(.out) .shell>aside{display:flex;flex-direction:column;align-items:center;position:fixed;left:0;top:0;width:72px;height:100dvh;z-index:40;background:#fff;padding:14px 8px;overflow-y:auto}
  body:not(.out) .side-motiva,body:not(.out) .side-user{display:none!important}
  body:not(.out) nav{position:static;display:grid;grid-template-columns:1fr;gap:10px;background:none;border:0;padding:0;overflow:visible}
  body:not(.out) nav button{min-width:0;min-height:52px;padding:10px 2px}
@@ -1034,6 +1034,8 @@ body.out aside{display:none!important}
 @media(max-width:1023px){html,body{overflow-x:hidden}body:not(.out) main{min-width:0;max-width:100%}body:not(.out) .shell{max-width:calc(100% - 72px)}* {min-width:0}}
 
 @media(max-width:1023px){body:not(.out) .feed-layout{grid-template-columns:1fr!important}body:not(.out) .col-notas,body:not(.out) .col-feed{width:100%!important;max-width:100%!important}}
+
+@media(max-width:1023px){.perm-grid{grid-template-columns:minmax(0,1fr)!important}.user-perms{margin-left:0!important}}
 </style>
 </head>
 <body class="out">
