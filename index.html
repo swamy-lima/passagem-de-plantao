@@ -1524,7 +1524,7 @@ function render(v) {
     v = livre;
   }
   desligarObserverCards();
-  document.body.dataset.view = v;
+  document.body.dataset.view = v; window.scrollTo(0,0);
   setMe();
   $('#app').innerHTML = (API_URL ? '' : '<div class="demo">Modo demonstração: os dados ficam só neste navegador. Para gravar na planilha, preencha <b>API_URL</b> no início do arquivo.</div>') + VIEWS[v]();
   if (v === 'painel') observarCards();
