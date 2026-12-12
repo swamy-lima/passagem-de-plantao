@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="build" content="notas-2">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
@@ -545,7 +546,13 @@ aside{height:calc(100dvh - 36px)}
 .feed-side .note-clear:hover{background:#ffffff38}
 .feed-side #rascunho{background:#fff;border:0;border-radius:14px}
 .feed-side .note-foot{color:#ffffffbf}
+/* bloco de notas: mais área branca (menos moldura roxa) */
 .feed-side .activity.note,.painel .activity.note{padding:8px 8px 10px;gap:6px}
+.feed-side .activity.note{min-height:340px}
+.activity.note .note-head{padding:2px 8px 0}
+.activity.note .note-foot{padding:0 8px;font-size:11px;line-height:1.35}
+.activity.note #rascunho{border:0;border-radius:14px;padding:16px 18px}
+@media (max-width:700px){.feed-side .activity.note{min-height:300px}}
 /* apartamentos em tamanho fixo, sem esticar */
 .feed-mapa .tiles{grid-template-columns:repeat(auto-fill,74px);justify-content:start}
 .feed-mapa .tile{width:74px}
@@ -968,12 +975,26 @@ aside{height:calc(100dvh - 36px)}
 .perm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:10px 0}.perm-grid label{display:flex;gap:9px;align-items:center;background:#FBFAFF;border:1px solid #EDE8FA;border-radius:12px;padding:10px 12px;font-size:14px;cursor:pointer}.perm-grid input{width:20px;height:20px;accent-color:#7C3AED;flex:none}.user-perms{margin:6px 0 14px 44px}.user-perms summary{cursor:pointer;color:#6D3DF5;font-weight:700;padding:6px 0}
 
 /* mobile e tablet: trilho lateral de ícones estilo Instagram */
+body.dispositivo-movel{padding:0}
+body.dispositivo-movel .shell{grid-template-columns:64px minmax(0,1fr);border-radius:0;min-height:100dvh}
+body.dispositivo-movel aside{position:sticky;top:0;height:100dvh;padding:14px 8px;border-right:1px solid var(--line);border-bottom:0;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
+body.dispositivo-movel .side-motiva{display:none}
+body.dispositivo-movel nav{grid-template-columns:1fr;gap:10px;width:100%}
+body.dispositivo-movel nav button{padding:12px 0;border-radius:16px}
+body.dispositivo-movel nav button span{display:none}
+body.dispositivo-movel nav button svg{width:24px;height:24px}
+body.dispositivo-movel .side-user{display:block;margin-top:auto;padding:0}
+body.dispositivo-movel .side-user .avatar{width:40px;height:40px;font-size:16px}
+body.dispositivo-movel .side-user>*:not(.avatar),body.dispositivo-movel .side-logo .nome{display:none!important}
+body.dispositivo-movel .side-logo{margin-top:10px}
+body.dispositivo-movel main{padding:16px 12px 40px;min-width:0}
 /* responsividade adaptativa por largura */
 .shell{max-width:1600px;margin-inline:auto}
 img{max-width:100%;height:auto}
 main{min-width:0}
 @media(max-width:767px){
- }
+ body.dispositivo-pc .shell{grid-template-columns:64px minmax(0,1fr)}
+}
 @media(max-width:480px){
  main{padding:12px 10px 36px}
  .feed-item{padding:14px}
@@ -982,61 +1003,6 @@ main{min-width:0}
 @media(min-width:1440px){
  main{padding-inline:clamp(24px,4vw,64px)}
 }
-/* responsividade por largura (bloco final) */
-body.out aside{display:none!important}
-@media(min-width:2200px){body:not(.out) .shell{max-width:1900px}}
-@media(min-width:768px) and (max-width:1023px){
- body:not(.out) .shell{grid-template-columns:88px minmax(0,1fr)}
- body:not(.out) .side-motiva,body:not(.out) .side-user{display:none!important}
- body:not(.out) nav{grid-template-columns:1fr;gap:8px}
- body:not(.out) nav button{padding:10px 2px;font-size:10.5px}
- body:not(.out) nav button span{font-size:10.5px}
-}
-@media(min-width:768px) and (max-width:1023px) and (orientation:landscape){body:not(.out) .feed-layout{grid-template-columns:1fr 1fr}}
-@media(max-width:767px){
- body:not(.out) .shell{display:flex;flex-direction:column}
- body:not(.out) .shell>aside{display:contents}
- body:not(.out) main{order:1;padding-bottom:calc(76px + env(safe-area-inset-bottom) + 28px)}
- body:not(.out) .side-motiva{order:2}
- body:not(.out) .side-logo{order:3}
- body:not(.out) .side-user{display:none!important}
- body:not(.out) nav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
- body:not(.out) nav::-webkit-scrollbar{display:none}
- body:not(.out) nav button{min-width:68px;min-height:52px;scroll-snap-align:center;padding:6px 4px}
- body:not(.out) nav button span{font-size:10.5px}
- body:not(.out) nav button[hidden]{display:none!important}
- body:not(.out) .fab-novo{bottom:calc(92px + env(safe-area-inset-bottom))}
- body:not(.out) #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
- body:not(.out) .modal-fundo{align-items:flex-end}
- body:not(.out) .modal-card{width:100%;max-height:92dvh;border-radius:24px 24px 0 0}
- body:not(.out) input,body:not(.out) select,body:not(.out) textarea{font-size:16px;min-height:44px}
- body:not(.out) .btn{min-height:44px}
- body:not(.out) .rowA,body:not(.out) .rowB,body:not(.out) .feed-layout,body:not(.out) .row{grid-template-columns:1fr}
- body:not(.out) .quick{grid-template-columns:1fr 1fr}
- body:not(.out) .scroll{overflow-x:auto}
- body:not(.out) .scroll table{min-width:560px}
- .cv-slide{pointer-events:none;isolation:isolate}
- .cv-slide.on{pointer-events:auto;z-index:2}
-}
-@media(max-width:767px) and (max-height:480px){body:not(.out) nav button{min-height:44px}}
-
-@media(max-width:1023px){
- body:not(.out) .shell{display:block;margin-left:72px;width:calc(100% - 72px)}
- body:not(.out) .shell>aside{display:flex;flex-direction:column;align-items:center;position:fixed;left:0;top:0;width:72px;height:100dvh;z-index:40;background:#fff;padding:14px 8px;overflow-y:auto}
- body:not(.out) .side-motiva,body:not(.out) .side-user{display:none!important}
- body:not(.out) nav{position:static;display:grid;grid-template-columns:1fr;gap:10px;background:none;border:0;padding:0;overflow:visible}
- body:not(.out) nav button{min-width:0;min-height:52px;padding:10px 2px}
- body:not(.out) nav button span{font-size:10px}
- body:not(.out) main{order:initial;padding-bottom:40px}
- body:not(.out) .side-logo{margin-top:auto}
- body:not(.out) .side-logo .nome{display:none}
-}
-
-@media(max-width:1023px){html,body{overflow-x:hidden}body:not(.out) main{min-width:0;max-width:100%}body:not(.out) .shell{max-width:calc(100% - 72px)}* {min-width:0}}
-
-@media(max-width:1023px){body:not(.out) .feed-layout{grid-template-columns:1fr!important}body:not(.out) .col-notas,body:not(.out) .col-feed{width:100%!important;max-width:100%!important}}
-
-@media(max-width:1023px){.perm-grid{grid-template-columns:minmax(0,1fr)!important}.user-perms{margin-left:0!important}}
 </style>
 </head>
 <body class="out">
@@ -1062,7 +1028,8 @@ body.out aside{display:none!important}
 </div>
 <div id="toast"></div>
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbzq06wJsMa75GWt0D-JsYDAOIAfsu-pU2QpnBv5hhQ1cFe_wMweY2EDUFJj_D7pZeU6-g/exec'; // cole aqui a URL /exec do Apps Script (veja Code.gs)
+console.log('build notas-2');
+const API_URL = 'https://script.google.com/macros/s/REMOVIDO_NA_COPIA_DE_AUDITORIA/exec'; // cole aqui a URL /exec do Apps Script (veja Code.gs)
 const CAT = {
   informacao:['Informação importante','#2B6CB0'], pendencia:['Pendência','#C05621'],
   chefia:['Para a chefia','#805AD5'], autorizacao:['Ordem / regra fixa','#0F766E'], maleiro:['Maleiro','#2F855A'],
@@ -1501,10 +1468,10 @@ function guardarPosicao() {
     sessionStorage.setItem(POS_KEY, JSON.stringify({y: window.scrollY || 0, lista: lista ? lista.scrollTop : 0, view: S.view}));
   } catch (e) {}
 }
-function restaurarPosicao(v) {
+function restaurarPosicao() {
   try {
     const pos = JSON.parse(sessionStorage.getItem(POS_KEY) || 'null');
-    if (!pos || pos.view !== v) return; /* trocar de aba volta ao topo; só recarregar a mesma aba mantém o ponto */
+    if (!pos) return;
     requestAnimationFrame(() => {
       const lista = document.querySelector('.feed-lista');
       if (lista && pos.lista) lista.scrollTop = pos.lista;
@@ -1525,7 +1492,7 @@ function render(v) {
     v = livre;
   }
   desligarObserverCards();
-  document.body.dataset.view = v; window.scrollTo(0,0);
+  document.body.dataset.view = v;
   setMe();
   $('#app').innerHTML = (API_URL ? '' : '<div class="demo">Modo demonstração: os dados ficam só neste navegador. Para gravar na planilha, preencha <b>API_URL</b> no início do arquivo.</div>') + VIEWS[v]();
   if (v === 'painel') observarCards();
@@ -1533,10 +1500,9 @@ function render(v) {
   if (v === 'consulta') lista();
   if (v === 'auditoria') AuditoriaMod.init();
   if (v === 'tarifas') AuditoriaMod.initTarifas();
-  restaurarPosicao(v);
+  restaurarPosicao();
 }
 async function go(v) {
-  if (v !== S.view) { try { sessionStorage.removeItem(POS_KEY); } catch (e) {} } /* aba nova começa no topo */
   S.view = v; document.querySelectorAll('nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (!cacheAt && v === 'painel') { entrarPainel(); return; } /* sem esperar o 'all' */
   if (!cacheAt) { /* outra tela na primeira carga: esqueleto vivo enquanto busca */
@@ -1680,7 +1646,7 @@ function blocoNotasHtml() {
     'onkeydown="if(event.key===\'Enter\' && !event.shiftKey){event.preventDefault();adicionarEntradaNota(event);}" ' +
     'style="border:0;outline:0;resize:none;font-size:15px;line-height:1.5;color:#2A2140;background:transparent;padding:2px 0;font-family:inherit"></textarea>' +
     '</div>' +
-    '<div class="note-foot"><span>O mesmo bloco para todos. Cada observação fica assinada por quem colocou.</span>' +
+    '<div class="note-foot"><span>O mesmo bloco para todos. Cada observação fica assinada por quem colocou. <small style="opacity:.6">(build notas-2)</small></span>' +
     '<span id="nota-status">' + esc(notaStatusTxt) + '</span></div></section>';
 }
 function gravarEntradasNota(entradas) {
@@ -1711,13 +1677,13 @@ function salvarNota(el) {
 }
 async function limparNota() {
   const el = $('#rascunho');
-  const atual = el ? el.value : lerNota();
+  const atual = notaEntradas().length ? lerNota() : '';
   if (!atual) { toast('O bloco de notas já está vazio.'); return; }
   if (!await confirmar('Limpar o bloco de notas? O rascunho será apagado.')) return;
   clearTimeout(notaTimer);
   S.nota = ''; S.notaPendente = true;
   backupNota(''); apagarNotaAntiga();
-  if (el) { el.value = ''; el.focus(); }
+  render('painel');
   statusNota('Rascunho limpo');
   confirmacao('Bloco de notas limpo e conferido.');
   sincronizarNota(); /* limpa na conta na hora, sem debounce */
@@ -2520,7 +2486,7 @@ function tipos() {
   <div class="card"><h3>Quem está online agora</h3><div id="presenca-admin"><p class="meta">Buscando quem está conectado…</p></div>
   <p class="meta">Bolinha verde: perfil com o sistema aberto agora, em qualquer computador. Atualiza sozinho a cada 30 segundos.</p></div>
   <div class="card"><h3>Usuários</h3>
-  <div class="add" style="grid-template-columns:1fr 1fr 1fr auto"><div><label for="un">Nome</label><input id="un" maxlength="40" placeholder="Maria Silva"></div><div><label for="ul">Login</label><input id="ul" maxlength="20" autocapitalize="none" placeholder="maria"></div><div><label for="us">Senha (4–8)</label><input id="us" type="password" autocomplete="new-password"></div><button class="btn" onclick="addUser()">Cadastrar</button></div>
+  <div class="add" style="grid-template-columns:1fr 1fr 1fr auto"><div><label for="un">Nome</label><input id="un" maxlength="40" placeholder="Maria Silva"></div><div><label for="ul">Login</label><input id="ul" maxlength="20" autocapitalize="none" placeholder="maria"></div><div><label for="us">Senha</label><input id="us" type="password" autocomplete="new-password"></div><button class="btn" onclick="addUser()">Cadastrar</button></div>
   <p class="meta" style="margin-top:12px"><b>O que este login pode acessar?</b> Marque as caixinhas. Já vêm marcadas as da recepção; ajuste para cada pessoa. Quem tiver <b>Cadastros</b> marcado gerencia usuários, mas nunca altera a conta do Swamy.</p>
   ${permsHtml('novo-perm', PERMS_PADRAO, false)}
   <div style="margin-top:10px">${S.users.map(linhaUser).join('')}</div>
@@ -2533,12 +2499,12 @@ function tipos() {
   <p class="meta">O novo tipo passa a aparecer na passagem, na consulta e nos gráficos do painel.</p></div>
   <div class="card"><h3>Tipos existentes</h3>${Object.keys(CAT).map(k => `<div class="chk"><span class="b" style="background:${CAT[k][1]}">${esc(CAT[k][0])}</span><div style="flex:1" class="meta">${uso(k)} registro(s)${k in CAT0 ? ' · padrão' : ''}</div>${k in CAT0 ? '' : `<button class="btn ghost del" onclick="delTipo('${k}')">Excluir</button>`}</div>`).join('')}</div>`;
 }
-const cardSenha = () => `<div class="card"><h3>Alterar minha senha</h3><div class="add" style="grid-template-columns:1fr 1fr auto"><div><label for="sa">Senha atual</label><input id="sa" type="password" autocomplete="current-password"></div><div><label for="sn">Nova senha (4 a 8 caracteres)</label><input id="sn" type="password" autocomplete="new-password"></div><button class="btn" onclick="trocaSenha()">Salvar</button></div></div>`;
+const cardSenha = () => `<div class="card"><h3>Alterar minha senha</h3><div class="add" style="grid-template-columns:1fr 1fr auto"><div><label for="sa">Senha atual</label><input id="sa" type="password" autocomplete="current-password"></div><div><label for="sn">Nova senha (mínimo 4)</label><input id="sn" type="password" autocomplete="new-password"></div><button class="btn" onclick="trocaSenha()">Salvar</button></div></div>`;
 async function addUser() {
   if (!exigir('cadastros', 'Cadastros')) return;
   const nome = $('#un').value.trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()), login = $('#ul').value.trim().toLowerCase(), senha = $('#us').value;
   if (!nome || !/^[a-z0-9._-]{3,20}$/.test(login)) { toast('Informe o nome e um login de 3 a 20 letras minúsculas ou números.'); return; }
-  if (senha.length < 4 || senha.length > 8) { toast('A senha precisa ter de 4 a 8 caracteres.'); return; }
+  if (senha.length < 4) { toast('A senha precisa ter pelo menos 4 caracteres.'); return; }
   const permissoes = lerPerms('novo-perm');
   try { await api('saveUser', {user:{nome, login, senha, permissoes}}); S.users.push({id:'tmp-' + uid(), nome, login, perfil:'', permissoes}); tocarCache(); confirmacao('Usuário cadastrado com as permissões marcadas e conferido.'); render('tipos'); sincronizar('tipos'); } catch (e) { erroConfirmacao('Não foi possível cadastrar: ' + e.message); }
 }
@@ -2567,13 +2533,10 @@ async function delUser(id) {
 async function resetSenha(id) {
   const u = S.users.find(x => x.id === id);
   if (u && ehMestreUser(u)) { erroConfirmacao('A senha do Swamy só ele mesmo troca, em Alterar minha senha.'); return; }
-  const senha = await pedirTexto('Nova senha para este usuário (4 a 8 caracteres):'); if (!senha) return;
-  if (senha.length < 4 || senha.length > 8) { toast('A senha precisa ter de 4 a 8 caracteres.'); return; }
+  const senha = await pedirTexto('Nova senha para este usuário (mínimo 4 caracteres):'); if (!senha) return;
   try { await api('resetPass', {id, senha}); tocarCache(); confirmacao('Senha redefinida e conferida.'); } catch (e) { erroConfirmacao('Não foi possível redefinir: ' + e.message); }
 }
 async function trocaSenha() {
-  const nova = $('#sn').value;
-  if (nova.length < 4 || nova.length > 8) { toast('A nova senha precisa ter de 4 a 8 caracteres.'); return; }
   try { await api('changePass', {atual:$('#sa').value, nova:$('#sn').value}); tocarCache(); confirmacao('Senha alterada e conferida.'); $('#sa').value = ''; $('#sn').value = ''; } catch (e) { erroConfirmacao(e.message); }
 }
 
@@ -2787,7 +2750,7 @@ async function pingPresenca() {
     if (adm && r.perfis) {
       const fmt = em => { if (!em) return 'nunca entrou';
         const d = new Date(em), hoje = new Date();
-        return 'visto por último ' + (d.toDateString() === hoje.toDateString() ? 'hoje' : d.toLocaleDateString('pt-BR')) +
+        return 'último login ' + (d.toDateString() === hoje.toDateString() ? 'hoje' : d.toLocaleDateString('pt-BR')) +
           ' às ' + d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}); };
       adm.innerHTML = r.perfis.slice().sort((a,b) => (b.online - a.online) || String(b.ultimo_em).localeCompare(String(a.ultimo_em)))
         .map(u => `<div class="presenca-linha"><span class="presenca-ponto${u.online ? ' on' : ''}"></span><b>${esc(u.nome)}</b><span class="meta">${esc(u.login)} · ${u.online ? '<b style="color:#16A34A">online agora</b>' : fmt(u.ultimo_em)}</span></div>`).join('');
@@ -2838,13 +2801,13 @@ async function doLogin(e) {
   await proximoFrame(); /* garante a pintura do feedback antes do trabalho pesado */
   try {
     const j = await api('login', {login:loginDigitado, senha:senhaDigitada});
-    S.token = j.token; S.eu = j.eu; cacheAt = 0; assinatura = ''; try { sessionStorage.removeItem(POS_KEY); } catch (x) {}
+    S.token = j.token; S.eu = j.eu; cacheAt = 0; assinatura = '';
     limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria();
     try { sessionStorage.setItem('tk', j.token); sessionStorage.setItem('tk_url', location.href); } catch (x) {} /* sessão vale nesta operação/arquivo */
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); sessionStorage.removeItem(POS_KEY); } catch (x) {} setMe(); telaLogin(); }
+function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} setMe(); telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
@@ -5283,7 +5246,7 @@ function waBaixar() {
   if (waImagens.length) confirmacao('Download do JPEG iniciado. Anexe no grupo do WhatsApp.');
 }
 /*WA-FIM*/
-if (API_URL && !S.token) telaLogin(); else { try { const pos = JSON.parse(sessionStorage.getItem(POS_KEY) || 'null'); if (pos && VIEWS[pos.view]) S.view = pos.view; } catch (e) {} go(S.view); }
+if (API_URL && !S.token) telaLogin(); else go('painel');
 </script>
 <script>
 /* ---------- diálogos internos (substituem confirm/prompt do navegador,
@@ -5330,6 +5293,5 @@ function pedirTexto(msg) {
 }
 </script>
 <script>(function(){function detectar(){var ua=navigator.userAgent||'';var toque=navigator.maxTouchPoints>0;var movel=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)||(toque&&Math.min(screen.width,screen.height)<=900);document.body.classList.toggle('dispositivo-movel',movel);document.body.classList.toggle('dispositivo-pc',!movel);}detectar();addEventListener('resize',detectar);})();</script>
-<script>(function(){var nav=document.querySelector('nav');if(!nav)return;function centro(){var b=nav.querySelector('button.on');if(b)b.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});}new MutationObserver(centro).observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});})();</script>
 </body>
 </html>
