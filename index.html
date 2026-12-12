@@ -1670,13 +1670,7 @@ async function apagarEntradaNota(idx) {
   entradas.splice(idx, 1); gravarEntradasNota(entradas); render('painel');
 }
 
-function salvarNota(el) {
-  S.notaAutor = S.eu.nome; S.notaAutorLogin = S.eu.login;
-  S.nota = el.value; S.notaPendente = true;
-  backupNota(S.nota); /* backup imediato a cada tecla, na chave do login */
-  statusNota('Salvando…');
-  agendarSyncNota(900);
-}
+
 async function limparNota() {
   const el = $('#rascunho');
   const atual = notaEntradas().length ? lerNota() : '';
@@ -1940,99 +1934,16 @@ async function removerFoto() {
 function limparFotoMemoria() { /* sair/trocar de usuário: some da memória, conta e cache ficam */
   S.foto = ''; S.fotoEm = ''; S.fotoPendente = false; S.fotos = []; fotoStatusTxt = ''; fotoStatusTipo = '';
 }
-function alternarEdicaoLayout() { S.editLayout = !S.editLayout; render('painel'); }
-function restaurarLayout() {
-  S.layout = layoutPadrao();
-  salvarLayout();
-  render('painel');
-  confirmacao('Layout restaurado para o padrão.');
-}
+
+
 function aplicarOrdemDom() {
   const grid = $('#cards-grid'); if (!grid) return;
   S.layout = validarLayout({ordem:[...grid.querySelectorAll('.pcard')].map(el => el.dataset.card), tamanhos:layoutAtual().tamanhos});
 }
-function iniciarArrasto(ev, id) {
-  if (!S.editLayout) return;
-  ev.preventDefault();
-  const card = ev.currentTarget.closest('.pcard'), grid = $('#cards-grid');
-  if (!card || !grid) return;
-  card.classList.add('arrastando');
-  const mover = e => {
-    const alvo = document.elementFromPoint(e.clientX, e.clientY);
-    const outro = alvo && alvo.closest ? alvo.closest('.pcard') : null;
-    grid.querySelectorAll('.pcard.alvo').forEach(el => el.classList.remove('alvo'));
-    if (!outro || outro === card) return;
-    outro.classList.add('alvo');
-    const r = outro.getBoundingClientRect();
-    const depois = (e.clientY > r.top + r.height / 2) || (Math.abs(e.clientY - (r.top + r.height / 2)) < r.height / 4 && e.clientX > r.left + r.width / 2);
-    grid.insertBefore(card, depois ? outro.nextSibling : outro);
-  };
-  const soltar = () => {
-    document.removeEventListener('pointermove', mover);
-    document.removeEventListener('pointerup', soltar);
-    document.removeEventListener('pointercancel', soltar);
-    card.classList.remove('arrastando');
-    grid.querySelectorAll('.pcard.alvo').forEach(el => el.classList.remove('alvo'));
-    aplicarOrdemDom();
-    salvarLayout();
-  };
-  document.addEventListener('pointermove', mover);
-  document.addEventListener('pointerup', soltar);
-  document.addEventListener('pointercancel', soltar);
-}
-function iniciarRedimensionar(ev, id) {
-  if (!S.editLayout) return;
-  ev.preventDefault();
-  const card = ev.currentTarget.closest('.pcard'), grid = $('#cards-grid');
-  if (!card || !grid) return;
-  const atual = layoutAtual(), t = {...atual.tamanhos[id]}, c = CARDS[id];
-  const gr = grid.getBoundingClientRect(), gap = parseFloat(getComputedStyle(grid).gap) || 16;
-  const colW = (gr.width - gap * 11) / 12;
-  const linhas = getComputedStyle(grid).gridTemplateRows.split(' ').map(parseFloat).filter(isFinite);
-  const rowH = linhas.length ? linhas[0] : card.getBoundingClientRect().height / t.row;
-  const x0 = ev.clientX, y0 = ev.clientY, w0 = card.getBoundingClientRect().width, h0 = card.getBoundingClientRect().height;
-  const mover = e => {
-    t.col = clampLayout(Math.round((w0 + e.clientX - x0 + gap) / (colW + gap)), c.minCol, c.maxCol, t.col);
-    t.row = clampLayout(Math.round((h0 + e.clientY - y0 + gap) / (rowH + gap)), c.minRow, c.maxRow, t.row);
-    card.style.gridColumn = 'span ' + t.col;
-    card.style.gridRow = 'span ' + t.row;
-    const badge = card.querySelector('.size-badge'); if (badge) badge.textContent = t.col + ' × ' + t.row;
-  };
-  const soltar = () => {
-    document.removeEventListener('pointermove', mover);
-    document.removeEventListener('pointerup', soltar);
-    document.removeEventListener('pointercancel', soltar);
-    const lay = layoutAtual(); lay.tamanhos[id] = t; S.layout = validarLayout(lay);
-    salvarLayout();
-  };
-  document.addEventListener('pointermove', mover);
-  document.addEventListener('pointerup', soltar);
-  document.addEventListener('pointercancel', soltar);
-}
-function teclaMover(ev, id) {
-  const dir = {ArrowLeft:-1, ArrowUp:-1, ArrowRight:1, ArrowDown:1}[ev.key];
-  if (!dir) return;
-  ev.preventDefault();
-  const lay = layoutAtual(), i = lay.ordem.indexOf(id), j = i + dir;
-  if (j < 0 || j >= lay.ordem.length) return;
-  [lay.ordem[i], lay.ordem[j]] = [lay.ordem[j], lay.ordem[i]];
-  S.layout = validarLayout(lay);
-  salvarLayout(); render('painel');
-  const h = document.querySelector(`[data-card="${id}"] .drag-handle`); if (h) h.focus();
-}
-function teclaTamanho(ev, id) {
-  const lay = layoutAtual(), t = {...lay.tamanhos[id]}, c = CARDS[id];
-  if (ev.key === 'ArrowRight') t.col++;
-  else if (ev.key === 'ArrowLeft') t.col--;
-  else if (ev.key === 'ArrowDown') t.row++;
-  else if (ev.key === 'ArrowUp') t.row--;
-  else return;
-  ev.preventDefault();
-  lay.tamanhos[id] = {col:clampLayout(t.col, c.minCol, c.maxCol, t.col), row:clampLayout(t.row, c.minRow, c.maxRow, t.row)};
-  S.layout = validarLayout(lay);
-  salvarLayout(); render('painel');
-  const h = document.querySelector(`[data-card="${id}"] .resize-handle`); if (h) h.focus();
-}
+
+
+
+
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { if (S.layoutPendente) agendarSyncLayout(300); });
 
 /* ===== Painel em modelo Feed de plantão (leitura de texto primeiro) =====
