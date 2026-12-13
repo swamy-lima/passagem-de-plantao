@@ -1498,6 +1498,19 @@ body.out .login{margin:auto!important;transform:none!important;position:relative
  body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) .side-logo .mark{width:26px;height:26px}
 }
 </style>
+<style id="seta-menu">
+/* Recolhido: uma unica seta. Hover/foco/toque expande 240px. */
+.seta-menu{display:none}
+@media(min-width:861px){
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .shell:not(:has(>aside:hover)):not(:has(>aside:focus-within)){grid-template-columns:44px minmax(0,1fr)!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within){width:44px!important;min-width:44px!important;padding:12px 6px!important;align-items:center;justify-content:center;cursor:pointer}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within)>*:not(.seta-menu){display:none!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) .seta-menu{display:flex;align-items:center;justify-content:center;width:34px;height:64px;margin:auto;border-radius:14px;border:1px solid rgba(217,119,6,.45);background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,251,235,.75));color:#D97706;cursor:pointer;box-shadow:0 8px 22px rgba(15,37,55,.16);animation:seta-pulso 1.8s ease-in-out infinite}
+ .seta-menu svg{width:22px;height:22px;flex:none}
+ @keyframes seta-pulso{0%,100%{transform:translateX(0)}50%{transform:translateX(3px);box-shadow:0 8px 26px rgba(217,119,6,.38)}}
+ @media(prefers-reduced-motion:reduce){.seta-menu{animation:none!important}}
+}
+</style>
 </head>
 <body class="out">
 <script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style id="oculta-login-sessao">.login{display:none!important}</style>');}}catch(e){}</script>
@@ -7326,6 +7339,29 @@ function iniciar(){
  }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
+})();
+</script>
+<script>
+/* Seta unica do menu recolhido: toque/clique tambem expande. */
+(function(){
+ function montar(){
+  var aside=document.querySelector('.shell > aside'); if(!aside||aside.querySelector('.seta-menu'))return;
+  var b=document.createElement('button'); b.type='button'; b.className='seta-menu';
+  b.setAttribute('aria-label','Abrir menu: passe o mouse para ver os icones');
+  b.title='Passe o mouse para ver os icones';
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+  aside.insertBefore(b,aside.firstChild);
+  function pode(){return window.innerWidth>860&&!document.body.classList.contains('out')&&!document.body.classList.contains('dispositivo-movel')&&!document.body.classList.contains('fg-editando');}
+  b.addEventListener('click',function(e){ if(!pode())return; e.stopPropagation();
+    var shell=document.querySelector('.shell'); if(shell)shell.style.removeProperty('grid-template-columns');
+    aside.style.removeProperty('width'); aside.style.removeProperty('max-width'); aside.style.removeProperty('min-width');
+    document.body.classList.add('menu-expandido'); });
+  document.addEventListener('pointerdown',function(e){
+    if(document.body.classList.contains('menu-expandido')&&!aside.contains(e.target)&&e.pointerType!=='mouse')
+      document.body.classList.remove('menu-expandido'); });
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar); else montar();
+ new MutationObserver(montar).observe(document.body,{childList:true});
 })();
 </script>
 </body>
