@@ -1073,6 +1073,15 @@ body.out aside{display:none}
 .feed-mapa{background:rgba(255,255,255,.68)}
 @media(max-width:1400px){.feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.g3-col3{grid-column:1/-1}.g3-top{flex-wrap:wrap}}
 @media(max-width:900px){.feed-layout{grid-template-columns:1fr}.g3-col{grid-column:1}main{padding:12px}.g3-top{flex-wrap:wrap}}
+.feed-item{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.feed-item.segurando{transform:scale(.985);box-shadow:0 10px 28px rgba(15,37,55,.22)!important;border-color:#B45309!important}
+.mover-fundo{position:fixed;inset:0;background:rgba(15,37,55,.35);backdrop-filter:blur(4px);z-index:9998;display:flex;align-items:flex-end;justify-content:center}
+.mover-menu{background:rgba(255,255,255,.92);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6);border-radius:22px 22px 0 0;padding:18px;width:min(520px,100%);box-shadow:0 -12px 40px rgba(15,37,55,.25)}
+.mover-menu h4{margin:0 0 4px;font:800 17px 'Plus Jakarta Sans',sans-serif;color:#0F2537}
+.mover-menu p{margin:0 0 12px;color:#64748B;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mover-op{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:13px 14px;margin-bottom:8px;font:700 15px Inter,sans-serif;color:#1E293B;cursor:pointer}
+.mover-op:active{background:#FEF3C7}.mover-op i{width:12px;height:12px;border-radius:4px;flex:none}
+.mover-cancelar{width:100%;background:#0F2537;color:#fff;border:0;border-radius:14px;padding:13px;font:700 15px Inter,sans-serif;cursor:pointer}
 </style>
 </head>
 <body class="out">
@@ -5175,5 +5184,37 @@ function pedirTexto(msg) {
 }
 </script>
 <script>(function(){function detectar(){var ua=navigator.userAgent||'';var toque=navigator.maxTouchPoints>0;var movel=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)||(toque&&Math.min(screen.width,screen.height)<=900);document.body.classList.toggle('dispositivo-movel',movel);document.body.classList.toggle('dispositivo-pc',!movel);}detectar();addEventListener('resize',detectar);})();</script>
+
+<script>
+(function(){
+  var timer=null, alvo=null;
+  var CATS=[['informacao','Informações importantes','#2563EB'],['pendencia','Pendências','#DC2626'],['chefia','Repassar para a chefia','#7C3AED'],['autorizacao','Ordens e regras fixas','#059669'],['maleiro','Maleiro & Achados','#0F766E'],['encomenda','Encomendas & Chaves','#B45309'],['enxoval','Enxoval extra','#DB2777']];
+  window.moverCategoria=async function(id,cat){
+    fecharMover();
+    var i=S.itens.find(function(x){return x.id===id;}); if(!i||i.categoria===cat) return;
+    try{ await api('updateItem',{id:id,fields:{categoria:cat}}); i.categoria=cat; tocarCache(); render('painel'); confirmacao('Observação movida de categoria e conferida.'); }
+    catch(e){ erroConfirmacao('Não foi possível mover: '+e.message); }
+  };
+  window.fecharMover=function(){ var f=document.getElementById('mover-fundo'); if(f) f.remove(); };
+  function abrirMover(el){
+    var id=el.getAttribute('data-id'); var i=S.itens.find(function(x){return x.id===id;}); if(!i) return;
+    if(navigator.vibrate) navigator.vibrate(40);
+    fecharMover();
+    var fundo=document.createElement('div'); fundo.id='mover-fundo'; fundo.className='mover-fundo';
+    fundo.innerHTML='<div class="mover-menu"><h4>Mover para outra categoria</h4><p>'+esc(i.descricao||'')+'</p>'+
+      CATS.filter(function(c){return c[0]!==i.categoria;}).map(function(c){
+        return '<button type="button" class="mover-op" onclick="moverCategoria(\''+esc(id)+'\',\''+c[0]+'\')"><i style="background:'+c[2]+'"></i>'+c[1]+'</button>';
+      }).join('')+'<button type="button" class="mover-cancelar" onclick="fecharMover()">Cancelar</button></div>';
+    fundo.addEventListener('click',function(e){ if(e.target===fundo) fecharMover(); });
+    document.body.appendChild(fundo);
+  }
+  document.addEventListener('pointerdown',function(e){
+    var el=e.target.closest('.feed-item'); if(!el||e.target.closest('button')) return;
+    alvo=el; timer=setTimeout(function(){ el.classList.add('segurando'); abrirMover(el); setTimeout(function(){el.classList.remove('segurando');},350); },550);
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ document.addEventListener(ev,function(){ if(timer) clearTimeout(timer); timer=null; }); });
+  document.addEventListener('contextmenu',function(e){ if(e.target.closest('.feed-item')) e.preventDefault(); });
+})();
+</script>
 </body>
 </html>
