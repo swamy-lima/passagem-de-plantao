@@ -2649,7 +2649,9 @@ async function trocaSenha() {
 
 /* ---------- card vivo do menu: motivacional + tempo + Spotify ---------- */
 const SPOTIFY_PLAYLIST = 'spotify:playlist:16F6TQwQ1pZGtRn9s9zXpM'; /* música ambiente (salva na conta do Swamy) */
-let cvAtual = 0, cvTimer = null, cvPausado = false, cvTocando = false, spotifyCtrl = null, cvSpotifyLogado = false;
+let cvAtual = 0, cvTimer = null, cvPausado = false, cvPausadoDesde = 0, cvTocando = false, spotifyCtrl = null, cvSpotifyLogado = false;
+const CV_TEMPOS = [9000, 9000, 15000]; /* frase, tempo, Spotify: cada slide tem tempo definido e o loop volta pra frase */
+const CV_PAUSA_MAX = 20000; /* hover/foco pausa pra ler/interagir, mas nunca trava o loop pra sempre */
 
 const FOTOS_SLZ = [
   {nome:'Igreja de São Pantaleão', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Igreja_de_S%C3%A3o_Pantale%C3%A3o_S%C3%A3o_Lu%C3%ADs_Pantal%C3%A3o_2025-6730_14.jpg?width=1920'},
@@ -2718,10 +2720,18 @@ function montarCardVivo() {
     <button type="button" onclick="cvIr(2,true)" aria-label="Spotify"></button>
   </div>`;
   cvAtual = 0;
-  el.addEventListener('mouseenter', () => { cvPausado = true; });
-  el.addEventListener('mouseleave', () => { cvPausado = false; cvAgendar(); });
-  el.addEventListener('focusin', () => { cvPausado = true; });
-  el.addEventListener('focusout', () => { cvPausado = false; cvAgendar(); });
+  if (!el.dataset.cvListeners) {
+    el.dataset.cvListeners = '1';
+    const pausar = () => { if (!cvPausado) { cvPausado = true; cvPausadoDesde = Date.now(); } };
+    const retomar = () => { if (cvPausado) { cvPausado = false; cvPausadoDesde = 0; cvAgendar(); } };
+    el.addEventListener('mouseenter', pausar);
+    el.addEventListener('mouseleave', retomar);
+    el.addEventListener('pointerleave', retomar);
+    el.addEventListener('focusin', pausar);
+    el.addEventListener('focusout', e => { if (!el.contains(e.relatedTarget)) retomar(); });
+    window.addEventListener('blur', retomar); /* clique no iframe do Spotify rouba o foco: sem isso a pausa nunca soltava */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) retomar(); });
+  }
   montarFotosSlz();
   buscarTempo();
   montarSpotify();
@@ -2737,9 +2747,11 @@ function cvIr(n, manual) {
 function cvAgendar() {
   clearTimeout(cvTimer);
   cvTimer = setTimeout(() => {
-    if (!cvPausado && !(cvAtual === 2 && cvTocando)) cvIr(cvAtual + 1, false); /* música tocando: fica no Spotify */
+    const pausaExpirou = cvPausado && cvPausadoDesde && (Date.now() - cvPausadoDesde >= CV_PAUSA_MAX);
+    if (pausaExpirou) { cvPausado = false; cvPausadoDesde = 0; }
+    if (!cvPausado) cvIr(cvAtual + 1, false); /* Spotify também avança sozinho e volta pra frase: loop infinito */
     cvAgendar();
-  }, 9000);
+  }, cvPausado ? 1000 : (CV_TEMPOS[cvAtual] || 9000));
 }
 const WMO = {0:'Céu limpo',1:'Quase limpo',2:'Parcialmente nublado',3:'Nublado',45:'Neblina',48:'Neblina',51:'Garoa leve',53:'Garoa',55:'Garoa forte',61:'Chuva leve',63:'Chuva',65:'Chuva forte',80:'Pancadas de chuva',81:'Pancadas de chuva',82:'Pancadas fortes',95:'Trovoada',96:'Trovoada com granizo',99:'Trovoada com granizo'};
 async function buscarTempo() {
