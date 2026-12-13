@@ -1293,6 +1293,46 @@ aside{box-sizing:border-box;padding-bottom:16px;scroll-padding-bottom:16px}
 body.dispositivo-movel aside{height:100dvh;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 body.dispositivo-movel .side-user{padding:0}
 body.dispositivo-movel .side-user .avatar{margin:0 auto}
+
+/* ===== Menu lateral FIXO no desktop (13/12/2026) =====
+   Causa do menu rolando: aside sticky dentro de .shell com overflow:hidden
+   (sticky nao acompanha a rolagem da pagina) + overflow-y:auto na lateral.
+   Correcao: shell travado na altura da tela, lateral fixa sem rolagem
+   interna e so o conteudo principal rola, independente. */
+@media(min-width:861px){
+  body:not(.dispositivo-movel){height:100dvh;overflow:hidden}
+  body:not(.dispositivo-movel) .shell{height:calc(100dvh - 28px)!important;min-height:0!important;overflow:hidden}
+  body:not(.dispositivo-movel) aside{position:sticky!important;top:0;align-self:start;height:100%!important;max-height:100%;overflow:hidden!important;gap:clamp(6px,1.2dvh,12px);padding:clamp(10px,1.6dvh,14px) 14px}
+  body:not(.dispositivo-movel):not([data-view="painel"]) main{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+  body:not(.dispositivo-movel)[data-view="painel"] main{height:100%;min-height:0}
+  /* Lateral inteira visivel: card do tempo flexivel encolhe primeiro,
+     botoes/perfil/logo compactos, nada cortado e sem rolagem interna. */
+  body:not(.dispositivo-movel) aside #motiva{flex:1 1 150px;min-height:112px}
+  body:not(.dispositivo-movel) aside #motiva[style*="height"]{flex:none}
+  body:not(.dispositivo-movel) aside nav{flex:none;gap:clamp(5px,.9dvh,8px)}
+  body:not(.dispositivo-movel) aside nav button{padding:clamp(6px,1.1dvh,10px) 6px;gap:3px;font-size:min(var(--menu-fonte,14px),14px);line-height:1.2}
+  body:not(.dispositivo-movel) aside nav button svg{width:20px;height:20px}
+  body:not(.dispositivo-movel) aside nav button[onclick="sair()"]{min-height:42px;padding-top:8px;padding-bottom:8px}
+  body:not(.dispositivo-movel) aside .side-user{flex:none;margin-top:0;padding:10px 12px}
+  body:not(.dispositivo-movel) aside .side-user .avatar{width:52px;height:52px;font-size:21px;margin:0 auto 6px}
+  body:not(.dispositivo-movel) aside .side-logo{flex:none;padding:0}
+}
+@media(min-width:861px) and (max-height:760px){
+  body:not(.dispositivo-movel) aside #motiva{min-height:96px}
+  body:not(.dispositivo-movel) aside nav button{padding:5px 6px;font-size:min(var(--menu-fonte,13px),13px)}
+  body:not(.dispositivo-movel) aside nav button svg{width:18px;height:18px}
+  body:not(.dispositivo-movel) aside nav button[onclick="sair()"]{min-height:38px}
+  body:not(.dispositivo-movel) aside .side-user .avatar{width:44px;height:44px;font-size:18px}
+}
+@media(min-width:861px) and (max-height:640px){
+  body:not(.dispositivo-movel) aside{gap:5px;padding:8px 12px}
+  body:not(.dispositivo-movel) aside #motiva{min-height:80px}
+  body:not(.dispositivo-movel) aside nav{gap:4px}
+  body:not(.dispositivo-movel) aside nav button{padding:4px 6px;font-size:min(var(--menu-fonte,12.5px),12.5px)}
+  body:not(.dispositivo-movel) aside .side-user{padding:8px 10px}
+  body:not(.dispositivo-movel) aside .side-user .avatar{width:36px;height:36px;font-size:15px;margin-bottom:4px}
+  body:not(.dispositivo-movel) aside .side-logo .mark{width:28px;height:28px}
+}
 </style>
 </head>
 <body class="out">
