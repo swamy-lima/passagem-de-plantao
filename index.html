@@ -1333,6 +1333,25 @@ body.dispositivo-movel .side-user .avatar{margin:0 auto}
   body:not(.dispositivo-movel) aside .side-user .avatar{width:36px;height:36px;font-size:15px;margin-bottom:4px}
   body:not(.dispositivo-movel) aside .side-logo .mark{width:28px;height:28px}
 }
+
+/* ===== Canto superior esquerdo + perfil sem corte (13/12/2026) =====
+   Topo do card dinamico alinhado ao topo da barra superior:
+   main tem padding-top:18px, entao a lateral usa os mesmos 18px.
+   Corte do perfil: altura explicita do editor virava flex:none e
+   empurrava perfil/logo pra fora do aside overflow:hidden. Agora o
+   card encolhe primeiro (flex-shrink) e perfil/logo ficam inteiros. */
+@media(min-width:861px){
+  body:not(.dispositivo-movel) aside{padding-top:18px;padding-bottom:14px}
+  body:not(.dispositivo-movel) aside #motiva{border-radius:20px;flex:1 1 0;min-height:96px}
+  body:not(.dispositivo-movel) aside #motiva[style*="height"]{flex:0 1 auto;min-height:96px}
+  body:not(.dispositivo-movel) aside .side-user{flex:none;padding:9px 12px 11px}
+  body:not(.dispositivo-movel) aside .side-user .avatar{width:46px;height:46px;font-size:19px;margin:0 auto 5px}
+  body:not(.dispositivo-movel) aside .side-user b{font-size:15px;line-height:1.25}
+  body:not(.dispositivo-movel) aside .side-user span{font-size:12.5px;line-height:1.3}
+  body:not(.dispositivo-movel) aside .side-logo{flex:none;padding:0 0 2px}
+  body:not(.dispositivo-movel) aside .side-logo .mark{width:30px;height:30px}
+}
+@media(max-width:860px){aside{padding-top:18px}}
 </style>
 </head>
 <body class="out">
