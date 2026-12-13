@@ -917,6 +917,8 @@ aside{height:calc(100dvh - 16px);overflow-y:auto;overflow-x:hidden;padding:18px 
 aside{gap:12px;padding:14px 16px}
 aside nav{gap:8px}
 aside nav button{padding:10px 6px 8px;gap:5px}
+.cv-palco{height:200px}
+.side-user{padding-bottom:14px}
 </style>
 </head>
 <body class="out">
@@ -2442,7 +2444,7 @@ function desligarPresenca() { if (pingTimer) { clearInterval(pingTimer); pingTim
 
 function setMe() {
   montarCardVivo();
-  $('#me').innerHTML = S.eu.nome ? `${avatarHtml(S.eu.nome, S.foto)}<b>${esc(S.eu.nome)}</b><span>${ehMestre() ? 'Administrador geral' : pode('cadastros') ? 'Administrador' : 'Equipe'}</span><div class="online-lista" id="online-lista"><small>Online agora</small></div>` : '';
+  $('#me').innerHTML = S.eu.nome ? `${avatarHtml(S.eu.nome, S.foto)}<b>${esc(S.eu.nome)}</b><span>${ehMestre() ? 'Administrador geral' : pode('cadastros') ? 'Administrador' : 'Equipe'}</span>` : '';
   if (S.eu.nome) ligarPresenca(); else desligarPresenca();
   const btCad = document.querySelector('[data-v=tipos]');
   btCad.querySelector('span').textContent = podeCadastros() ? 'Cadastros' : 'Minha senha';
