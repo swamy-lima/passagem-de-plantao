@@ -1473,6 +1473,31 @@ body.out .login{margin:auto!important;transform:none!important;position:relative
  body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button[data-tip]:hover::after,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button[data-tip]:focus-visible::after{left:calc(100% + 14px);right:auto;width:max-content;min-width:190px;max-width:280px;z-index:999}
 }
 </style>
+<style id="recolhido-fix">
+/* Recolhido 68px: miniatura limpa + todos os icones cabendo na altura.
+   Causa do vazamento: altura inline salva no editor vencia os 52px e o
+   texto do Spotify (.cv-login/iframe) nao estava entre os escondidos. */
+@media(min-width:861px){
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within){gap:8px;padding:12px 10px 10px!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) .ss-emblema{width:38px;height:38px;border-radius:12px;font-size:13px}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva{flex:none!important;width:46px!important;height:46px!important;min-height:46px!important;max-height:46px!important;margin:0 auto!important;transform:none!important;border-radius:14px;overflow:hidden!important;background:linear-gradient(150deg,#1DB954,#0F2537)}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva .cv-palco{height:100%!important;min-height:0!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva .cv-motiva-conteudo,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva .cv-tempo-conteudo,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva .cv-foto-nome,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva .cv-dots,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva .cv-login,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva #cv-spotify-box,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva iframe{display:none!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) #motiva:has(.cv-spotify.on)::after{content:"\266A";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px;font-weight:800;pointer-events:none;z-index:7}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) nav{gap:4px}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) nav button{min-height:40px!important;padding:8px 0!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) .side-user{padding:6px 4px!important;margin-top:auto}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) .side-user .avatar{width:34px!important;height:34px!important;font-size:14px;margin:0 auto!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) .side-logo{padding:0!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:not(:hover):not(:focus-within) .side-logo .mark{width:26px;height:26px}
+}
+</style>
 </head>
 <body class="out">
 <script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style id="oculta-login-sessao">.login{display:none!important}</style>');}}catch(e){}</script>
