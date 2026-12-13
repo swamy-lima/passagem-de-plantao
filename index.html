@@ -1026,6 +1026,53 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(217,119,6,.55);ou
 @media(max-width:1400px){.feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.g3-col3{grid-column:1/-1;grid-row:auto}.feed-side{grid-column:1/-1;grid-row:auto}}
 @media(max-width:900px){.feed-layout{grid-template-columns:1fr}.g3-col,.feed-side{grid-column:1;grid-row:auto}.g3-fechar{margin-left:0;width:100%}}
 .g3-col{margin-top:14px}.g3-col-titulo{line-height:1.3;padding-top:4px}
+
+/* ===== Glass idêntico à referência: harmonia, sem poluição ===== */
+body{padding:14px}
+.shell{grid-template-columns:minmax(0,1fr)!important;border-radius:26px;overflow:hidden}
+main{padding:18px 20px 22px;background:rgba(255,255,255,.42)}
+aside{position:fixed;top:0;left:0;bottom:0;width:292px;max-width:86vw;z-index:1200;transform:translateX(-110%);transition:transform .3s ease;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:24px 0 60px rgba(15,37,55,.28);overflow-y:auto;padding:16px 14px}
+body.menu-aberto aside{transform:none}
+body.out aside{display:none}
+.g-menu-btn,.g-menu-flutuante{border:1px solid rgba(15,37,55,.16);background:rgba(255,255,255,.72);color:#0F2537;border-radius:12px;padding:10px 13px;font:700 15px 'Inter',sans-serif;cursor:pointer}
+.g-menu-flutuante{margin-bottom:12px}
+.g3-top{flex-wrap:nowrap;padding:14px 18px;margin-bottom:6px;border-radius:20px}
+.g3-titulo{font-size:19px}.g3-caixa{flex:none}.g3-checks{max-width:360px}.g3-fechar{flex:none;padding:12px 18px}
+.g-acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.g-acoes button{border:1px solid rgba(15,37,55,.15);background:rgba(255,255,255,.66);color:#334155;border-radius:999px;padding:6px 11px;font:600 12px 'Inter',sans-serif;cursor:pointer}
+.g-acoes button:hover{color:#0F2537;border-color:rgba(180,83,9,.5)}
+.feed-layout{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.g3-col{margin-top:10px;gap:14px}
+.g3-col-titulo{font-size:18px;font-weight:800;padding-bottom:2px;border-bottom:2px solid rgba(180,83,9,.55);width:fit-content}
+.g3-bloco{padding:13px 14px;border-radius:18px;background:rgba(255,255,255,.68);box-shadow:0 8px 24px rgba(15,37,55,.09)}
+.g3-bloco-head{color:#334155;font-size:12px}
+.g3-bloco .feed-item{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;margin-bottom:8px;border-radius:13px;background:rgba(255,255,255,.82);border:1px solid rgba(15,37,55,.09);border-left:1px solid rgba(15,37,55,.09);box-shadow:0 3px 10px rgba(15,37,55,.05);animation:none}
+.feed-linha{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.feed-apto{flex:none;background:rgba(15,37,55,.07);color:#334155;border:1px solid rgba(15,37,55,.12);border-radius:7px;padding:2px 7px;font:700 11.5px 'Inter',sans-serif}
+.feed-desc{font-size:14.5px;font-weight:650;line-height:1.4;color:#1E293B}
+.feed-meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:5px;font-size:11.5px;color:#7A8699}
+.g-selo{border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700}
+.g-selo.pendente{background:rgba(217,119,6,.13);color:#92400E}
+.g-selo.urgente{background:rgba(220,38,38,.11);color:#B91C1C}
+.g-selo.local{background:rgba(15,37,55,.06);color:#52627A}
+.feed-resolver{flex:none;margin-left:auto;background:rgba(255,255,255,.85)!important;color:#334155!important;border:1px solid rgba(15,37,55,.16)!important;border-radius:9px;padding:6px 11px;font-size:12.5px;font-weight:650;box-shadow:none!important;opacity:1}
+.g-x{background:none!important;border:0!important;color:#94A3B8!important;font-size:18px;padding:2px 6px}
+.faixa-vermelha{background:rgba(254,226,226,.75)!important;border-left:4px solid #DC2626!important}
+.faixa-ambar{background:rgba(254,243,199,.72)!important;border-left:4px solid #D97706!important}
+.faixa-branca{background:rgba(255,255,255,.85)!important}
+.g3-info .feed-item{background:rgba(255,255,255,.82)}
+.g3-chefia{background:linear-gradient(150deg,rgba(237,233,254,.85),rgba(255,255,255,.72) 65%)}
+.g-busca{margin-bottom:10px;border-radius:12px}
+.g-contador{display:inline-flex;align-items:center;gap:7px;margin-left:auto;color:#334155}
+.g-contador button{width:24px;height:24px;border-radius:7px;border:1px solid rgba(15,37,55,.18);background:#fff;cursor:pointer;font-weight:700}
+.fab-novo{position:fixed;right:26px;bottom:24px;z-index:900;border-radius:999px;padding:13px 20px;font-weight:700}
+.activity.note{background:rgba(255,255,255,.72)!important;border-radius:18px}
+.note-head{background:transparent!important;color:#0F2537!important}
+#rascunho{background:rgba(255,255,255,.85)!important;border-color:rgba(15,37,55,.12)!important;min-height:110px}
+#nota-nova{min-height:70px}
+.feed-mapa{background:rgba(255,255,255,.68)}
+@media(max-width:1400px){.feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.g3-col3{grid-column:1/-1}.g3-top{flex-wrap:wrap}}
+@media(max-width:900px){.feed-layout{grid-template-columns:1fr}.g3-col{grid-column:1}main{padding:12px}.g3-top{flex-wrap:wrap}}
 </style>
 </head>
 <body class="out">
@@ -1215,7 +1262,7 @@ function loginDoToken() { /* só para achar o cache local certo; quem valida é 
   } catch (e) { return ''; }
 }
 function painelEsqueleto() {
-  return `<div class="painel feed-painel" aria-busy="true"><div class="head"><h2>Feed de plantão</h2></div>
+  return `<div class="painel feed-painel" aria-busy="true"><div class="g3-top"><span class="g3-titulo">🏨 PASSAGEM DE PLANTÃO</span></div>
   <p class="skel-txt">Carregando as observações do plantão…</p>
   <div class="skel skel-resumo"></div>
   <div class="feed-layout"><div class="feed-col">
@@ -1492,7 +1539,7 @@ function render(v) {
   }
   document.body.dataset.view = v;
   setMe();
-  $('#app').innerHTML = (API_URL ? '' : '<div class="demo">Modo demonstração: os dados ficam só neste navegador. Para gravar na planilha, preencha <b>API_URL</b> no início do arquivo.</div>') + VIEWS[v]();
+  $('#app').innerHTML = (v !== 'painel' ? '<button type="button" class="g-menu-flutuante" onclick="alternarMenu()">☰ Menu</button>' : '') + (API_URL ? '' : '<div class="demo">Modo demonstração: os dados ficam só neste navegador. Para gravar na planilha, preencha <b>API_URL</b> no início do arquivo.</div>') + VIEWS[v]();
   if (v === 'nova') stage();
   if (v === 'consulta') lista();
   if (v === 'auditoria') AuditoriaMod.init();
@@ -1500,6 +1547,7 @@ function render(v) {
   restaurarPosicao();
 }
 async function go(v) {
+  document.body.classList.remove('menu-aberto');
   S.view = v; document.querySelectorAll('nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   if (!cacheAt && v === 'painel') { entrarPainel(); return; } /* sem esperar o 'all' */
   if (!cacheAt) { /* outra tela na primeira carga: esqueleto vivo enquanto busca */
@@ -1518,7 +1566,7 @@ async function atualizar(btn) {
 let buscaTimer = null;
 function buscaPainel(el) { /* prévia feed: filtra na própria tela, com debounce */
   clearTimeout(buscaTimer);
-  buscaTimer = setTimeout(() => { S.feed.q = el.value.trim(); const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml(); }, 180);
+  buscaTimer = setTimeout(() => { S.feed.q = el.value.trim(); preservarNota(() => { const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml(); const b = $('#feed-busca'); if (b && document.activeElement !== b) { b.focus(); b.setSelectionRange(b.value.length, b.value.length); } }); }, 180);
 }
 document.querySelectorAll('nav button[data-v]').forEach(b => b.onclick = () => go(b.dataset.v));
 function jump(f) { S.f = {q:'', cat:'', st:'', de:'', ate:'', ...f}; S.tab = 'itens'; S.limite = 100; go('consulta'); }
@@ -1861,16 +1909,23 @@ function feedFiltrados() {
     (!q || [i.descricao, i.apto, i.plantonista, cat(i.categoria)[0]].join(' ').toLowerCase().includes(q)));
 }
 function feedItemHtml(i) {
-  const d = dias(i.data), cor = cat(i.categoria)[1];
-  const cls = (d >= 7 ? ' parado7' : d >= 3 ? ' parado3' : '') + (i.categoria === 'informacao' ? ' importante' : '');
-  const idade = d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
-    : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
-  return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${cor}">
-    ${i.apto ? `<div class="feed-apto">UH ${esc(i.apto)}</div>` : '<div class="feed-apto geral">Geral</div>'}
-    <div class="feed-corpo"><div class="feed-desc">${esc(i.descricao)}</div>
-    <div class="feed-meta">${i.categoria === 'informacao' ? '<span class="badge-imp"><i></i>Importante</span>' : ''}${idade}<span>${d === 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'} · ${fmt(i.data)}</span><span>${esc(i.turno)}</span><span class="feed-autor">${miniAvatarHtml(i.plantonista)}${esc(i.plantonista)}</span></div></div>
-    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver" style="background:none;border:0;color:#94A3B8;font-size:18px;cursor:pointer;padding:4px 8px;align-self:flex-start" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">×</button>` : pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Concluir' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
+  const d = dias(i.data);
+  const txt = String(i.descricao || '');
+  const faixa = i.categoria === 'informacao'
+    ? (/elevador|interditad|urgente|cr[ií]tic/i.test(txt) ? ' faixa-vermelha' : /meia di|carregador|autoriz|proibid|n[aã]o emprestar/i.test(txt) ? ' faixa-ambar' : ' faixa-branca') : '';
+  const local = (txt.match(/\[([^\]]{3,40})\]/) || [])[1];
+  const status = i.categoria === 'pendencia' ? `<span class="g-selo ${d >= 3 ? 'urgente' : 'pendente'}">${d >= 3 ? 'Urgente' : 'Pendente'}</span>`
+    : d >= 7 ? `<span class="g-selo urgente">parado há ${d} dias</span>` : '';
+  const contador = i.categoria === 'enxoval' ? '<span class="g-contador"><button type="button" onclick="gContador(this,-1)" aria-label="Diminuir">−</button><b>1</b><button type="button" onclick="gContador(this,1)" aria-label="Aumentar">+</button></span>' : '';
+  return `<article class="feed-item${faixa}" data-id="${esc(i.id)}">
+    <div class="feed-corpo"><div class="feed-linha">${i.apto ? `<span class="feed-apto">UH ${esc(i.apto)}</span>` : ''}<span class="feed-desc">${esc(txt)}</span></div>
+    <div class="feed-meta">${status}${local ? `<span class="g-selo local">${esc(local)}</span>` : ''}<span>${esc(i.plantonista)} · ${fmt(i.data)}</span></div></div>
+    ${contador}
+    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver g-x" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">×</button>` : pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Concluir' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
 }
+function gContador(btn, delta) { const b = btn.parentElement.querySelector('b'); b.textContent = Math.max(0, (parseInt(b.textContent) || 0) + delta); }
+function alternarMenu() { document.body.classList.toggle('menu-aberto'); }
+function preservarNota(fn) { const c = document.getElementById('nota-nova'); const v = c ? c.value : null; fn(); if (v) { const n = document.getElementById('nota-nova'); if (n) n.value = v; } }
 
 /* excluir com animação da lixeirinha abrindo */
 async function excluirComLixeira(btn, id) {
@@ -1902,7 +1957,7 @@ async function excluirComLixeira(btn, id) {
 }
 
 let g3AbaAtual = 'maleiro';
-function g3Aba(k) { g3AbaAtual = k; const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml(); }
+function g3Aba(k) { g3AbaAtual = k; preservarNota(() => { const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml(); }); }
 function g3Check(btn) { btn.classList.toggle('on'); }
 function feedGruposHtml() {
   const ab = feedAbertos(), lista = feedFiltrados();
@@ -1920,7 +1975,8 @@ function feedGruposHtml() {
   const aba = (S.feed.cat === 'maleiro' || S.feed.cat === 'encomenda') ? S.feed.cat
     : (S.feed.q && !maleiro.length && encomenda.length) ? 'encomenda'
     : (S.feed.q && !encomenda.length && maleiro.length) ? 'maleiro' : g3AbaAtual;
-  const logistica = (maleiro.length || encomenda.length || semFiltroCat) ? `<section class="g3-bloco">
+  const busca = `<form class="search g-busca" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar por UH, hóspede ou item..." aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>`;
+  const logistica = (maleiro.length || encomenda.length || semFiltroCat) ? `<section class="g3-bloco">${busca}
     <div class="g3-abas" role="tablist">
       <button type="button" role="tab" class="${aba === 'maleiro' ? 'on' : ''}" onclick="g3Aba('maleiro')">Maleiro &amp; Achados (${maleiro.length})</button>
       <button type="button" role="tab" class="${aba === 'encomenda' ? 'on' : ''}" onclick="g3Aba('encomenda')">Encomendas &amp; Chaves (${encomenda.length})</button>
@@ -1941,12 +1997,14 @@ function feedGruposHtml() {
       ${bloco('👥 Repassar para a chefia', por('chefia'), 'g3-chefia')}
       ${bloco('Ordens e regras fixas — vale sempre', por('autorizacao'))}
       ${auditoria}
-      ${bloco('🛏 Enxoval extra', por('enxoval'))}</div>`;
+      ${bloco('🛏 Enxoval extra', por('enxoval'))}
+      ${pode('notas') ? blocoNotasHtml() : ''}
+      <section class="card feed-mapa"><div class="feed-mapa-head"><p class="lbl">Mapa do hotel</p>${S.feed.apto ? `<button type="button" class="btn ghost" onclick="feedApto('${esc(S.feed.apto)}')">Todos</button>` : ''}</div><div class="scroll">${mapaFeed(ab)}</div></section></div>`;
 }
 function feedChip(k) {
   S.feed.cat = k;
   document.querySelectorAll('.fchip[data-cat]').forEach(c => c.classList.toggle('on', c.dataset.cat === k));
-  const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml();
+  preservarNota(() => { const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml(); });
 }
 function feedApto(a) { S.feed.apto = S.feed.apto === a ? '' : a; render('painel'); }
 function limparFeed() { S.feed = {q:'', cat:'', apto:''}; render('painel'); }
@@ -2049,52 +2107,31 @@ function mensagemDoDia() {
 }
 function painel() {
   const ab = feedAbertos();
-  const late = ab.filter(i => dias(i.data) >= 7).length;
   let last = null; for (const t of S.turnos) if (!last || String(t.data + t.registrado_em) > String(last.data + last.registrado_em)) last = t;
-  const dens = densidade(ab.length);
-  const cont = {}; for (const i of ab) cont[i.categoria] = (cont[i.categoria] || 0) + 1;
-  const nResHoje = S.itens.filter(i => i.status === 'resolvido' && i.categoria !== 'mensagem' && String(i.resolvido_em || '').slice(0, 10) === hoje()).length;
-  const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
-    .concat(feedOrdemCategorias(ab).map(k =>
-      `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" onclick="feedChip('${esc(k)}')"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
-    .concat(S.feed.apto ? [`<button type="button" class="fchip limpar" onclick="feedApto('${esc(S.feed.apto)}')">${S.feed.apto === '__geral' ? 'Só gerais' : 'Só Apto ' + esc(S.feed.apto)} ✕ limpar</button>`] : []);
   const turnoAtual = turnoAgora();
   const checks = ['Celular Reservas','5 Rádios (Gov.)','Lanterna','Extintor','Controle Alarme']
     .map(c => `<button type="button" class="g3-check" onclick="g3Check(this)">✓ ${c}</button>`).join('');
-  return `<div class="painel feed-painel dens-${dens}">
+  const acoes = [
+    pode('passagem') ? '<button type="button" onclick="abrirNovoRegistro()" title="Novo registro">＋</button>' : '',
+    pode('whatsapp') ? '<button type="button" onclick="abrirImagemWhatsApp()" title="Imagem para o WhatsApp">WhatsApp</button>' : '',
+    pode('auditoria') ? '<button type="button" onclick="go(\'auditoria\')">Auditoria</button>' : '',
+    pode('gerencia') ? '<button type="button" onclick="go(\'gerencia\')">Gerência</button>' : '',
+    pode('passagem') ? '<button type="button" onclick="go(\'nova\')">Passagem</button>' : '',
+    '<button type="button" onclick="atualizar(this)" title="Atualizar">↻</button>'
+  ].join('');
+  return `<div class="painel feed-painel">
   <div class="g3-top">
+    <button type="button" class="g-menu-btn" onclick="alternarMenu()" aria-label="Abrir menu">☰</button>
     <div><span class="g3-titulo">🏨 PASSAGEM DE PLANTÃO</span><span class="g3-selo">TURNO ${esc(turnoAtual.toUpperCase())} ${turnoAtual === 'Noturno' ? '🌙' : '☀️'}</span>
       <div class="g3-sub">Plantonista: ${esc(S.eu.nome || '')} · Data: ${fmt(hoje())}</div></div>
     <div class="g3-caixa">CAIXA DO DIA: <b>${last ? brl(last.caixa) : '—'}</b>${pode('fecharDia') ? '<button type="button" onclick="abrirFecharDia()">+ Registrar Movimentação</button>' : ''}</div>
     <div class="g3-checks">${checks}<small>Conferência só nesta tela — não grava no sistema.</small></div>
+    <div class="g-acoes">${acoes}</div>
     ${pode('fecharDia') ? '<button type="button" class="g3-fechar" onclick="abrirFecharDia()">Assumir / Fechar Plantão</button>' : ''}
   </div>
-  <div class="head"><h2>Feed de plantão</h2><div class="head-tools">
-    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar por UH, hóspede ou item..." aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>
-    <button type="button" class="refresh" onclick="atualizar(this)">Atualizar</button>
-    ${pode('passagem') ? '<button type="button" class="btn btn-novo" onclick="abrirNovoRegistro()">+ Novo registro</button>' : ''}
-    ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar" onclick="abrirFecharDia()">Fechar o dia</button>' : ''}
-    ${pode('whatsapp') ? '<button type="button" title="Imagem para o WhatsApp" aria-label="Imagem para o WhatsApp" onclick="abrirImagemWhatsApp()" style="width:42px;height:42px;border-radius:50%;border:0;background:#25D366;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 12px #25D36655"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.4 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></button>' : ''}
-    ${pode('auditoria') ? '<button type="button" class="btn btn-auditoria" onclick="go(\'auditoria\')">Auditoria</button>' : ''}
-    ${pode('gerencia') ? '<button type="button" class="btn btn-gerencia" onclick="go(\'gerencia\')">Gerência</button>' : ''}
-    ${pode('passagem') ? '<button type="button" class="btn ghost" onclick="go(\'nova\')">Fazer a passagem agora</button>' : ''}</div></div>
-  <div class="estado-plantao" aria-label="Estado do plantão">
-    <div class="estado-num e-pend"><b>${cont.pendencia || 0}</b><span>pendências abertas</span></div>
-    <div class="estado-num e-chefia"><b>${cont.chefia || 0}</b><span>para a chefia</span></div>
-    <div class="estado-num e-parado"><b>${late}</b><span>paradas há 1 semana ou mais</span></div>
-    <div class="estado-num e-res"><b>${nResHoje}</b><span>resolvidas hoje</span></div>
-  </div>
-  <div class="feed-resumo"><span><b>${ab.length}</b> ${ab.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>
-    ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
-    <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)} · caixa ${brl(last.caixa)}` : 'Nenhuma passagem registrada ainda'}</span></div>
   <div class="feed-layout"><div class="feed-col">
-    <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
-  </div><aside class="feed-side" style="position:static;height:auto;padding:0;border:0;background:none">
-    ${pode('notas') ? blocoNotasHtml() : ''}
-    <section class="card feed-mapa"><div class="feed-mapa-head"><p class="lbl">Mapa do hotel</p>${S.feed.apto ? `<button type="button" class="btn ghost" onclick="feedApto('${esc(S.feed.apto)}')">Todos</button>` : ''}</div>
-    <div class="scroll">${mapaFeed(ab)}</div></section>
-  </aside></div>
+  </div></div>
   ${pode('passagem') ? '<button type="button" class="fab-novo" onclick="abrirNovoRegistro()" aria-label="Novo registro">+ Novo Registro Rápido</button>' : ''}</div>`;
 }
 
