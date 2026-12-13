@@ -8675,5 +8675,97 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
   setInterval(agendar,4000);
 })();
 </script>
+<!-- Card Atualizações da planilha (aprovado Swamy 13/12/2026): visualização/alerta; nunca apaga/resolve automático -->
+<style>
+#planilha-card{margin:0 0 14px;padding:16px;border-radius:18px;background:rgba(255,255,255,.72);backdrop-filter:blur(14px);border:1px solid rgba(15,37,55,.14);box-shadow:0 8px 28px rgba(15,37,55,.12);color:#1E293B}
+#planilha-card h3{margin:0;font-size:17px}
+#planilha-card .pc-sub{margin:6px 0 4px;font-size:13px;opacity:.75}
+#planilha-card .pc-linha{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(15,37,55,.1);cursor:pointer}
+#planilha-card .pc-linha input{margin-top:3px;width:18px;height:18px}
+#planilha-card .pc-selo{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:#0F2537;color:#fff;vertical-align:2px}
+#planilha-card .pc-btn{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:#0F2537;color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+#planilha-card .pc-btn:disabled{opacity:.55}
+#planilha-alerta{margin:0 0 14px;padding:14px 16px;border-radius:18px;background:rgba(220,38,38,.1);border:1.5px solid #DC2626;color:#7F1D1D}
+#planilha-alerta b{color:#991B1B}
+#planilha-alerta button{margin-top:8px;padding:8px 14px;border:0;border-radius:10px;background:#DC2626;color:#fff;font-weight:700;cursor:pointer}
+</style>
+<script>
+(function(){
+  var DADOS=[
+    {id:'rodrigo',tipo:'Novo',cat:'maleiro',apto:'',rotulo:'Maleiro',texto:'Bolsa do segurança Rodrigo',inserivel:true},
+    {id:'etiene113',tipo:'Novo',cat:'maleiro',apto:'113',rotulo:'Maleiro',texto:'113 — Etiene fez checkout às 13h, deixou uma mochila e volta para buscar ao meio-dia',inserivel:true},
+    {id:'caixa800',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026: R$ 600,00 → R$ 800,00 (planilha)',inserivel:true},
+    {id:'saiu302',tipo:'Saiu',cat:'pendencia',apto:'302',rotulo:'Pendências',texto:'302 — pagar no checkout',inserivel:false}
+  ];
+  var CHAVE='planilha_card_2026_12_13';
+  function estado(){ try{ return JSON.parse(localStorage.getItem(CHAVE)||'{}'); }catch(e){ return {}; } }
+  function salvar(e){ try{ localStorage.setItem(CHAVE,JSON.stringify(e)); }catch(err){} }
+  function logado(){ try{ return typeof S!=='undefined' && S.token && S.eu && S.eu.nome && !document.body.classList.contains('out'); }catch(e){ return false; } }
+  function chefe(){ try{ return typeof ehMestre==='function' && ehMestre(); }catch(e){ return false; } }
+  function esc2(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function montar(){
+    var painel=document.querySelector('.feed-painel .feed-layout');
+    var card=document.getElementById('planilha-card');
+    var alerta=document.getElementById('planilha-alerta');
+    if(!painel||!logado()){ if(card)card.remove(); if(alerta)alerta.remove(); return; }
+    var e=estado();
+    /* alerta de saída: todos os usuários + suporte/desenvolvedor; só verificar, nunca baixa automática */
+    if(!e.ciente302){
+      if(!alerta){
+        alerta=document.createElement('div'); alerta.id='planilha-alerta';
+        alerta.innerHTML='⚠ <b>Saiu da planilha:</b> 302 — pagar no checkout.<br>Verificar se foi baixa/exclusão da pendência. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
+        painel.parentNode.insertBefore(alerta,painel);
+        alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; salvar(s); alerta.remove(); };
+      }
+    } else if(alerta) alerta.remove();
+    /* card completo: só desenvolvedor/suporte (ehMestre) */
+    if(!chefe()){ if(card)card.remove(); return; }
+    if(card) return;
+    card=document.createElement('section'); card.id='planilha-card';
+    var linhas=DADOS.map(function(d){
+      var feito=e['ins_'+d.id];
+      return '<label class="pc-linha">'+(d.inserivel?'<input type="checkbox" data-pc="'+d.id+'" '+(feito?'disabled':'checked')+'>':'<span style="width:18px"></span>')+
+        '<span><b>'+esc2(d.tipo)+' · '+esc2(d.rotulo)+'</b> '+(feito?'<span class="pc-selo">já inserido</span>':'')+'<br><span style="opacity:.8">'+esc2(d.texto)+'</span>'+
+        (d.inserivel?'':'<br><span style="opacity:.8">Só alerta de verificação — não insere nem apaga.</span>')+'</span></label>';
+    }).join('');
+    card.innerHTML='<h3>Atualizações da planilha <span class="pc-selo">Só desenvolvedor</span></h3>'+
+      '<p class="pc-sub">13/12/2026 · Vinicius diurno · caixa R$ 800 · leitura estável em 2 conferências. Selecione e insira no banco pelo sistema.</p>'+linhas+
+      '<button type="button" class="pc-btn" id="planilha-inserir">Inserir selecionados no banco</button>'+
+      '<p class="pc-sub" id="planilha-msg"></p>';
+    painel.parentNode.insertBefore(card,alerta?alerta.nextSibling:painel);
+    card.querySelector('#planilha-inserir').onclick=inserir;
+  }
+  async function inserir(){
+    var btn=document.getElementById('planilha-inserir'), msg=document.getElementById('planilha-msg');
+    var marcados=[].slice.call(document.querySelectorAll('[data-pc]:checked')).map(function(c){return c.getAttribute('data-pc');});
+    if(!marcados.length){ msg.textContent='Nada selecionado.'; return; }
+    btn.disabled=true; msg.textContent='Inserindo no banco…';
+    var ok=0, pulados=0;
+    try{
+      for(var k=0;k<marcados.length;k++){
+        var d=DADOS.find(function(x){return x.id===marcados[k];}); if(!d) continue;
+        var existe=(typeof S!=='undefined'&&S.itens||[]).some(function(i){return i.status==='aberto'&&i.categoria===d.cat&&String(i.apto||'')===d.apto&&String(i.descricao||'').toLowerCase().indexOf(d.texto.toLowerCase().slice(0,25))>=0;});
+        if(existe){ pulados++; }
+        else{
+          var item={id:uid(),categoria:d.cat,apto:d.apto,descricao:d.texto,status:'aberto',data:hoje(),turno:turnoAgora(),
+            plantonista:S.eu.nome,criado_em:new Date().toISOString(),resolvido_em:'',resolvido_por:'',
+            nota:'planilha 13/12/2026 · inserido por '+S.eu.nome+' em '+new Date().toLocaleString('pt-BR')};
+          await api('addItem',{item:item}); S.itens.push(item); ok++;
+        }
+        var e=estado(); e['ins_'+d.id]=true; salvar(e);
+      }
+      if(typeof tocarCache==='function') tocarCache();
+      msg.textContent='✓ OK — '+ok+' inserido(s) no banco'+(pulados?', '+pulados+' já existia(m) em aberto':'')+', por '+S.eu.nome+'.';
+      var card=document.getElementById('planilha-card'); if(card)card.remove(); montar();
+      var m2=document.getElementById('planilha-msg'); if(m2)m2.textContent='✓ OK — '+ok+' inserido(s) no banco'+(pulados?', '+pulados+' já existia(m) em aberto':'')+'.';
+    }catch(err){ msg.textContent='Não inseriu: '+(err&&err.message||err); btn.disabled=false; }
+  }
+  var pendente=false;
+  function agendar(){ if(pendente)return; pendente=true; requestAnimationFrame(function(){pendente=false;montar();}); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',agendar); else agendar();
+  new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true});
+  setInterval(agendar,4000);
+})();
+</script>
 </body>
 </html>
