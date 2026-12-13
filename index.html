@@ -1363,7 +1363,7 @@ body.out .login{width:min(460px,100%)!important;margin:auto!important;max-height
 </style>
 </head>
 <body class="out">
-<script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style>.login{display:none!important}</style>');}}catch(e){}</script>
+<script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style id="oculta-login-sessao">.login{display:none!important}</style>');}}catch(e){}</script>
 <div class="shell">
 <aside>
   <div class="side-motiva" id="motiva"></div>
@@ -2981,6 +2981,7 @@ function glassTurno(b){document.querySelectorAll('.turno-seletor button').forEac
 function glassTurnoInit(){const h=new Date().getHours();let t=(h>=7&&h<19)?'Diurno':'Noturno';try{const salvo=localStorage.getItem('glass_turno_login');if(salvo==='Diurno'||salvo==='Noturno')t=salvo}catch(e){}document.querySelectorAll('.turno-seletor button').forEach(x=>x.classList.toggle('on',x.dataset.turno===t))}
 function glassSenha(b){const i=document.getElementById('sh');if(i)i.type=i.type==='password'?'text':'password'}
 function telaLogin(msg, loginDigitado) {
+  const oculta = document.getElementById('oculta-login-sessao'); if (oculta) oculta.remove(); /* sem isso o login montado apos Sair fica display:none */
   document.body.classList.add('out');
   $('#app').innerHTML = `<form class="login" onsubmit="doLogin(event)">
     <div class="login-form"><div class="login-icone" aria-hidden="true">🏨</div><h2>PASSAGEM DE PLANTÃO</h2><p class="login-sub">Acesso Operacional • Recepção &amp; Gestão</p>
@@ -3014,7 +3015,7 @@ async function doLogin(e) {
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} setMe(); telaLogin(); }
+function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} try { setMe(); } catch (x) {} telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
