@@ -3616,7 +3616,7 @@ function cashCheck(tol,iss){
       var n2=r.nights!=null?r.nights:(r.ds.length>=2?Math.round((r.ds[1]-r.ds[0])/864e5):null);
       if(n2>=1){
         var tt=Math.round(e2*n2*100)/100;
-        if(!has(tt))out.push({sev:"bad",apt:rec.apt,t:"Pagamento direto: total da estadia não aparece no caixa",m:"Esperado "+money(tt)+" ("+n2+" diária(s)). Valores no caixa: "+cx+".",diff:0,obs:obs});
+        if(!has(tt)&&!out.some(function(x){return x.apt===rec.apt&&x.t.indexOf("abaixo do esperado")>=0})))out.push({sev:"bad",apt:rec.apt,t:"Pagamento direto: total da estadia não aparece no caixa",m:"Esperado "+money(tt)+" ("+n2+" diária(s)). Valores no caixa: "+cx+".",diff:0,obs:obs});
       }
     }
     if(vals.length||!r.direct){
@@ -3625,7 +3625,8 @@ function cashCheck(tol,iss){
     }
   });
   if(!cins.length)out.push({sev:"warn",apt:"—",t:"Nenhum check-in do dia encontrado",m:"Não achei check-ins de "+fmtDate(cxDate)+" no relatório da noite. Confira se a linha traz a data de entrada ou o período na observação.",diff:0,obs:""});
-  return {issues:out,checkins:cins,impact:impact};
+  var vistos={},out2=[];out.forEach(function(x){var k=x.apt+"|"+x.t+"|"+x.m;if(!vistos[k]){vistos[k]=1;out2.push(x);}});
+  return {issues:out2,checkins:cins,impact:impact};
 }
 
 var pdfBuf=null,recs=[],pdfName="";
