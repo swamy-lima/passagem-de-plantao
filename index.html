@@ -8229,5 +8229,430 @@ body:not(.fg-editando) .g3-top.cabecalho-tempo .g3-caixa{transform:none!importan
   .g3-top.cabecalho-tempo{grid-template-columns:44px minmax(0,1fr) auto;row-gap:12px}
 }
 </style>
+
+<style id="desenho-chefe-css">
+/* ===== Desenho do Chefe 13/12 05:51 (ordens + posicoes dele) =====
+   3. Previsao tempo TODOS (frase/tempo/Spotify): x0 y0 larg46 alt28
+   1. Menu seta: x0 y28 larg15 alt70 (recolhido so seta, hover expande)
+   10. Rosca ocupacao: x0 y39 larg15 alt13 (dentro do menu, sob a previsao)
+   7/8/9. Prioridades x15 / Logistica x48 / Gestao x81, y28 alt71
+   4. Caixa: x71 y28 larg22 alt10 (sobre o topo da coluna Gestao)
+   2. Titulo/turno SOME. Botoes topo SOME (Historico/Assumir/Personalizar/
+      WhatsApp no menu expandido). 5. Checklist some do topo: notificacao
+      no primeiro login de cada plantao. */
+.desenho-rosca{display:none}
+.desenho-menu-acoes{display:none}
+#desenho-check-fundo{display:none}
+/* g3-top vira display:contents: o script do cabecalho anterior continua
+   dono do #motiva dentro dele (sem briga de observers), mas titulo,
+   checklist e botoes somem da vista e os nos uteis sao posicionados. */
+body.desenho-chefe[data-view="painel"] .g3-top{display:contents!important}
+body.desenho-chefe[data-view="painel"] .g3-top .g3-ident,
+body.desenho-chefe[data-view="painel"] .g3-top .g-menu-btn,
+body.desenho-chefe[data-view="painel"] .g3-top .g3-checks,
+body.desenho-chefe[data-view="painel"] .g3-top #fg-btn{display:none!important}
+body.desenho-chefe[data-view="painel"] .shell{position:relative}
+/* card dinamico inteiro no retangulo do topo esquerdo */
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{
+  position:absolute!important;left:0;top:0;z-index:6;
+  width:46%!important;max-width:46%!important;min-width:0!important;
+  height:28dvh!important;min-height:0!important;max-height:28dvh!important;
+  margin:0!important;border:0!important;border-radius:22px!important;overflow:hidden!important;
+  display:flex;flex-direction:column;background:#1b1440;
+  box-shadow:0 14px 34px rgba(15,37,55,.24);
+}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-palco{flex:1 1 auto;width:100%;height:100%!important;min-height:0!important;margin:0;padding:0;overflow:hidden}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-slide{inset:0;margin:0;border-radius:inherit}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-dots{position:absolute;left:auto;right:14px;bottom:12px;transform:none;margin:0;width:max-content;z-index:8;background:rgba(255,255,255,.9);border:0;border-radius:99px;padding:5px 8px;box-shadow:0 6px 16px rgba(15,37,55,.28)}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-motiva-conteudo{bottom:48px;padding:0 24px}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-motiva-conteudo b{font-size:21px}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-motiva-conteudo p{font-size:16px;max-width:560px}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-tempo-conteudo{padding:22px 24px 54px}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-tempo-conteudo .temp{font-size:56px}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-spotify{padding:0!important;background:#121212}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo #cv-spotify-box{height:100%;min-height:0}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-spotify iframe{width:100%;height:100%;min-height:0;border:0;display:block}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-login{padding:22px 24px 54px;color:#fff}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-login p{color:#E7E7E7}
+/* caixa no x71 y28 larg22 alt10 */
+body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa{
+  position:absolute!important;left:71%;top:28dvh;z-index:6;
+  width:22%!important;height:10dvh!important;min-height:58px;box-sizing:border-box;
+  margin:0!important;display:flex;flex-direction:column;justify-content:center;
+  padding:8px 16px;border-radius:18px;
+  background:rgba(236,253,245,.88);border:1px solid #A7F3D0;color:#065F46;
+  box-shadow:0 10px 26px rgba(5,150,105,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa b{font-size:20px;color:#047857}
+/* colunas a partir dos 28%; Gestao desce pra baixo da caixa */
+body.desenho-chefe[data-view="painel"] main{padding-top:calc(28dvh + 12px)!important}
+body.desenho-chefe[data-view="painel"] .g3-col3{padding-top:calc(10dvh + 6px)}
+body.desenho-chefe[data-view="painel"] .g3-bloco{max-height:calc(72dvh - 92px)}
+body.desenho-chefe[data-view="painel"] .g3-col3 .g3-bloco{max-height:calc(62dvh - 92px)}
+/* menu abaixo da previsao (y28, alt70) */
+@media(min-width:861px){
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside{
+    margin-top:28dvh;height:calc(72dvh - 28px)!important;max-height:calc(72dvh - 28px);
+    align-self:start;overflow-y:auto!important;scrollbar-width:none;
+  }
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside::-webkit-scrollbar{display:none;width:0;height:0}
+  body.menu-expandido.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando) .shell{
+    grid-template-columns:clamp(240px,15vw,300px) minmax(0,1fr)!important;
+  }
+  body.menu-expandido.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando) aside{
+    width:clamp(240px,15vw,300px)!important;
+  }
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .feed-layout{
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px;
+  }
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col{grid-row:auto!important;margin-top:0}
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col1{grid-column:1}
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col2{grid-column:2}
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col3{grid-column:3}
+  /* recolhido: seta + rosca mini (a rosca mora no menu, ordem 10) */
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside{
+    justify-content:flex-start!important;
+  }
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside .seta-menu{
+    margin:10px auto 8px!important;flex:none;
+  }
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside>.desenho-rosca{
+    display:block!important;flex:none;width:40px;margin:0 auto;padding:5px 0;text-align:center;
+  }
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .desenho-rosca .rosca-legenda,
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .desenho-rosca h4{display:none!important}
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .desenho-rosca svg{width:36px;height:36px}
+}
+/* rosca dentro do menu expandido / drawer */
+body.desenho-chefe aside .desenho-rosca{
+  display:block;flex:none;box-sizing:border-box;width:100%;
+  background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.7);
+  border-radius:18px;padding:10px 12px;box-shadow:0 8px 22px rgba(15,37,55,.10);
+}
+.desenho-rosca h4{margin:0 0 6px;font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#64748B}
+.desenho-rosca .rosca-wrap{display:flex;align-items:center;gap:12px}
+.desenho-rosca .rosca-svg{flex:none;transform:rotate(-90deg)}
+.desenho-rosca .rosca-centro{font:800 24px Inter,sans-serif;fill:#0F2537}
+.desenho-rosca .rosca-centro-sub{font:700 8.5px Inter,sans-serif;fill:#64748B;letter-spacing:.05em}
+.desenho-rosca .rosca-legenda{font-size:12px;line-height:1.75;color:#334155;min-width:0}
+.desenho-rosca .rosca-legenda i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.desenho-rosca .rosca-legenda b{color:#0F2537}
+.desenho-rosca .rosca-vazio{color:#64748B;font-size:12px;line-height:1.5}
+.desenho-rosca .rosca-fonte{margin-top:6px;font-size:10.5px;color:#94A3B8;line-height:1.4}
+/* acoes que sairam do topo, dentro do menu expandido */
+body.desenho-chefe aside .desenho-menu-acoes{
+  display:flex;flex-direction:column;gap:7px;flex:none;width:100%;box-sizing:border-box;
+}
+body.desenho-chefe aside .desenho-menu-acoes>*{width:100%!important;box-sizing:border-box}
+body.desenho-chefe aside .desenho-menu-acoes #btn-historico,
+body.desenho-chefe aside .desenho-menu-acoes .g3-fechar,
+body.desenho-chefe aside .desenho-menu-acoes .desenho-personalizar{
+  height:auto;min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;
+  border-radius:14px;padding:10px 12px;font:700 13px Inter,sans-serif;cursor:pointer;
+  white-space:normal;text-align:center;line-height:1.25;
+}
+body.desenho-chefe aside .desenho-menu-acoes .g3-fechar{margin:0;background:linear-gradient(140deg,#132A46,#0F2537);color:#fff;border:0;box-shadow:0 10px 22px rgba(15,37,55,.28)}
+body.desenho-chefe aside .desenho-menu-acoes .desenho-personalizar{background:rgba(255,255,255,.72);color:#0F2537;border:1px solid rgba(15,37,55,.18)}
+body.desenho-chefe aside .desenho-menu-acoes .g-acoes{display:flex}
+body.desenho-chefe aside .desenho-menu-acoes .g-wa-icone{
+  width:100%!important;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:#059669;border:1px solid #059669;color:#fff;font:700 13px Inter,sans-serif;cursor:pointer;
+}
+body.desenho-chefe aside .desenho-menu-acoes .g-wa-icone::after{content:"Imagem WhatsApp"}
+@media(min-width:861px){
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside>.desenho-menu-acoes{display:none!important}
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside nav{gap:5px}
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside nav button{min-height:38px;padding-top:7px;padding-bottom:7px}
+  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside .side-logo{display:none}
+}
+/* checklist: notificacao no primeiro login de cada plantao */
+#desenho-check-fundo{
+  position:fixed;inset:0;z-index:2600;background:rgba(15,37,55,.45);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  align-items:center;justify-content:center;padding:18px;
+}
+#desenho-check-fundo.on{display:flex}
+.desenho-check-modal{
+  width:min(480px,100%);background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.7);
+  border-radius:24px;box-shadow:0 30px 80px rgba(15,37,55,.35);padding:24px;color:#0F2537;
+}
+.desenho-check-modal h2{margin:0 0 6px;font-size:20px}
+.desenho-check-modal p{margin:0 0 16px;color:#64748B;font-size:13.5px;line-height:1.5}
+.desenho-check-modal .g3-checks{display:flex;flex-wrap:wrap;gap:8px;max-width:none;height:auto}
+.desenho-check-modal .g3-check{padding:10px 14px;font-size:13.5px}
+.desenho-check-modal .desenho-check-ok{
+  margin-top:20px;width:100%;padding:14px;border:0;border-radius:14px;cursor:pointer;
+  background:linear-gradient(140deg,#132A46,#0F2537);color:#fff;font:800 14px Inter,sans-serif;
+}
+/* responsivo: empilha, sem perder funcao */
+@media(max-width:860px){
+  body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{width:100%!important;max-width:100%!important;height:28dvh!important;max-height:28dvh!important;border-radius:0 0 22px 22px!important}
+  body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa{left:auto;right:12px;top:calc(28dvh + 10px);width:min(300px,62%)!important;height:auto!important;min-height:64px}
+  body.desenho-chefe[data-view="painel"] main{padding-top:calc(28dvh + 92px)!important;overflow-y:auto!important;height:100dvh;box-sizing:border-box}
+  body.desenho-chefe[data-view="painel"] .g3-col3{padding-top:0}
+  body.desenho-chefe[data-view="painel"] .g3-bloco,
+  body.desenho-chefe[data-view="painel"] .g3-col3 .g3-bloco{max-height:none}
+  body.desenho-chefe[data-view="painel"] .feed-layout{grid-template-columns:1fr!important}
+  body.desenho-chefe[data-view="painel"] .g3-col{grid-column:1!important;grid-row:auto!important}
+  body.desenho-chefe aside .desenho-rosca .rosca-wrap{gap:10px}
+}
+body.dispositivo-movel.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{width:100%!important;max-width:100%!important}
+body.dispositivo-movel.desenho-chefe aside .desenho-menu-acoes .g-wa-icone::after{content:""}
+body.dispositivo-movel.desenho-chefe aside .desenho-rosca .rosca-legenda,
+body.dispositivo-movel.desenho-chefe aside .desenho-rosca h4{display:none}
+body.dispositivo-movel.desenho-chefe aside .desenho-rosca{background:none;border:0;box-shadow:none;padding:4px 0;text-align:center}
+body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:40px}
+</style>
+<script id="desenho-chefe-js">
+/* Desenho do Chefe: organiza os nos reais nas posicoes desenhadas.
+   Nenhuma funcao removida: titulo some da vista; Historico, Assumir/
+   Fechar, Personalizar e WhatsApp moram no menu; checklist vira
+   notificacao no primeiro login de cada plantao; rosca usa a ultima
+   auditoria real, sem inventar total de UHs nem porcentagem. */
+(function(){
+  'use strict';
+  var mexendo=false, roscaAssinatura='', checkChaveAtual='';
+
+  function isoLocal(d){ return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10); }
+  /* plantao: Manha 6-14, Tarde 14-22, Noturno 22-6 (madrugada = plantao
+     que comecou na vespera). Primeiro login de cada plantao = chave nova. */
+  function chavePlantao(agora, login){
+    agora=agora||new Date();
+    var h=agora.getHours(), turno, inicio=new Date(agora);
+    if(h>=6&&h<14){ turno='Manha'; }
+    else if(h>=14&&h<22){ turno='Tarde'; }
+    else { turno='Noturno'; if(h<6) inicio.setDate(inicio.getDate()-1); }
+    return 'checklist_plantao_'+(login||'sem-login')+'_'+isoLocal(inicio)+'_'+turno;
+  }
+  function dadosRosca(u, hojeIso){
+    if(!u||!u.totais) return null;
+    var ocupadas=Number(u.totais.apartamentos)||0;
+    if(!ocupadas) return null;
+    var total=Number(u.totais.total_uhs||u.totais.totalUHs||u.total_uhs||u.totalUHs)||0;
+    if(total<ocupadas) total=0; /* total menor que ocupadas nao e confiavel */
+    var alertas=Array.isArray(u.alertas)?u.alertas:[];
+    var saiHoje=null;
+    if(alertas.length){
+      var vistos={}, n=0;
+      alertas.forEach(function(x){
+        if(!x) return;
+        var checkout=String(x.checkout||'').slice(0,10);
+        var sai=checkout===hojeIso||(x.sai_hoje===true&&String(u.data).slice(0,10)===hojeIso);
+        if(!sai) return;
+        var chave=String(x.apto||x.apt||('sem-apto-'+n));
+        if(!vistos[chave]){ vistos[chave]=1; n++; }
+      });
+      saiHoje=Math.min(n,ocupadas);
+    }
+    return {data:String(u.data||'').slice(0,10), ocupadas:ocupadas, saiHoje:saiHoje, total:total};
+  }
+  function svgRosca(d, tam){
+    tam=tam||92;
+    var base=d.total||d.ocupadas, sai=d.saiHoje||0, ficam=Math.max(0,d.ocupadas-sai);
+    var C=2*Math.PI*48;
+    function arco(qtd,ini,cor){
+      if(!qtd||!base) return '';
+      return '<circle cx="60" cy="60" r="48" fill="none" stroke="'+cor+'" stroke-width="15"'+
+        ' stroke-dasharray="'+(qtd/base*C)+' '+C+'" stroke-dashoffset="'+(-ini/base*C)+'"/>';
+    }
+    var centro=d.total?Math.round(d.ocupadas/d.total*100)+'%':String(d.ocupadas);
+    var sub=d.total?'OCUPACAO':'OCUPADAS';
+    return '<svg class="rosca-svg" width="'+tam+'" height="'+tam+'" viewBox="0 0 120 120" role="img" aria-label="Ocupacao: '+d.ocupadas+' ocupadas'+(d.saiHoje==null?'':', '+d.saiHoje+' saem hoje')+'">'+
+      '<circle cx="60" cy="60" r="48" fill="none" stroke="#E8EEF3" stroke-width="15"/>'+
+      arco(ficam,0,'#059669')+arco(sai,ficam,'#D97706')+
+      '<text class="rosca-centro" x="60" y="60" text-anchor="middle" transform="rotate(90 60 60)">'+centro+'</text>'+
+      '<text class="rosca-centro-sub" x="60" y="75" text-anchor="middle" transform="rotate(90 60 60)">'+sub+'</text></svg>';
+  }
+  window.__desenhoChefeTest={chavePlantao:chavePlantao,dadosRosca:dadosRosca,svgRosca:svgRosca};
+
+  function loginAtual(){
+    try{ return (typeof S!=='undefined'&&S.eu&&S.eu.login)||''; }catch(e){ return ''; }
+  }
+  function hojeIso(){
+    try{ if(typeof hoje==='function') return hoje(); }catch(e){}
+    return isoLocal(new Date());
+  }
+  function fmtData(iso){
+    try{ if(typeof fmt==='function') return fmt(iso); }catch(e){}
+    return String(iso||'').slice(0,10).split('-').reverse().join('/');
+  }
+  function limparInline(el){
+    if(!el||document.body.classList.contains('fg-editando')) return;
+    ['width','max-width','min-width','height','max-height','min-height','transform','flex','align-self','left','top']
+      .forEach(function(p){ el.style.removeProperty(p); });
+  }
+  function garantirRosca(aside){
+    var rosca=aside.querySelector('.desenho-rosca');
+    if(!rosca){
+      rosca=document.createElement('section');
+      rosca.className='desenho-rosca';
+      rosca.setAttribute('aria-label','Rosca de ocupacao');
+      var nav=aside.querySelector('nav');
+      if(nav) aside.insertBefore(rosca,nav); else aside.appendChild(rosca);
+    }
+    return rosca;
+  }
+  function pintarRosca(aside){
+    var rosca=garantirRosca(aside);
+    var u=null;
+    try{ if(typeof ultimaAuditoriaConhecida==='function') u=ultimaAuditoriaConhecida(); }catch(e){}
+    var d=dadosRosca(u,hojeIso());
+    var assinatura=JSON.stringify(d||null);
+    if(assinatura===roscaAssinatura&&rosca.innerHTML) return;
+    roscaAssinatura=assinatura;
+    if(!d){
+      rosca.innerHTML='<h4>Ocupacao</h4><div class="rosca-wrap">'+
+        '<svg class="rosca-svg" width="92" height="92" viewBox="0 0 120 120"><circle cx="60" cy="60" r="48" fill="none" stroke="#E2E8F0" stroke-width="15"/></svg>'+
+        '<div class="rosca-vazio"><b>Sem auditoria ainda</b><br>Envie os PDFs na Auditoria pra ver a ocupacao.</div></div>';
+      return;
+    }
+    var legenda='<div><i style="background:#059669"></i>Ocupadas <b>'+d.ocupadas+'</b>'+(d.total?' de '+d.total:'')+'</div>'+
+      '<div><i style="background:#D97706"></i>Saem hoje 12h <b>'+(d.saiHoje==null?'—':d.saiHoje)+'</b></div>'+
+      (d.total?'<div><i style="background:#CBD5E1"></i>Livres <b>'+(d.total-d.ocupadas)+'</b></div>':'');
+    var fonte='Ultima auditoria: '+fmtData(d.data)+
+      (d.total?'':' · total de UHs nao gravado, sem % inventada')+
+      (d.saiHoje==null?' · saidas de hoje sem detalhe no banco':'');
+    rosca.innerHTML='<h4>Ocupacao</h4><div class="rosca-wrap">'+svgRosca(d,92)+
+      '<div class="rosca-legenda">'+legenda+'</div></div>'+
+      '<div class="rosca-fonte">'+fonte+'</div>';
+  }
+  function garantirAcoesMenu(aside){
+    var box=aside.querySelector('.desenho-menu-acoes');
+    if(!box){
+      box=document.createElement('div');
+      box.className='desenho-menu-acoes';
+      var nav=aside.querySelector('nav');
+      if(nav&&nav.nextSibling) aside.insertBefore(box,nav.nextSibling);
+      else if(nav) aside.appendChild(box);
+      else aside.appendChild(box);
+    }
+    return box;
+  }
+  function moverAcoesParaMenu(aside){
+    var box=garantirAcoesMenu(aside);
+    var historico=document.getElementById('btn-historico');
+    if(historico&&historico.parentElement!==box) box.appendChild(historico);
+    var fechar=document.querySelector('.g3-top .g3-fechar')||box.querySelector('.g3-fechar');
+    if(fechar&&fechar.parentElement!==box) box.appendChild(fechar);
+    var wa=document.querySelector('.g3-top .g-acoes')||box.querySelector('.g-acoes');
+    if(wa&&wa.parentElement!==box) box.appendChild(wa);
+    /* Personalizar: o botao real (#fg-btn) e puxado de volta pro topo a
+       cada 600ms pelo editor; no menu vai um espelho que clica nele. */
+    var fg=document.getElementById('fg-btn');
+    var espelho=box.querySelector('.desenho-personalizar');
+    if(fg&&!espelho){
+      espelho=document.createElement('button');
+      espelho.type='button'; espelho.className='desenho-personalizar';
+      espelho.innerHTML='<span>Personalizar Interface</span>';
+      espelho.title='Theme & Layout Studio — só para o administrador geral';
+      espelho.addEventListener('click',function(){
+        var real=document.getElementById('fg-btn');
+        if(real) real.click();
+      });
+      box.appendChild(espelho);
+    }
+    if(espelho){
+      var visivel=!!fg&&fg.style.display!=='none'&&!document.body.classList.contains('out');
+      espelho.style.display=visivel?'flex':'none';
+    }
+    box.style.display=box.children.length?'flex':'none';
+  }
+  function fecharChecklist(marcar){
+    var fundo=document.getElementById('desenho-check-fundo');
+    if(marcar&&checkChaveAtual){
+      try{ localStorage.setItem(checkChaveAtual,'1'); }catch(e){}
+    }
+    if(fundo) fundo.remove();
+    checkChaveAtual='';
+  }
+  function tratarChecklist(){
+    var checks=document.querySelector('.g3-top .g3-checks');
+    var fundo=document.getElementById('desenho-check-fundo');
+    if(!checks){ return; }
+    var chave=chavePlantao(new Date(),loginAtual());
+    var visto=false;
+    try{ visto=!!localStorage.getItem(chave); }catch(e){}
+    if(visto||document.body.classList.contains('fg-editando')){
+      if(fundo&&checkChaveAtual===chave) fecharChecklist(false);
+      return; /* fica escondido dentro do .g3-top (display:none) */
+    }
+    checkChaveAtual=chave;
+    if(!fundo){
+      fundo=document.createElement('div');
+      fundo.id='desenho-check-fundo';
+      fundo.innerHTML='<div class="desenho-check-modal" role="dialog" aria-modal="true" aria-label="Checklist do plantao">'+
+        '<h2>Checklist do plantão</h2>'+
+        '<p>Primeiro login deste plantão: confira os itens da recepção. '+
+        'Conferência só nesta tela — não grava no sistema.</p>'+
+        '<div class="desenho-check-itens"></div>'+
+        '<button type="button" class="desenho-check-ok">Conferi, fechar</button></div>';
+      fundo.querySelector('.desenho-check-ok').addEventListener('click',function(){ fecharChecklist(true); });
+      fundo.addEventListener('click',function(e){ if(e.target===fundo) fecharChecklist(true); });
+      document.body.appendChild(fundo);
+    }
+    var itens=fundo.querySelector('.desenho-check-itens');
+    if(checks.parentElement!==itens){
+      var marcados={};
+      itens.querySelectorAll('.g3-check.on').forEach(function(b){ marcados[b.textContent.trim()]=1; });
+      itens.innerHTML='';
+      checks.querySelectorAll('.g3-check').forEach(function(b){
+        if(marcados[b.textContent.trim()]) b.classList.add('on');
+      });
+      itens.appendChild(checks);
+    }
+    fundo.classList.add('on');
+  }
+  function organizar(){
+    if(mexendo) return;
+    var shell=document.querySelector('.shell');
+    var aside=document.querySelector('.shell > aside');
+    if(!shell||!aside) return;
+    var painel=document.body.dataset.view==='painel'&&!document.body.classList.contains('out');
+    mexendo=true;
+    try{
+      document.body.classList.toggle('desenho-chefe',painel);
+      pintarRosca(aside);
+      moverAcoesParaMenu(aside);
+      var motiva=document.getElementById('motiva');
+      if(painel){
+        var top=document.querySelector('.g3-top');
+        if(motiva){
+          motiva.classList.add('desenho-tempo');
+          if(top&&motiva.parentElement!==top) top.appendChild(motiva);
+          limparInline(motiva);
+        }
+        var caixa=document.querySelector('.g3-top .g3-caixa');
+        if(caixa){
+          caixa.classList.add('desenho-caixa');
+          limparInline(caixa);
+        }
+        tratarChecklist();
+      } else {
+        if(motiva){
+          motiva.classList.remove('desenho-tempo');
+          if(motiva.parentElement===shell){
+            var nav=aside.querySelector('nav');
+            if(nav) aside.insertBefore(motiva,nav); else aside.appendChild(motiva);
+          }
+        }
+        /* caixa mora no .g3-top: o render da outra tela a remove sozinho */
+        var fundo=document.getElementById('desenho-check-fundo');
+        if(fundo) fundo.remove();
+        checkChaveAtual='';
+      }
+    } finally { mexendo=false; }
+  }
+  var pendente=false;
+  function agendar(){
+    if(pendente) return; pendente=true;
+    requestAnimationFrame(function(){ pendente=false; organizar(); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',agendar);
+  else agendar();
+  new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true});
+  /* auditoria salva / virada de plantao / botao do editor: reavalia */
+  setInterval(agendar,4000);
+})();
+</script>
 </body>
 </html>
