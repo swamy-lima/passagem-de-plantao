@@ -2654,30 +2654,59 @@ const CV_TEMPOS = [9000, 9000, 15000]; /* frase, tempo, Spotify: cada slide tem 
 const CV_PAUSA_MAX = 20000; /* hover/foco pausa pra ler/interagir, mas nunca trava o loop pra sempre */
 
 const FOTOS_SLZ = [
-  {nome:'Igreja de São Pantaleão', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Igreja_de_S%C3%A3o_Pantale%C3%A3o_S%C3%A3o_Lu%C3%ADs_Pantal%C3%A3o_2025-6730_14.jpg?width=1920'},
-  {nome:'Centro Histórico', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Centro_Sao_Luis_-_MA_%28865627439%29.jpg?width=1920'},
-  {nome:'Cidade antiga', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Old%20town%20in%20S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o%2C%20Brazil%2002.jpg?width=1920'},
-  {nome:'Praça Antônio Lobo', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Pra%C3%A7a%20Ant%C3%B4nio%20Lobo%2C%20S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o%20aka%20Sao%20Luis%2C%20Maranhao%2007.jpg?width=1920'},
-  {nome:'Orla na maré baixa', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Coast%20at%20low%20tide%20in%20S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o%2C%20Brazil%2005.jpg?width=1920'},
-  {nome:'Palácio do Comércio', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Palacio%20do%20Comercio%20in%20S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o%2C%20Brazil%2012.jpg?width=1920'},
-  {nome:'Vista aérea de São Luís', src:'https://commons.wikimedia.org/wiki/Special:FilePath/S%C3%A3o%20Lu%C3%ADs%2C%20o%20San%20Luis.%20S%C3%A3o%20Lu%C3%ADs%20do%20Maranh%C3%A3o.%20Brasil.jpg?width=1920'},
-  {nome:'Catedral de São Luís', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Cathedral%20of%20S%C3%A3o%20Lu%C3%ADs.jpg?width=1920'},
-  {nome:'Biblioteca de São Luís', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Library%20of%20S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o.jpg?width=1920'},
-  {nome:'São Francisco', src:'https://commons.wikimedia.org/wiki/Special:FilePath/S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o%2C%20S%C3%A3o%20Francisco%2C%20dinner.jpg?width=1920'},
-  {nome:'Cidade antiga', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Old%20town%20in%20S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o%2C%20Brazil%2008.jpg?width=1920'},
-  {nome:'Orla de São Luís', src:'https://commons.wikimedia.org/wiki/Special:FilePath/Coast%20at%20low%20tide%20in%20S%C3%A3o%20Lu%C3%ADs%2C%20Maranh%C3%A3o%2C%20Brazil%2009.jpg?width=1920'}
-]; /* fotos de São Luís em alta resolução (Wikimedia Commons, uso livre), online, sem repetir até passar todas */
-let cvFotoAtual = 0, cvFotoTimer = null;
+  {nome:"Palácio dos Leões", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Mar2024._S%C3%A3o_Lu%C3%ADs%2C_Maranh%C3%A3o._Pal%C3%A1cio_dos_Le%C3%B5es_02.jpg/3840px-Mar2024._S%C3%A3o_Lu%C3%ADs%2C_Maranh%C3%A3o._Pal%C3%A1cio_dos_Le%C3%B5es_02.jpg"},
+  {nome:"Praia Ponta d’Areia", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/Ponta_D%27areia.jpg/3840px-Ponta_D%27areia.jpg"},
+  {nome:"Espigão Costeiro da Ponta d’Areia", src:"https://upload.wikimedia.org/wikipedia/commons/c/cd/Espigao_Costeiro_-_Praia_Ponta_D%27Areia_3.jpg"},
+  {nome:"Lagoa da Jansen", src:"https://upload.wikimedia.org/wikipedia/commons/8/81/Lagoa_da_Jansen_2.jpg"},
+  {nome:"Praia de São Marcos", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/DouglasJunior_Praia_de_S%C3%A3o_Marcos_S%C3%A3o_Luis_MA_%2825992562807%29.jpg/3840px-DouglasJunior_Praia_de_S%C3%A3o_Marcos_S%C3%A3o_Luis_MA_%2825992562807%29.jpg"},
+  {nome:"Igreja de Nossa Senhora do Carmo", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Convento_e_Igreja_de_Nossa_Senhora_do_Carmo_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-6142.jpg/3840px-Convento_e_Igreja_de_Nossa_Senhora_do_Carmo_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-6142.jpg"},
+  {nome:"Teatro Arthur Azevedo", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9d/DouglasJunior_Teatro_Arthur_Azevedo_S%C3%A3o_Luis_MA_%2839970889075%29.jpg/3840px-DouglasJunior_Teatro_Arthur_Azevedo_S%C3%A3o_Luis_MA_%2839970889075%29.jpg"},
+  {nome:"Baía de São Marcos", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Ba%C3%ADa_de_S%C3%A3o_Marcos%2C_S%C3%A3o_Lu%C3%ADs.jpg/3840px-Ba%C3%ADa_de_S%C3%A3o_Marcos%2C_S%C3%A3o_Lu%C3%ADs.jpg"},
+  {nome:"Ponte Governador José Sarney", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Ponte_do_S%C3%A3o_Francisco_%28Governador_Jos%C3%A9_Sarney%29_%28S%C3%A3o_Lu%C3%ADs%29.jpg/3840px-Ponte_do_S%C3%A3o_Francisco_%28Governador_Jos%C3%A9_Sarney%29_%28S%C3%A3o_Lu%C3%ADs%29.jpg"},
+  {nome:"Avenida Beira-Mar", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Avenida_Beira_Mar%2C_S%C3%A3o_Lu%C3%ADs%2C_Maranh%C3%A3o.jpg/3840px-Avenida_Beira_Mar%2C_S%C3%A3o_Lu%C3%ADs%2C_Maranh%C3%A3o.jpg"},
+  {nome:"Rua Portugal, Centro Histórico", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Rua_Portugal_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-6048.jpg/3840px-Rua_Portugal_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-6048.jpg"},
+  {nome:"Praça João Lisboa", src:"https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Pra%C3%A7a_Jo%C3%A3o_Lisboa_Centro_Hist%C3%B3rico_de_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-5715.jpg/3840px-Pra%C3%A7a_Jo%C3%A3o_Lisboa_Centro_Hist%C3%B3rico_de_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-5715.jpg"}
+]; /* 12 paisagens/pontos turísticos reais de São Luís (Wikimedia Commons), servidas em 3840px de largura, online e sem base64 */
+let cvFotoTimer = null, cvFotoFila = [], cvFotoUltima = null;
+function cvFotoSortearFila() {
+  cvFotoFila = FOTOS_SLZ.slice();
+  for (let i = cvFotoFila.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cvFotoFila[i], cvFotoFila[j]] = [cvFotoFila[j], cvFotoFila[i]];
+  }
+  /* ao reembaralhar, a primeira da nova fila nunca repete a última exibida */
+  if (cvFotoUltima && cvFotoFila.length > 1 && cvFotoFila[0].src === cvFotoUltima.src) {
+    [cvFotoFila[0], cvFotoFila[1]] = [cvFotoFila[1], cvFotoFila[0]];
+  }
+}
 function montarFotosSlz() {
   const box = document.getElementById('cv-fotos'); if (!box) return;
-  FOTOS_SLZ.sort(() => Math.random() - .5);
-  box.innerHTML = FOTOS_SLZ.map((f,i) => `<img src="${f.src}" alt="${esc(f.nome)}, São Luís" loading="${i===0?'eager':'lazy'}" decoding="async" class="${i===0?'on':''}">`).join('');
   clearInterval(cvFotoTimer);
-  cvFotoTimer = setInterval(() => {
-    cvFotoAtual = (cvFotoAtual + 1) % FOTOS_SLZ.length;
-    [...box.children].forEach((img,i) => img.classList.toggle('on', i === cvFotoAtual));
+  if (!cvFotoFila.length) cvFotoSortearFila();
+  /* só duas camadas no DOM: atual + próxima pré-carregada (não baixa as 12 em 4K de uma vez) */
+  box.innerHTML = '<img alt="" decoding="async" class="on"><img alt="" decoding="async">';
+  const camadas = [...box.children];
+  let ativa = 0;
+  const legenda = foto => {
+    cvFotoUltima = foto;
     const nome = document.getElementById('cv-foto-nome');
-    if (nome) nome.textContent = FOTOS_SLZ[cvFotoAtual].nome;
+    if (nome) nome.textContent = foto.nome;
+  };
+  const preparar = (img, foto) => { img.src = foto.src; img.alt = foto.nome + ', São Luís'; };
+  let atual = cvFotoFila.shift();
+  preparar(camadas[0], atual); legenda(atual);
+  if (!cvFotoFila.length) cvFotoSortearFila();
+  let proxima = cvFotoFila.shift();
+  preparar(camadas[1], proxima);
+  cvFotoTimer = setInterval(() => {
+    if (!document.getElementById('cv-fotos')) { clearInterval(cvFotoTimer); return; }
+    ativa = 1 - ativa;
+    camadas[ativa].classList.add('on');
+    camadas[1 - ativa].classList.remove('on');
+    atual = proxima; legenda(atual);
+    if (!cvFotoFila.length) cvFotoSortearFila();
+    proxima = cvFotoFila.shift();
+    preparar(camadas[1 - ativa], proxima);
   }, 3000);
 }
 
