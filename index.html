@@ -923,6 +923,24 @@ aside nav button{padding:10px 6px 8px;gap:5px}
 #rascunho{cursor:text}
 #nota-nova{flex:1 1 auto;min-height:160px;cursor:text}
 @media(min-width:861px){.shell{grid-template-columns:320px minmax(0,1fr)}}
+
+/* ===== Prévia E (arquiteto): faixa de estado + cards por tipo ===== */
+.estado-plantao{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:var(--gap);flex:none}
+.estado-num{border-radius:18px;padding:14px 18px;color:#fff;box-shadow:0 8px 24px #7C4DFF1a}
+.estado-num b{display:block;font:800 34px/1.05 'Bricolage Grotesque',sans-serif}
+.estado-num span{font-size:13px;font-weight:600;opacity:.92}
+.estado-num.e-pend{background:#B4343A}.estado-num.e-chefia{background:#B45309}
+.estado-num.e-parado{background:#7C4DFF}.estado-num.e-res{background:#047857}
+.feed-tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-items:start}
+.feed-tipo{border:1px solid var(--line);border-top:6px solid var(--cat,#ccc);border-radius:20px;padding:12px 14px 4px;background:linear-gradient(180deg,color-mix(in srgb,var(--cat) 7%,#fff),#fff 130px);box-shadow:0 8px 24px #7C4DFF0d}
+.feed-tipo-head{display:flex;align-items:center;gap:9px;padding:2px 2px 12px;font:700 16px 'Bricolage Grotesque',sans-serif;text-transform:uppercase;letter-spacing:.03em}
+.feed-tipo-head i{width:12px;height:12px;border-radius:4px;flex:none}
+.feed-tipo-head .cont{margin-left:auto;background:#fff;border:1px solid var(--line);color:var(--mut);border-radius:99px;padding:1px 11px;font:700 13px 'Public Sans',sans-serif}
+.feed-tipo .feed-desc{font-size:calc(var(--fdesc) + 2px);font-weight:700;line-height:1.45}
+.feed-tipo .feed-meta{opacity:.75;font-size:12.5px}
+.feed-tipo .feed-resolver{opacity:.65;font-size:13px}
+.feed-tipo .feed-resolver:hover,.feed-tipo .feed-resolver:focus-visible{opacity:1}
+@media(max-width:700px){.estado-plantao{grid-template-columns:repeat(2,1fr)}.feed-tipos{grid-template-columns:1fr}}
 </style>
 </head>
 <body class="out">
@@ -1795,17 +1813,21 @@ function feedGruposHtml() {
   const ab = feedAbertos(), lista = feedFiltrados();
   if (!ab.length) return '<div class="feed-vazio"><b>Nada em aberto. Bom plantão!</b>Nenhuma observação esperando o próximo plantão.</div>';
   if (!lista.length) return `<div class="feed-vazio"><b>Nada encontrado neste filtro.</b>Nenhuma observação em aberto combina com a busca ou o filtro atual.<br><br><button type="button" class="btn ghost" onclick="limparFeed()">Limpar filtro</button></div>`;
-  /* Informação importante (emergência) sempre no topo; depois, todas as inserções
-     mais recentes primeiro, misturadas, sem perder a cor da categoria de cada uma. */
+  /* Prévia E: um card por tipo de observação, cada um com as suas dentro,
+     cor fixa da categoria, mais recentes primeiro dentro do card.
+     Filtro/busca/apto continuam valendo: só aparecem os tipos com item na lista filtrada. */
   const recentes = (a, b) => String(b.data + b.criado_em).localeCompare(String(a.data + a.criado_em));
-  const importantes = lista.filter(i => i.categoria === 'informacao').sort(recentes);
-  const autorizacoes = lista.filter(i => i.categoria === 'autorizacao').sort(recentes);
-  const demais = lista.filter(i => i.categoria !== 'informacao' && i.categoria !== 'autorizacao').sort(recentes);
-  const secao = (titulo, cor, itens) => itens.length
-    ? `<section class="feed-grupo"><div class="feed-grupo-head"><i style="background:${cor}"></i>${titulo}<span class="cont">${itens.length}</span></div>${itens.map(feedItemHtml).join('')}</section>` : '';
-  return secao('Informação importante', cat('informacao')[1], importantes)
-    + secao('Ordens e regras fixas — vale sempre, não é pendência', cat('autorizacao')[1], autorizacoes)
-    + secao('Inserções recentes', '#7C4DFF', demais);
+  const TIPOS = [['pendencia','Pendências'],['informacao','Informações'],['chefia','Para a chefia'],
+    ['autorizacao','Ordens e regras fixas — vale sempre, não é pendência'],['maleiro','Maleiro'],
+    ['encomenda','Encomendas'],['enxoval','Enxoval']];
+  const conhecidos = new Set(TIPOS.map(t => t[0]));
+  for (const k of [...new Set(lista.map(i => i.categoria))]) if (!conhecidos.has(k)) TIPOS.push([k, feedNome(k)]);
+  const card = ([k, titulo]) => {
+    const itens = lista.filter(i => i.categoria === k).sort(recentes);
+    return itens.length
+      ? `<section class="feed-tipo" style="--cat:${cat(k)[1]}"><div class="feed-tipo-head"><i style="background:${cat(k)[1]}"></i>${titulo}<span class="cont">${itens.length}</span></div>${itens.map(feedItemHtml).join('')}</section>` : '';
+  };
+  return `<div class="feed-tipos">${TIPOS.map(card).join('')}</div>`;
 }
 function feedChip(k) {
   S.feed.cat = k;
@@ -1917,6 +1939,7 @@ function painel() {
   let last = null; for (const t of S.turnos) if (!last || String(t.data + t.registrado_em) > String(last.data + last.registrado_em)) last = t;
   const dens = densidade(ab.length);
   const cont = {}; for (const i of ab) cont[i.categoria] = (cont[i.categoria] || 0) + 1;
+  const nResHoje = S.itens.filter(i => i.status === 'resolvido' && i.categoria !== 'mensagem' && String(i.resolvido_em || '').slice(0, 10) === hoje()).length;
   const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
     .concat(feedOrdemCategorias(ab).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" onclick="feedChip('${esc(k)}')"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
@@ -1928,6 +1951,12 @@ function painel() {
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar" onclick="abrirFecharDia()">Fechar o dia</button>' : ''}
     ${pode('whatsapp') ? '<button type="button" title="Imagem para o WhatsApp" aria-label="Imagem para o WhatsApp" onclick="abrirImagemWhatsApp()" style="width:42px;height:42px;border-radius:50%;border:0;background:#25D366;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 12px #25D36655"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.4 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg></button>' : ''}
     ${pode('passagem') ? '<button type="button" class="btn ghost" onclick="go(\'nova\')">Fazer a passagem agora</button>' : ''}</div></div>
+  <div class="estado-plantao" aria-label="Estado do plantão">
+    <div class="estado-num e-pend"><b>${cont.pendencia || 0}</b><span>pendências abertas</span></div>
+    <div class="estado-num e-chefia"><b>${cont.chefia || 0}</b><span>para a chefia</span></div>
+    <div class="estado-num e-parado"><b>${late}</b><span>paradas há 1 semana ou mais</span></div>
+    <div class="estado-num e-res"><b>${nResHoje}</b><span>resolvidas hoje</span></div>
+  </div>
   <div class="feed-resumo"><span><b>${ab.length}</b> ${ab.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>
     ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
     <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)} · caixa ${brl(last.caixa)}` : 'Nenhuma passagem registrada ainda'}</span></div>
