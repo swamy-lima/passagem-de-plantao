@@ -231,26 +231,13 @@ aside{height:calc(100dvh - 36px)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* ===== cards do painel: grade editável (mover/redimensionar por login) ===== */
-.cards-grid{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-flow:dense;gap:var(--gap);grid-auto-rows:minmax(110px,auto)}
-.edit-bar{display:none}
-.painel.editando .edit-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 8px;flex:none}
-.drag-handle{display:inline-flex;align-items:center;gap:8px;background:#F1EBFF;color:var(--purple);border:1px solid #CDBFFB;border-radius:99px;padding:6px 14px;font:700 12.5px 'Public Sans',sans-serif;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.drag-handle:active{cursor:grabbing}
 .size-badge{font-size:12px;color:var(--mut);font-weight:600}
-.resize-handle{display:none}
-.painel.editando .resize-handle{display:flex;position:absolute;right:-6px;bottom:-6px;width:30px;height:30px;border-radius:10px;border:1px solid #CDBFFB;background:#fff;color:var(--purple);cursor:nwse-resize;touch-action:none;align-items:center;justify-content:center;box-shadow:0 6px 16px #7C4DFF33;z-index:3;padding:0}
-.resize-handle svg{width:16px;height:16px;pointer-events:none}
-.layout-status{font-size:12.5px;color:var(--mut);font-weight:600}
 .refresh.edit-on{background:linear-gradient(140deg,var(--purple2),var(--purple));color:#fff;border-color:transparent}
 @media(min-width:1081px){
- .cards-grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
 }
 @media(max-width:1080px) and (min-width:861px){
- .cards-grid{grid-auto-rows:minmax(96px,auto)}
 }
 @media(max-width:860px){
- .cards-grid{grid-template-columns:1fr;grid-auto-rows:auto}
- .painel.editando .resize-handle{display:none} /* no celular: reordenar arrastando; tamanho se ajusta no computador */
  #rascunho{min-height:180px}
 }
 
@@ -965,7 +952,7 @@ const fmt = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
 const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const dias = d => Math.max(0, Math.round((new Date(hoje()) - new Date(String(d).slice(0, 10))) / 864e5));
 const cat = c => CAT[c] || ['Outro', '#777'];
-let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaAutor:'', notaAutorLogin:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], acessos:[], feed:{q:'', cat:'', apto:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
+let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaAutor:'', notaAutorLogin:'', notaPendente:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], acessos:[], feed:{q:'', cat:'', apto:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
 
 /* ---------- dados: planilha (API_URL) ou modo demonstração ---------- */
 const KEY = 'passagem_demo'; let mem = null;
@@ -1002,18 +989,11 @@ async function api(a, p = {}) {
     if (a === 'deleteUser') { const uu=d.usuarios.find(x=>x.id===p.id); if (uu && ehMestreUser(uu)) throw new Error('A conta do Swamy não pode ser excluída.'); d.usuarios = d.usuarios.filter(x => x.id !== p.id); }
     if (a === 'saveTipo') d.tipos.push(p.tipo);
     if (a === 'deleteTipo') d.tipos = d.tipos.filter(x => x.id !== p.id);
-    d.notas = d.notas || {}; d.layouts = d.layouts || {}; d.fotos = d.fotos || {};
+    d.notas = d.notas || {}; d.fotos = d.fotos || {};
     const loginDemo = (S.eu && S.eu.login) || 'swamy';
     if (a === 'saveNota') {
       const em = new Date().toISOString();
       d.notas[loginDemo] = {texto:String(p.texto == null ? '' : p.texto).slice(0, 20000), atualizado_em:em};
-      sv(d); return {ok:true, atualizado_em:em};
-    }
-    if (a === 'saveLayout') {
-      const layout = String(p.layout == null ? '' : p.layout).slice(0, 10000);
-      JSON.parse(layout); /* inválido: lança erro, igual ao back real */
-      const em = new Date().toISOString();
-      d.layouts[loginDemo] = {layout:layout, atualizado_em:em};
       sv(d); return {ok:true, atualizado_em:em};
     }
     if (a === 'saveFoto') {
@@ -1024,7 +1004,7 @@ async function api(a, p = {}) {
       sv(d); return {ok:true, atualizado_em:em};
     }
     sv(d);
-    if (a === 'all') { const n = d.notas[loginDemo] || {}; const l = d.layouts[loginDemo] || {}; const f = d.fotos[loginDemo] || {};
+    if (a === 'all') { const n = d.notas[loginDemo] || {}; const f = d.fotos[loginDemo] || {};
       const fotos = d.usuarios.filter(u => d.fotos[u.login] && d.fotos[u.login].foto)
         .map(u => ({login:u.login, nome:u.nome, foto:d.fotos[u.login].foto}));
       return {...d, nota:n.texto || '', nota_em:n.atualizado_em || '', layout:l.layout || '', layout_em:l.atualizado_em || '',
@@ -1040,13 +1020,12 @@ async function api(a, p = {}) {
 /* cache em memória: navegar não espera o Apps Script (TTL 60s, stale-while-revalidate) */
 let cacheAt = 0, carregando = null, assinatura = '';
 const TTL = 60000;
-function assinar() { let h = S.itens.length * 31 + S.turnos.length; for (const i of S.itens) h = (h * 33 + i.id.length + String(i.descricao || '').length * 7 + String(i.apto || '').length * 13 + (i.status === 'aberto' ? 7 : 13)) % 1e9; return h + ':' + S.users.length + ':' + S.tipos.length + ':' + (S.notaEm || '') + ':' + (S.nota ? S.nota.length : 0) + ':' + (S.layoutEm || '') + ':' + (S.fotoEm || '') + ':' + S.fotos.map(f => f.login + f.foto.length).join(','); }
+function assinar() { let h = S.itens.length * 31 + S.turnos.length; for (const i of S.itens) h = (h * 33 + i.id.length + String(i.descricao || '').length * 7 + String(i.apto || '').length * 13 + (i.status === 'aberto' ? 7 : 13)) % 1e9; return h + ':' + S.users.length + ':' + S.tipos.length + ':' + (S.notaEm || '') + ':' + (S.nota ? S.nota.length : 0) + ':' + (S.fotoEm || '') + ':' + S.fotos.map(f => f.login + f.foto.length).join(','); }
 function aplicarDados(d) {
   S.turnos = d.turnos || []; S.acessos = d.acessos || []; S.itens = d.itens || []; S.tipos = d.tipos || []; S.users = d.usuarios || []; if (d.eu) S.eu = d.eu;
   Object.keys(CAT).forEach(k => { if (!(k in CAT0)) delete CAT[k]; });
   S.tipos.forEach(t => CAT[t.id] = [t.nome, t.cor || '#6B46C1']);
   adotarNota(d);
-  adotarLayout(d);
   adotarFoto(d);
 }
 function recarregar() {
@@ -1066,7 +1045,7 @@ function sincronizar(view, avisarErro) { /* atualiza em 2º plano e re-renderiza
   recarregar().then(mudou => {
     if (S.view !== view) return;
     const digitando = document.activeElement && (document.activeElement.id === 'rascunho' || document.activeElement.id === 'feed-busca');
-    if (mudou && (view === 'painel' || view === 'tipos') && !digitando && !S.editLayout) render(view);
+    if (mudou && (view === 'painel' || view === 'tipos') && !digitando) render(view);
     else if (!cacheAt) cacheAt = Date.now();
   }).catch(() => { if (avisarErro) toast('Não foi possível atualizar agora. Mostrando o que já estava guardado neste computador.'); });
 }
@@ -1097,7 +1076,7 @@ function salvarCacheLocal(d) {
     if (!S.eu.login) return;
     localStorage.setItem(dadosChave(S.eu.login), JSON.stringify({em:Date.now(),
       turnos:d.turnos || [], itens:d.itens || [], tipos:d.tipos || [], usuarios:d.usuarios || [],
-      nota:d.nota, nota_em:d.nota_em, nota_autor_login:d.nota_autor_login, nota_autor_nome:d.nota_autor_nome, layout:d.layout, layout_em:d.layout_em, foto:d.foto, foto_em:d.foto_em, fotos:d.fotos, eu:S.eu}));
+      nota:d.nota, nota_em:d.nota_em, nota_autor_login:d.nota_autor_login, nota_autor_nome:d.nota_autor_nome, foto:d.foto, foto_em:d.foto_em, fotos:d.fotos, eu:S.eu}));
   } catch (e) {} /* quota cheia: ignora, o sistema segue sem cache local */
 }
 function lerCacheLocal(login) {
@@ -1123,7 +1102,6 @@ function painelEsqueleto() {
   </aside></div></div>`;
 }
 function mostrarEsqueleto() {
-  desligarObserverCards();
   document.body.dataset.view = 'painel';
   setMe();
   $('#app').innerHTML = painelEsqueleto();
@@ -1276,28 +1254,9 @@ window.confirmacaoArquivo = confirmacaoArquivo;
 window.erroConfirmacao = erroConfirmacao;
 window.erroArquivo = erroArquivo;
 
-/* cards responsivos: classifica cada card pelo tamanho real (largura/altura)
-   e o CSS reflui o conteúdo interno. Só muda data-w/data-h, nunca o tamanho
-   do próprio card, então não há loop de resize. Reage ao vivo no arrasto. */
-let cardObserver = null;
-function classificarCard(el, w, h) {
-  const dw = w < 340 ? 'p' : w <= 560 ? 'm' : 'g';
-  const dh = h < 220 ? 'baixo' : h <= 380 ? 'medio' : 'alto';
-  if (el.dataset.w !== dw) el.dataset.w = dw;
-  if (el.dataset.h !== dh) el.dataset.h = dh;
-}
-function desligarObserverCards() { if (cardObserver) { cardObserver.disconnect(); cardObserver = null; } }
-function observarCards() {
-  const cards = document.querySelectorAll('.pcard');
-  desligarObserverCards();
-  if (typeof document === 'undefined' || !document.querySelectorAll) return;
-  cards.forEach(el => { try { const r = el.getBoundingClientRect(); if (r && r.width) classificarCard(el, r.width, r.height); } catch (e) {} });
-  if (typeof ResizeObserver === 'undefined') return;
-  cardObserver = new ResizeObserver(entries => {
-    for (const e of entries) { const r = e.contentRect || {}; if (r.width) classificarCard(e.target, r.width, r.height); }
-  });
-  cards.forEach(el => cardObserver.observe(el));
-}
+
+
+
 /* ---------- navegação ---------- */
 /* ---------- permissões por caixinhas (sem funções fixas) ---------- */
 const PERMISSOES = [
@@ -1325,8 +1284,6 @@ function normalizarPerms(v, perfil) {
 const permsDe = u => ehMestreUser(u) ? {...PERMS_TODAS} : normalizarPerms(u && u.permissoes, u && u.perfil);
 const pode = k => ehMestreUser(S.eu) || permsDe(S.eu)[k] === true;
 const ehMestre = () => ehMestreUser(S.eu);
-const ehAdmin = () => pode('cadastros'); /* outro administrador = quem tem Cadastros marcado; nunca mexe no Swamy */
-const podeRecepcao = () => pode('passagem');
 const exigir = (k, rotulo) => { if (pode(k)) return true; erroConfirmacao('Sem permissão: ' + rotulo + ' não está marcado no seu login. Peça ao Swamy para liberar em Cadastros.', null, 'PER-101'); return false; };
 const permsHtml = (prefixo, atuais, travarCadastros) => '<div class="perm-grid">' + PERMISSOES.map(([k, rot]) =>
   `<label><input type="checkbox" data-perm="${k}" id="${prefixo}-${k}"${atuais[k] ? ' checked' : ''}${travarCadastros && k === 'cadastros' ? ' disabled title="Você não pode tirar o próprio acesso a Cadastros"' : ''}> ${rot}</label>`).join('') + '</div>';
@@ -1410,11 +1367,9 @@ function render(v) {
     if (!livre) { document.body.dataset.view = ''; setMe(); $('#app').innerHTML = '<div class="empty">Seu login ainda não tem nenhuma área liberada. Peça ao Swamy para marcar as caixinhas em Cadastros.</div>'; return; }
     v = livre;
   }
-  desligarObserverCards();
   document.body.dataset.view = v;
   setMe();
   $('#app').innerHTML = (API_URL ? '' : '<div class="demo">Modo demonstração: os dados ficam só neste navegador. Para gravar na planilha, preencha <b>API_URL</b> no início do arquivo.</div>') + VIEWS[v]();
-  if (v === 'painel') observarCards();
   if (v === 'nova') stage();
   if (v === 'consulta') lista();
   if (v === 'auditoria') AuditoriaMod.init();
@@ -1605,7 +1560,6 @@ function limparNotaMemoria() { /* sair/trocar de usuário: some da memória, bac
   clearTimeout(notaTimer);
   S.nota = null; S.notaEm = ''; S.notaPendente = false; notaStatusTxt = '';
 }
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { if (S.notaPendente) agendarSyncNota(300); });
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden && S.notaPendente) agendarSyncNota(300); });
 function arco(per, pct, catPer) {
   const cores = ['#7C4DFF', '#FF7EB6', '#FFC24D', '#4A90E2', '#2F855A', '#0987A0'];
@@ -1631,103 +1585,6 @@ function mapa(ab) {
     + '<div class="meta" style="margin-top:6px">Borda: <b style="color:#2F855A">verde</b> até 2 dias · <b style="color:#D69E2E">amarela</b> 3 a 6 · <b style="color:#B4343A">vermelha</b> 7 ou mais. Pontos: categorias.</div>';
 }
 const densidade = n => n <= 8 ? 'normal' : n <= 20 ? 'compacto' : n <= 40 ? 'denso' : 'muito-denso';
-/* ---------- layout dos cards: cada login move/redimensiona o seu ---------- */
-const CARDS = {
-  acesso:{nome:'Acesso rápido', col:5, row:4, minCol:4, maxCol:12, minRow:3, maxRow:8},
-  notas:{nome:'Bloco de notas', col:7, row:4, minCol:4, maxCol:12, minRow:3, maxRow:8},
-  andamento:{nome:'Informação de andamento', col:5, row:5, minCol:4, maxCol:12, minRow:3, maxRow:8},
-  recentes:{nome:'Itens recentes', col:7, row:3, minCol:4, maxCol:12, minRow:2, maxRow:8},
-  previa:{nome:'Prévia · mapa do hotel', col:7, row:2, minCol:4, maxCol:12, minRow:2, maxRow:8},
-  antigos:{nome:'Mais antigos primeiro', col:5, row:2, minCol:3, maxCol:12, minRow:2, maxRow:6},
-  idade:{nome:'Há quanto tempo estão abertos', col:7, row:2, minCol:3, maxCol:12, minRow:2, maxRow:6}
-};
-const ORDEM_PADRAO = Object.keys(CARDS);
-const clampLayout = (v, a, b, padrao) => { v = Math.round(Number(v)); return isFinite(v) ? Math.min(b, Math.max(a, v)) : padrao; };
-function layoutPadrao() {
-  const tamanhos = {}; for (const id of ORDEM_PADRAO) tamanhos[id] = {col:CARDS[id].col, row:CARDS[id].row};
-  return {ordem:ORDEM_PADRAO.slice(), tamanhos};
-}
-function validarLayout(o) {
-  if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { return null; } }
-  if (!o || typeof o !== 'object') return null;
-  const ordem = [];
-  for (const id of (Array.isArray(o.ordem) ? o.ordem : [])) if (CARDS[id] && !ordem.includes(id)) ordem.push(id);
-  for (const id of ORDEM_PADRAO) if (!ordem.includes(id)) ordem.push(id); /* card novo entra no fim, no padrão */
-  const tamanhos = {};
-  for (const id of ORDEM_PADRAO) {
-    const t = (o.tamanhos && o.tamanhos[id]) || {}, c = CARDS[id];
-    tamanhos[id] = {col:clampLayout(t.col, c.minCol, c.maxCol, c.col), row:clampLayout(t.row, c.minRow, c.maxRow, c.row)};
-  }
-  return {ordem, tamanhos};
-}
-const layoutAtual = () => S.layout || layoutPadrao();
-let layoutTimer = null, layoutEnviando = false, layoutStatusTxt = '';
-const layoutMem = {};
-const layoutChave = () => 'passagem_layout_' + notaLogin();
-function statusLayout(t) { layoutStatusTxt = t; const st = $('#layout-status'); if (st) st.textContent = t; }
-function backupLayout(layout, em) {
-  const reg = {layout:JSON.stringify(layout), em:em || Date.now()};
-  layoutMem[notaLogin()] = reg;
-  try { localStorage.setItem(layoutChave(), JSON.stringify(reg)); } catch (e) {}
-}
-function lerBackupLayout() {
-  try {
-    const v = localStorage.getItem(layoutChave());
-    if (v) { const o = JSON.parse(v); if (o && typeof o.layout === 'string') return o; }
-  } catch (e) {}
-  return layoutMem[notaLogin()] || null;
-}
-function agendarSyncLayout(ms) { clearTimeout(layoutTimer); layoutTimer = setTimeout(sincronizarLayout, ms == null ? 400 : ms); }
-async function sincronizarLayout() {
-  if (!S.layoutPendente || layoutEnviando) return;
-  if (API_URL && !S.token) return;
-  layoutEnviando = true;
-  const enviado = JSON.stringify(layoutAtual());
-  try {
-    const j = await api('saveLayout', {layout:enviado});
-    if (j && j.atualizado_em) S.layoutEm = j.atualizado_em;
-    if (JSON.stringify(layoutAtual()) === enviado) {
-      S.layoutPendente = false;
-      backupLayout(layoutAtual(), Date.parse(S.layoutEm) || Date.now());
-      statusLayout('Layout salvo na sua conta');
-    } else { statusLayout('Salvando…'); agendarSyncLayout(300); }
-  } catch (e) {
-    statusLayout('Salvo neste computador'); /* back antigo ou sem rede: sem erro na tela */
-  } finally { layoutEnviando = false; }
-}
-function salvarLayout() { /* backup local imediato + conta com debounce curto */
-  backupLayout(layoutAtual());
-  S.layoutPendente = true;
-  statusLayout('Salvando…');
-  agendarSyncLayout(400);
-}
-function adotarLayout(d) {
-  if (!notaLogin()) return;
-  const backup = lerBackupLayout();
-  if (d.layout === undefined) { /* back antigo, ainda sem a aba Layouts */
-    if (!S.layout) {
-      S.layout = backup ? validarLayout(backup.layout) : null;
-      if (S.layout) { S.layoutPendente = true; statusLayout('Salvo neste computador'); agendarSyncLayout(600); }
-    }
-    return;
-  }
-  const servidor = d.layout ? validarLayout(d.layout) : null, servidorEm = d.layout_em || '';
-  const emServidor = Date.parse(servidorEm) || 0;
-  if (S.layoutPendente && S.layout && JSON.stringify(S.layout) !== JSON.stringify(servidor)) { agendarSyncLayout(300); return; }
-  if (backup && validarLayout(backup.layout) && JSON.stringify(validarLayout(backup.layout)) !== JSON.stringify(servidor)
-      && (!emServidor || (backup.em || 0) > emServidor)) {
-    S.layout = validarLayout(backup.layout); S.layoutEm = servidorEm; S.layoutPendente = true; /* edição offline mais nova */
-    statusLayout('Salvando…'); agendarSyncLayout(300);
-    return;
-  }
-  S.layout = servidor; S.layoutEm = servidorEm; S.layoutPendente = false;
-  if (servidor) backupLayout(servidor, emServidor || Date.now());
-  statusLayout(servidor ? 'Layout salvo na sua conta' : '');
-}
-function limparLayoutMemoria() {
-  clearTimeout(layoutTimer);
-  S.layout = null; S.layoutEm = ''; S.layoutPendente = false; S.editLayout = false; layoutStatusTxt = '';
-}
 /* ---------- foto de perfil: cada login adiciona a sua, acompanha a conta ---------- */
 let fotoStatusTxt = '', fotoStatusTipo = '';
 function fotoValida(f) {
@@ -1853,18 +1710,15 @@ function limparFotoMemoria() { /* sair/trocar de usuário: some da memória, con
 }
 
 
-function aplicarOrdemDom() {
-  const grid = $('#cards-grid'); if (!grid) return;
-}
 
 
 
 
-if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { if (S.layoutPendente) agendarSyncLayout(300); });
+
 
 /* ===== Painel em modelo Feed de plantão (leitura de texto primeiro) =====
    Sem cards editáveis nesta prévia: modelo de leitura fixo e responsivo.
-   As funções de layout continuam no arquivo, só não são usadas aqui. */
+*/
 const FEED_ORDEM = ['informacao', 'pendencia', 'chefia', 'maleiro', 'encomenda', 'enxoval']; /* informação importante abre o feed */
 const FEED_NOME = {pendencia:'Pendências', encomenda:'Encomendas'};
 const feedNome = k => FEED_NOME[k] || cat(k)[0];
@@ -2522,21 +2376,7 @@ function mostrarReprodutorSpotify() {
     <button type="button" class="ja" onclick="abrirSpotify(event)">Não carregou? Abrir e tocar no Spotify</button>`;
   setTimeout(() => { const f = box.querySelector('iframe'); if (f && !f.dataset.ok) f.style.display = 'none'; }, 8000);
 }
-function criarCtrlSpotify() {
-  const box = document.getElementById('cv-spotify-box'); if (!box || spotifyCtrl) return;
-  const alvo = document.createElement('div'); box.replaceChildren(alvo);
-  window.SpotifyIframeApi.createController(alvo, {uri:SPOTIFY_PLAYLIST, width:'100%', height:176, theme:0}, ctrl => {
-    spotifyCtrl = ctrl;
-    ctrl.addListener('playback_update', e => {
-      cvTocando = !e.data.isPaused;
-      if (e.data.duration > 31000) cvSpotifyLogado = true; /* faixa inteira: conta conectada (sem login são só trechos de 30s) */
-      const b = document.getElementById('cv-play');
-      if (b) b.innerHTML = cvTocando
-        ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-    });
-  });
-}
+
 
 function abrirSpotify(e) {
   if (e && e.target.closest && e.target.closest('button')) return; /* botões de controle não redirecionam */
@@ -2551,9 +2391,9 @@ function abrirSpotify(e) {
   }
 }
 
-function spotifyPlayPause() { if (spotifyCtrl) spotifyCtrl.togglePlay(); else toast('Spotify carregando… tente de novo em instantes.'); }
-function spotifyProxima() { if (spotifyCtrl) spotifyCtrl.nextTrack(); }
-function spotifyAnterior() { if (spotifyCtrl) spotifyCtrl.previousTrack(); }
+
+
+
 
 
 /* ---------- presença: quem está conectado agora ---------- */
@@ -2604,7 +2444,6 @@ function setMe() {
   document.querySelectorAll('nav button[data-v]').forEach(b => { const v = b.dataset.v; b.hidden = v === 'tipos' ? false : !(PERM_NAV[v] && pode(PERM_NAV[v])); });
 }
 function telaLogin(msg, loginDigitado) {
-  desligarObserverCards();
   document.body.classList.add('out');
   $('#app').innerHTML = `<form class="login" onsubmit="doLogin(event)">
     <div class="login-side"><span class="avatar">P</span><h2>Passagem de Plantão</h2><p class="hotel">Hotel Praia Ponta D'Areia</p><p>Bem-vindo de volta à recepção. A passagem fica no seu nome.</p></div>
@@ -2631,12 +2470,12 @@ async function doLogin(e) {
   try {
     const j = await api('login', {login:loginDigitado, senha:senhaDigitada});
     S.token = j.token; S.eu = j.eu; cacheAt = 0; assinatura = '';
-    limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria();
+    limparNotaMemoria(); limparFotoMemoria();
     try { sessionStorage.setItem('tk', j.token); sessionStorage.setItem('tk_url', location.href); } catch (x) {} /* sessão vale nesta operação/arquivo */
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} setMe(); telaLogin(); }
+function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} setMe(); telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
