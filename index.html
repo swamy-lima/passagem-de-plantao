@@ -8138,6 +8138,10 @@ body.cabecalho-tempo-ativo aside .side-user{margin-top:auto}
   }
   function organizar(){
     if(mexendo) return;
+    /* Desenho do Chefe ativo: o card mora na .shell (fora do #app).
+       Nao puxar pro .g3-top: ele fica dentro do #app e o render do
+       Painel o recria via innerHTML, destruindo o #motiva junto. */
+    if(document.body.classList.contains('desenho-chefe')&&document.body.dataset.view==='painel') return;
     var motiva=document.getElementById('motiva');
     var top=document.querySelector('.g3-top');
     var cabecalhoValido=top&&top.querySelector('.g3-ident')&&!document.body.classList.contains('out');
@@ -8243,9 +8247,9 @@ body:not(.fg-editando) .g3-top.cabecalho-tempo .g3-caixa{transform:none!importan
 .desenho-rosca{display:none}
 .desenho-menu-acoes{display:none}
 #desenho-check-fundo{display:none}
-/* g3-top vira display:contents: o script do cabecalho anterior continua
-   dono do #motiva dentro dele (sem briga de observers), mas titulo,
-   checklist e botoes somem da vista e os nos uteis sao posicionados. */
+/* g3-top vira display:contents: titulo, checklist e botoes somem da
+   vista e os nos uteis sao posicionados. O #motiva mora na .shell
+   (fora do #app), posicionado absoluto no retangulo do desenho. */
 body.desenho-chefe[data-view="painel"] .g3-top{display:contents!important}
 body.desenho-chefe[data-view="painel"] .g3-top .g3-ident,
 body.desenho-chefe[data-view="painel"] .g3-top .g-menu-btn,
@@ -8562,7 +8566,14 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     if(marcar&&checkChaveAtual){
       try{ localStorage.setItem(checkChaveAtual,'1'); }catch(e){}
     }
-    if(fundo) fundo.remove();
+    if(fundo){
+      /* devolve o checklist pro .g3-top escondido antes de remover o
+         modal: fechar a notificacao nao pode destruir nos do Painel */
+      var checks=fundo.querySelector('.g3-checks');
+      var top=document.querySelector('.g3-top');
+      if(checks&&top&&checks.parentElement!==top) top.appendChild(checks);
+      fundo.remove();
+    }
     checkChaveAtual='';
   }
   function tratarChecklist(){
@@ -8615,11 +8626,21 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
       moverAcoesParaMenu(aside);
       var motiva=document.getElementById('motiva');
       if(painel){
-        var top=document.querySelector('.g3-top');
+        if(!motiva){
+          /* rede de seguranca: render anterior destruiu o card junto
+             com o .g3-top; recria e remonta frase/tempo/Spotify */
+          motiva=document.createElement('div');
+          motiva.id='motiva'; motiva.className='side-motiva';
+          shell.appendChild(motiva);
+        }
         if(motiva){
           motiva.classList.add('desenho-tempo');
-          if(top&&motiva.parentElement!==top) top.appendChild(motiva);
+          /* mora na .shell, fora do #app: o render do Painel recria o
+             .g3-top via innerHTML e destruia o card que morava nele
+             (topo vazio ao fechar o checklist apos sincronizar) */
+          if(motiva.parentElement!==shell) shell.appendChild(motiva);
           limparInline(motiva);
+          if(!motiva.children.length&&typeof montarCardVivo==='function') montarCardVivo();
         }
         var caixa=document.querySelector('.g3-top .g3-caixa');
         if(caixa){
