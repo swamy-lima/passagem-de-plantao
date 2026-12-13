@@ -1082,6 +1082,9 @@ body.out aside{display:none}
 .mover-op{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid #E2E8F0;border-radius:14px;padding:13px 14px;margin-bottom:8px;font:700 15px Inter,sans-serif;color:#1E293B;cursor:pointer}
 .mover-op:active{background:#FEF3C7}.mover-op i{width:12px;height:12px;border-radius:4px;flex:none}
 .mover-cancelar{width:100%;background:#0F2537;color:#fff;border:0;border-radius:14px;padding:13px;font:700 15px Inter,sans-serif;cursor:pointer}
+.arrastando-ghost{position:fixed;z-index:9999;pointer-events:none;opacity:.92;transform:rotate(1.5deg) scale(1.02);box-shadow:0 18px 44px rgba(15,37,55,.35)!important}
+.g3-bloco.alvo-arrasto{outline:3px dashed #B45309;outline-offset:3px;background:rgba(254,243,199,.85)!important}
+body.arrastando{cursor:grabbing}body.arrastando *{cursor:grabbing!important}
 </style>
 </head>
 <body class="out">
@@ -5210,10 +5213,60 @@ function pedirTexto(msg) {
   }
   document.addEventListener('pointerdown',function(e){
     var el=e.target.closest('.feed-item'); if(!el||e.target.closest('button')) return;
-    alvo=el; timer=setTimeout(function(){ el.classList.add('segurando'); abrirMover(el); setTimeout(function(){el.classList.remove('segurando');},350); },550);
+    alvo=el; timer=setTimeout(function(){ el.classList.add('segurando'); setTimeout(function(){el.classList.remove('segurando');},350); },550);
   });
   ['pointerup','pointercancel'].forEach(function(ev){ document.addEventListener(ev,function(){ if(timer) clearTimeout(timer); timer=null; }); });
   document.addEventListener('contextmenu',function(e){ if(e.target.closest('.feed-item')) e.preventDefault(); });
+})();
+</script>
+
+<script>
+(function(){
+  var timer=null, el=null, ghost=null, ativo=false, sx=0, sy=0, alvoAtual=null;
+  var MAPA=[['Informações importantes','informacao'],['Pendências para o próximo','pendencia'],['Repassar para a chefia','chefia'],['Ordens e regras','autorizacao'],['Enxoval extra','enxoval']];
+  function categoriaDoBloco(b){
+    if(!b) return null;
+    var t=(b.querySelector('.g3-bloco-head')||{}).textContent||'';
+    for(var j=0;j<MAPA.length;j++) if(t.indexOf(MAPA[j][0])>=0) return MAPA[j][1];
+    if(b.querySelector('.g3-abas')){ var on=b.querySelector('.g3-abas button.on'); return on&&/Encomendas/.test(on.textContent)?'encomenda':'maleiro'; }
+    return null;
+  }
+  function limpar(){ if(ghost)ghost.remove(); ghost=null; ativo=false; document.body.classList.remove('arrastando');
+    document.querySelectorAll('.alvo-arrasto').forEach(function(x){x.classList.remove('alvo-arrasto');}); alvoAtual=null; }
+  document.addEventListener('pointerdown',function(e){
+    var it=e.target.closest('.feed-item'); if(!it||e.target.closest('button')) return;
+    el=it; sx=e.clientX; sy=e.clientY;
+    timer=setTimeout(function(){
+      ativo=true; document.body.classList.add('arrastando');
+      if(navigator.vibrate) navigator.vibrate(40);
+      var r=el.getBoundingClientRect();
+      ghost=el.cloneNode(true); ghost.className+=' arrastando-ghost';
+      ghost.style.width=r.width+'px'; ghost.style.left=r.left+'px'; ghost.style.top=r.top+'px';
+      document.body.appendChild(ghost); el.style.opacity='.35';
+    },450);
+  },true);
+  document.addEventListener('pointermove',function(e){
+    if(!ativo||!ghost) return;
+    e.preventDefault();
+    ghost.style.left=(e.clientX-ghost.offsetWidth/2)+'px';
+    ghost.style.top=(e.clientY-30)+'px';
+    ghost.style.display='none';
+    var sob=document.elementFromPoint(e.clientX,e.clientY);
+    ghost.style.display='';
+    var bloco=sob?sob.closest('.g3-bloco'):null;
+    if(bloco!==alvoAtual){ document.querySelectorAll('.alvo-arrasto').forEach(function(x){x.classList.remove('alvo-arrasto');});
+      alvoAtual=bloco; if(bloco&&categoriaDoBloco(bloco)) bloco.classList.add('alvo-arrasto'); }
+  },{passive:false});
+  document.addEventListener('pointerup',function(e){
+    if(timer) clearTimeout(timer); timer=null;
+    if(ativo&&el){
+      var cat=categoriaDoBloco(alvoAtual); var id=el.getAttribute('data-id');
+      el.style.opacity=''; limpar();
+      if(cat) moverCategoria(id,cat);
+    }
+    el=null;
+  },true);
+  document.addEventListener('pointercancel',function(){ if(timer)clearTimeout(timer); if(el)el.style.opacity=''; limpar(); el=null; },true);
 })();
 </script>
 </body>
