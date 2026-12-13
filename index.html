@@ -7916,5 +7916,44 @@ body.fg-editando .feed-item .feed-resolver,body.fg-editando .feed-item .g-contad
   });
 })();
 </script>
+<style id="acao-hover-fix-css">
+/* FIX print 05:12: Entregar visivel cortado. Causa: regras anteriores
+   .feed-resolver{opacity:1} (linha ~1066) e .feed-tipo .feed-resolver{opacity:.65},
+   altura fixa/scroll da observacao cortando o botao no fluxo.
+   Este bloco e o ultimo do documento e usa !important: vence anteriores e inline comum. */
+/* sem mexer no overflow/altura da observacao: botao absoluto dentro dela */
+body:not(.fg-editando) .feed-item .feed-resolver,
+body:not(.fg-editando) .feed-item .g-contador,
+body:not(.fg-editando) #lista .row .act{
+  position:absolute!important;right:10px!important;bottom:10px!important;top:auto!important;
+  width:auto!important;max-width:calc(100% - 20px)!important;white-space:nowrap!important;
+  margin:0!important;z-index:6!important;
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+  transform:translateY(5px)!important;
+  transition:opacity .18s ease,transform .18s ease,visibility 0s linear .18s!important;
+}
+body:not(.fg-editando) .feed-item .g-contador{top:10px!important;bottom:auto!important}
+body:not(.fg-editando) .feed-item:hover .feed-resolver,
+body:not(.fg-editando) .feed-item:focus-within .feed-resolver,
+body:not(.fg-editando) .feed-item.acao-visivel .feed-resolver,
+body:not(.fg-editando) .feed-item:hover .g-contador,
+body:not(.fg-editando) .feed-item:focus-within .g-contador,
+body:not(.fg-editando) .feed-item.acao-visivel .g-contador,
+body:not(.fg-editando) #lista .row:hover .act,
+body:not(.fg-editando) #lista .row:focus-within .act,
+body:not(.fg-editando) #lista .row.acao-visivel .act{
+  opacity:1!important;visibility:visible!important;pointer-events:auto!important;
+  transform:translateY(0)!important;transition-delay:0s!important;
+}
+body:not(.fg-editando) .feed-item.segurando .feed-resolver,
+body:not(.fg-editando) .feed-item.segurando .g-contador,
+.arrastando-ghost .feed-resolver,.arrastando-ghost .g-contador{
+  opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+@media (prefers-reduced-motion:reduce){
+  body:not(.fg-editando) .feed-item .feed-resolver,
+  body:not(.fg-editando) .feed-item .g-contador{transition:none!important;transform:none!important}
+}
+</style>
 </body>
 </html>
