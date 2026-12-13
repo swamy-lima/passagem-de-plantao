@@ -1007,8 +1007,7 @@ async function api(a, p = {}) {
     if (a === 'all') { const n = d.notas[loginDemo] || {}; const f = d.fotos[loginDemo] || {};
       const fotos = d.usuarios.filter(u => d.fotos[u.login] && d.fotos[u.login].foto)
         .map(u => ({login:u.login, nome:u.nome, foto:d.fotos[u.login].foto}));
-      return {...d, nota:n.texto || '', nota_em:n.atualizado_em || '', layout:l.layout || '', layout_em:l.atualizado_em || '',
-        foto:f.foto || '', foto_em:f.atualizado_em || '', fotos:fotos}; }
+      return {...d, nota:n.texto || '', nota_em:n.atualizado_em || '', foto:f.foto || '', foto_em:f.atualizado_em || '', fotos:fotos}; }
     return {ok:true};
   }
   const r = await fetch(API_URL, {method:'POST', body:JSON.stringify({action:a, token:S.token, ...p})});
