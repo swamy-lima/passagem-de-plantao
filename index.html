@@ -809,6 +809,12 @@ aside{height:calc(100dvh - 36px)}
 .au-scope .issue{background:#fff;border:1px solid #E7E1F7;border-left:6px solid #E8A90C;border-radius:16px;padding:14px 16px;margin-bottom:11px}
 .au-scope .issue.bad{border-left-color:#D6455B;background:#FFF9FA}
 .au-scope .issue.warn{background:#FFFCF4}
+.au-scope .issue.prioridade-maxima{border:2px solid #DC2626;border-left:10px solid #DC2626;background:#FEF2F2;box-shadow:0 6px 18px rgba(220,38,38,.16)}
+.au-selo-prioridade{display:inline-block;margin:6px 0 2px;padding:5px 11px;border-radius:99px;background:#DC2626;color:#fff;font:800 12.5px/1.3 Inter,'Public Sans',sans-serif;letter-spacing:.01em}
+.au-scope .au-prioridade-resumo{border:2px solid #DC2626;background:#FEF2F2;color:#7F1D1D;border-radius:16px;padding:14px 16px;margin-bottom:12px;font-weight:800;line-height:1.5}
+.au-scope .au-prioridade-resumo small{display:block;font-weight:600;color:#991B1B;margin-top:3px}
+.au-scope .tile.prioridade{border-color:#DC2626!important;background:#FEF2F2!important;color:#991B1B;box-shadow:0 0 0 2px rgba(220,38,38,.35)}
+.fd-exc.prioridade-maxima{border:2px solid #DC2626!important;background:#FEF2F2!important}
 .au-scope .issue .t{font-weight:700;font-size:15.5px}
 .au-scope .issue .m{font-size:14px;color:#565B7A;line-height:1.55;margin-top:3px;word-break:break-word}
 .au-scope .issue details{margin-top:7px}
@@ -1403,6 +1409,25 @@ body.out .login{margin:auto!important;transform:none!important;position:relative
 @media(max-width:1450px){.g3-top{flex-wrap:wrap}.g3-checks{order:5;flex-basis:100%;max-width:none;height:auto;min-height:34px}.g3-top .g-acoes{margin-left:auto}}
 @media(max-width:900px){.g3-top{gap:12px;padding:14px}.g3-ident{min-height:0}.g3-ident-linha{flex-wrap:wrap;white-space:normal}.g3-titulo{white-space:normal}.g3-sub{white-space:normal}.g3-caixa{height:auto;min-height:58px}.g3-checks{order:initial;flex-basis:100%;min-width:0}.g3-top .g-acoes{margin-left:0}.g3-top .g3-fechar{width:auto}.g3-top #fg-btn{max-width:100%}}
 @media(max-width:560px){.g3-top .g3-fechar,.g3-top #fg-btn{flex:1 1 100%;width:100%}.g3-caixa{flex:1 1 100%}}
+
+/* NOTIFICACAO ONLINE INICIO */
+#notif-checkout{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:130;width:min(680px,calc(100vw - 24px));background:linear-gradient(140deg,rgba(185,28,28,.96),rgba(127,29,29,.96));color:#fff;border:2px solid #FCA5A5;border-radius:18px;padding:14px 16px;box-shadow:0 18px 44px rgba(127,29,29,.45);backdrop-filter:blur(14px);display:none}
+#notif-checkout.on{display:block;animation:notifPulso 1.6s ease-in-out 3}
+@keyframes notifPulso{0%,100%{box-shadow:0 18px 44px rgba(127,29,29,.45)}50%{box-shadow:0 18px 54px rgba(220,38,38,.85)}}
+@media(prefers-reduced-motion:reduce){#notif-checkout.on{animation:none}}
+#notif-checkout h4{margin:0 0 4px;font-size:16px;letter-spacing:.02em}
+#notif-checkout .nc-sub{font-size:13px;opacity:.92;margin-bottom:8px}
+#notif-checkout ul{margin:0;padding:0;list-style:none;max-height:38vh;overflow:auto}
+#notif-checkout li{display:flex;gap:10px;align-items:baseline;padding:7px 10px;background:rgba(255,255,255,.14);border-radius:10px;margin-top:6px;font-size:14px}
+#notif-checkout li b{font-size:15px;white-space:nowrap}
+#notif-checkout li .nc-val{margin-left:auto;font-weight:800;white-space:nowrap}
+#notif-checkout .nc-acoes{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+#notif-checkout button{border:1.5px solid #ffffffcc;background:#fff;color:#991B1B;border-radius:99px;padding:8px 16px;font:800 13.5px Inter,sans-serif;cursor:pointer;min-height:38px}
+#notif-checkout button.sec{background:transparent;color:#fff}
+#notif-checkout-pill{position:fixed;top:14px;right:14px;z-index:129;display:none;background:#B91C1C;color:#fff;border:2px solid #FCA5A5;border-radius:99px;padding:9px 15px;font:800 13.5px Inter,sans-serif;cursor:pointer;box-shadow:0 10px 26px rgba(127,29,29,.45)}
+#notif-checkout-pill.on{display:block}
+body.out #notif-checkout,body.out #notif-checkout-pill{display:none!important}
+/* NOTIFICACAO ONLINE FIM */
 </style>
 <style id="expansao-menu-historico">
 /* ===== Expansão: menu retrátil inteligente + histórico (desktop) ===== */
@@ -3432,7 +3457,133 @@ function toDate(v){
 
 var dash=null,view={sev:"all",type:"",apt:"",q:""},vouch={};
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+/* AUDITORIA INTELIGENTE INICIO
+   Regra do hotel: check-in as 14h, checkout as 12h.
+   Alerta nao resolvido que depende de pagamento e cujo checkout na
+   listagem de hospedes e hoje (ou ja venceu) e prioridade maxima:
+   topo da lista, destaque vermelho e selo de cobranca antes das 12h.
+   Ordenacao dinamica: checkout hoje/vencido + pagamento > checkout
+   amanha + pagamento > demais pagamentos/divergencias > alertas;
+   dentro da faixa, maior valor primeiro. Sem duplicar alertas. */
+var AU_CHECKOUT_H=12,AU_CHECKIN_H=14;
+function auIsoLocal(d){d=d||new Date();var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(dd<10?"0":"")+dd}
+function auIsoUtc(d){return d&&isFinite(d.getTime())?d.toISOString().slice(0,10):""}
+function auFmtIso(iso){var p=String(iso||"").slice(0,10).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:""}
+function auDiasAteCheckout(x,now){if(!x||!x.checkout)return null;var a=Date.parse(auIsoLocal(now||new Date())),b=Date.parse(String(x.checkout).slice(0,10));return isFinite(a)&&isFinite(b)?Math.round((b-a)/864e5):null}
+function auDependePagamento(x){
+  var txt=norm((x.t||x.tipo||"")+" "+(x.m||x.detalhe||""));
+  if(/uso da casa|preco nao encontrado|iss pouco claro|estadia diferente|observacao inconsistente|ocupacao diferente|caixa nao carregado|nenhum check-in/.test(txt))return false;
+  if(/pagamento|pagto|pgto|cobr|caixa|adiant|fatur|voucher|estorno|consumo|saldo|sem lancamento|lancamento|total da estadia|abaixo do esperado|valor da observacao|tarifa.*diferente|diferenca de tarifa|iss nao foi somado/.test(txt))return true;
+  return Math.abs(Number(x.diff!=null?x.diff:x.diferenca)||0)>0.005;
+}
+function auValorPrioridade(x){
+  var v=Math.abs(Number(x.diff!=null?x.diff:x.diferenca)||0);
+  if(v>0.005)return v;
+  var txt=String(x.m||x.detalhe||""),re=/R\$\s*([\d.]+,\d{2})/g,m,maior=0;
+  while((m=re.exec(txt))){var n=num(m[1]);if(n>maior)maior=n}
+  return maior;
+}
+function auPrioridade(x,now){
+  var dep=x.dependePagamento!=null?x.dependePagamento:auDependePagamento(x),dias=auDiasAteCheckout(x,now);
+  if(dep&&dias!=null&&dias<=0)return 0; /* sai hoje 12h ou ja venceu: cobrar antes de tudo */
+  if(dep&&dias===1)return 1;           /* sai amanha: preparar a cobranca */
+  if(dep||x.sev==="bad"||x.gravidade==="Divergência")return 2;
+  return 3;
+}
+function auComparar(a,b,now){
+  var pa=auPrioridade(a,now),pb=auPrioridade(b,now);
+  if(pa!==pb)return pa-pb;
+  if(pa===0){var da=auDiasAteCheckout(a,now),db=auDiasAteCheckout(b,now);if(da!==db)return da-db} /* vencido antes de hoje */
+  var va=auValorPrioridade(a),vb=auValorPrioridade(b);
+  if(Math.abs(vb-va)>0.005)return vb-va; /* maior valor primeiro */
+  var sa=(a.sev==="bad"||a.gravidade==="Divergência")?0:1,sb=(b.sev==="bad"||b.gravidade==="Divergência")?0:1;
+  if(sa!==sb)return sa-sb;
+  return (a._auOrd||0)-(b._auOrd||0);
+}
+function auOrdenar(lista,now){return (lista||[]).slice().sort(function(a,b){return auComparar(a,b,now)})}
+function auDeduplicar(lista){
+  var vistos={},out=[];
+  (lista||[]).forEach(function(x){
+    var k=[x.apt||x.apto||"",norm(x.t||x.tipo||""),norm(x.m||x.detalhe||""),x.diff!=null?x.diff:(x.diferenca||0)].join("|");
+    if(vistos[k])return;vistos[k]=1;out.push(x);
+  });
+  /* mesmo apto/problema: "diaria abaixo" ja conta a historia;
+     "total da estadia nao aparece" nao duplica o alerta */
+  var abaixo={};
+  out.forEach(function(x){if(/abaixo do esperado/.test(norm(x.t||x.tipo||"")))abaixo[x.apt||x.apto]=1});
+  return out.filter(function(x){return !(abaixo[x.apt||x.apto]&&/total da estadia nao aparece/.test(norm(x.t||x.tipo||"")))});
+}
+function auMapaCheckout(now){
+  var hoje=auIsoLocal(now||new Date()),cand={};
+  var juntar=function(apt,checkin,checkout){if(!apt||!checkout)return;(cand[String(apt)]=cand[String(apt)]||[]).push({checkin:checkin||"",checkout:checkout})};
+  if(typeof recs!=="undefined"&&recs)recs.forEach(function(rec){
+    try{var r=analyse(rec);if(r.ds&&r.ds.length>=2)juntar(rec.apt,auIsoUtc(r.ds[0]),auIsoUtc(r.ds[1]))}catch(e){}
+  });
+  if(typeof lastSb!=="undefined"&&lastSb&&lastSb.folios)lastSb.folios.forEach(function(f){
+    if(!cand[String(f.apt)]&&f.out)juntar(f.apt,auIsoUtc(f.inn),auIsoUtc(f.out));
+  });
+  var map={};
+  Object.keys(cand).forEach(function(apt){
+    cand[apt].sort(function(a,b){
+      var pa=a.checkout<=hoje?0:1,pb=b.checkout<=hoje?0:1;
+      return pa-pb||(a.checkout<b.checkout?-1:a.checkout>b.checkout?1:0);
+    });
+    map[apt]=cand[apt][0];
+  });
+  return map;
+}
+function auEnriquecer(lista,now,opcoes){
+  now=now||new Date();opcoes=opcoes||{};
+  var map=opcoes.usarListagem===false?{}:auMapaCheckout(now);
+  (lista||[]).forEach(function(x,i){
+    x._auOrd=i;
+    var info=map[String(x.apt!=null?x.apt:x.apto)];
+    if(info){x.checkin=info.checkin;x.checkout=info.checkout}
+    else if(!x.checkout){
+      var ds=(String(x.obs||x.observacao||"").match(DATE)||[]).map(toDate).filter(Boolean);
+      if(ds.length>=2){x.checkin=x.checkin||auIsoUtc(ds[0]);x.checkout=auIsoUtc(ds[ds.length-1])}
+    }
+    x.dependePagamento=auDependePagamento(x);
+    x.valorPrioridade=auValorPrioridade(x);
+    x.prioridade=auPrioridade(x,now);
+    x.saiHoje=auDiasAteCheckout(x,now)===0;
+  });
+  return auOrdenar(lista,now);
+}
+function auContextoHorario(now){
+  now=now||new Date();
+  var mins=now.getHours()*60+now.getMinutes(),co=AU_CHECKOUT_H*60,ci=AU_CHECKIN_H*60;
+  var fmt=function(d){var h=Math.floor(d/60),m=d%60;return h>0?h+"h"+(m?(m<10?"0":"")+m:""):m+"min"};
+  if(mins<co)return "Checkout hoje às 12h em "+fmt(co-mins)+" · check-in a partir das 14h. Cobrar antes da saída.";
+  if(mins<ci)return "Checkout das 12h já venceu há "+fmt(mins-co)+" · check-in das 14h em "+fmt(ci-mins)+". Cobrar e liberar a UH agora.";
+  return "Checkout das 12h venceu e o check-in das 14h já começou. Cobrança atrasada: resolver agora.";
+}
+function auSeloPrioridade(x,now){
+  now=now||new Date();
+  if(auPrioridade(x,now)!==0)return "";
+  var dias=auDiasAteCheckout(x,now),fat=/fatur|voucher/.test(norm((x.t||x.tipo||"")+" "+(x.m||x.detalhe||"")));
+  var acao=fat?"conferir voucher antes":"cobrar antes";
+  if(dias<0)return "🔴 Checkout vencido ("+auFmtIso(x.checkout)+") · "+(fat?"conferir voucher agora":"cobrar agora");
+  var mins=now.getHours()*60+now.getMinutes();
+  if(mins<AU_CHECKOUT_H*60)return "⏰ Sai hoje 12h · "+acao;
+  if(mins<AU_CHECKIN_H*60)return "🔴 Sai hoje 12h · "+(fat?"conferir voucher agora":"cobrar agora");
+  return "🔴 Checkout 12h vencido · "+(fat?"conferir voucher agora":"cobrar agora");
+}
+function auSeloHtml(x,now){var s=auSeloPrioridade(x,now);return s?'<span class="au-selo-prioridade">'+esc(s)+'</span>':""}
+function auResumoPrioridade(lista,now){
+  now=now||new Date();
+  var p=(lista||[]).filter(function(x){return auPrioridade(x,now)===0});
+  if(!p.length)return "";
+  var hoje=p.filter(function(x){return auDiasAteCheckout(x,now)===0}).length,venc=p.length-hoje;
+  var partes=[];
+  if(hoje)partes.push(hoje+" com checkout hoje às 12h");
+  if(venc)partes.push(venc+" com checkout vencido");
+  return "⚠ "+p.length+" cobrança(s) prioritária(s): "+partes.join(" · ")+".<small>"+auContextoHorario(now)+"</small>";
+}
+if(typeof window!=="undefined")window.AuditoriaInteligente={ordenar:auOrdenar,enriquecer:auEnriquecer,deduplicar:auDeduplicar,prioridade:auPrioridade,dependePagamento:auDependePagamento,selo:auSeloPrioridade,contexto:auContextoHorario,resumo:auResumoPrioridade,checkinH:AU_CHECKIN_H,checkoutH:AU_CHECKOUT_H};
+/* AUDITORIA INTELIGENTE FIM */
 function showResults(impact,nApt,checked,ctx){
+  issues=auEnriquecer(auDeduplicar(issues));
   dash={impact:impact,nApt:nApt,checked:checked,ctx:ctx||{}};
   view={sev:"all",type:"",apt:"",q:""};vouch=carregarVouch();carregarVouchPlanilha();
   renderDash();showSend();
@@ -3451,7 +3602,8 @@ function renderDash(){
   $("au-sum").innerHTML=h;
   var bn=$("au-banner");
   bn.className="banner "+(!all.length?"ok":bad?"bad":"warn");
-  bn.innerHTML=!all.length?"Tudo certo<small>Nenhuma divergência encontrada.</small>":(bad?bad+(bad>1?" divergências":" divergência"):warn+(warn>1?" alertas":" alerta"))+" para conferir<small>Toque num apartamento ou numa barra para filtrar.</small>";
+  var resumoPrio=auResumoPrioridade(all);
+  bn.innerHTML=!all.length?"Tudo certo<small>Nenhuma divergência encontrada.</small>":(bad?bad+(bad>1?" divergências":" divergência"):warn+(warn>1?" alertas":" alerta"))+" para conferir<small>Toque num apartamento ou numa barra para filtrar.</small>"+(resumoPrio?"<small><b>"+resumoPrio.replace(/<\/?small>/g," ")+"</b></small>":"");
   var chip=function(v,l,n){return '<button class="chip" data-sev="'+v+'" aria-pressed="'+(view.sev===v)+'">'+l+' ('+n+')</button>'};
   var types={};
   all.forEach(function(x){var o=types[x.t]=types[x.t]||{n:0,bad:0};o.n++;if(x.sev==="bad")o.bad++});
@@ -3464,7 +3616,8 @@ function renderDash(){
   (c.fat||[]).forEach(function(a){tag[a]="faturado"});
   (c.fatOut||[]).forEach(function(o){tag[o.apt]="faturado, saiu no dia"});
   (c.casa||[]).forEach(function(a){tag[a]="uso da casa"});
-  var tiles=(c.apts||[]).map(function(a){return '<button class="tile '+(state[a]||"ok")+(tag[a]==="faturado"?" fat":"")+'" data-apt="'+esc(a)+'" title="'+(tag[a]||"")+'" aria-pressed="'+(view.apt===a)+'">'+esc(a)+'</button>'}).join("");
+  var prioApt={};all.forEach(function(x){if(auPrioridade(x)===0)prioApt[x.apt]=1});
+  var tiles=(c.apts||[]).map(function(a){return '<button class="tile '+(state[a]||"ok")+(tag[a]==="faturado"?" fat":"")+(prioApt[a]?" prioridade":"")+'" data-apt="'+esc(a)+'" title="'+esc((prioApt[a]?"Sai hoje 12h · cobrar antes. ":"")+(tag[a]||""))+'" aria-pressed="'+(view.apt===a)+'">'+esc(a)+'</button>'}).join("");
   $("au-dash").innerHTML=(all.length?'<div class="chips">'+chip("all","Todos",all.length)+chip("bad","Divergências",bad)+chip("warn","Alertas",warn)+'</div><div class="bars">'+bars+'</div>':"")+
     '<label for="au-q">Buscar apartamento ou texto</label><input id="au-q" value="'+esc(view.q)+'" placeholder="Ex.: 101">'+
     '<div class="tiles">'+tiles+'</div><p class="legend">Verde: tudo certo. Laranja: alerta. Vermelho: divergência. Borda tracejada: faturado. Toque num apartamento ou numa barra para filtrar.</p>'+(view.apt?aptDetail(view.apt):"")+
@@ -3598,15 +3751,21 @@ function renderList(){
   var items=issues.filter(function(x){
     return (view.sev==="all"||x.sev===view.sev)&&(!view.type||x.t===view.type)&&(!view.apt||String(x.apt)===view.apt)&&(!q||norm(x.apt+" "+x.t+" "+x.m+" "+x.obs).indexOf(q)>-1);
   });
-  items.sort(function(a,b){return (a.sev==="bad"?0:1)-(b.sev==="bad"?0:1)||Math.abs(b.diff)-Math.abs(a.diff)});
+  items=auOrdenar(items);
   L.innerHTML="";
   if(!issues.length){L.innerHTML='<div class="empty">Nenhuma divergência encontrada em '+dash.checked+' diárias conferidas.</div>';return}
-  if(!items.length){L.innerHTML='<p class="hint">'+(view.apt?"Sem divergências neste apartamento.":"Nada com esse filtro.")+'</p>';return}
+  var resumoPrio=auResumoPrioridade(issues);
+  if(resumoPrio){var rp=document.createElement("div");rp.className="au-prioridade-resumo";rp.innerHTML=resumoPrio;L.appendChild(rp)}
+  if(!items.length){var vazio=document.createElement("p");vazio.className="hint";vazio.textContent=view.apt?"Sem divergências neste apartamento.":"Nada com esse filtro.";L.appendChild(vazio);return}
   items.forEach(function(x){
-    var d=document.createElement("div");d.className="issue "+x.sev;
+    var d=document.createElement("div");d.className="issue "+x.sev+(auPrioridade(x)===0?" prioridade-maxima":"");
     var t=document.createElement("div");t.className="t";t.textContent="Apto "+x.apt+": "+x.t;
+    d.appendChild(t);
+    var selo=auSeloPrioridade(x);
+    if(selo){var sl=document.createElement("span");sl.className="au-selo-prioridade";sl.textContent=selo;d.appendChild(sl)}
+    if(x.checkout){var dt2=document.createElement("div");dt2.className="m";dt2.textContent="Checkout: "+auFmtIso(x.checkout)+" às 12h"+(x.checkin?" · Check-in: "+auFmtIso(x.checkin)+" às 14h":"");d.appendChild(dt2)}
     var m=document.createElement("div");m.className="m";m.textContent=x.m;
-    d.appendChild(t);d.appendChild(m);
+    d.appendChild(m);
     var pb=document.createElement("button");pb.type="button";pb.className="au-passar noprint";
     var jaPassado=window.alertaJaPassado&&window.alertaJaPassado((lastSb?isoDia(lastSb.date):isoDia(cxDate)),x);
     pb.textContent=jaPassado?"Já passado para o próximo turno ✓":"Passar para o próximo turno";
@@ -4134,8 +4293,9 @@ function payloadAuditoria(){
     totais:{apartamentos:dash?dash.nApt:0,divergencias:bad,alertas:issues.length-bad,
       diferenca:dash?dash.impact:0,checkins:(c.checkins||[]).length,faturados:(c.fat||[]).length,
       faturados_sairam:(c.fatOut||[]).length,uso_casa:(c.casa||[]).length,pagamento_direto:(c.direto||[]).length,
-      pagamentos_caixa:lastSb?lastSb.pays.length:0,fechamentos:lastSb?lastSb.folios.length:0},
-    alertas:issues.map(function(x){return {apto:x.apt,gravidade:x.sev==="bad"?"Divergência":"Alerta",tipo:x.t,detalhe:x.m,valor_lancado:x.val==null?"":x.val,diferenca:x.diff||0,observacao:x.obs||""}}),
+      pagamentos_caixa:lastSb?lastSb.pays.length:0,fechamentos:lastSb?lastSb.folios.length:0,
+      checkout_hoje_pagamento:issues.filter(function(x){return auPrioridade(x)===0&&auDiasAteCheckout(x)===0}).length},
+    alertas:auOrdenar(issues).map(function(x){return {apto:x.apt,gravidade:x.sev==="bad"?"Divergência":"Alerta",tipo:x.t,detalhe:x.m,valor_lancado:x.val==null?"":x.val,diferenca:x.diff||0,observacao:x.obs||"",checkin:x.checkin||"",checkout:x.checkout||"",depende_pagamento:auDependePagamento(x),prioridade:auPrioridade(x),sai_hoje:auDiasAteCheckout(x)===0,valor_prioridade:auValorPrioridade(x)}}),
     caixa:lastSb?lastSb.pays.map(function(p){return {tipo:"Pagamento",apto:p.apt,hospede:p.name,forma:p.forma,valor:p.v,empresa:"",entrada:"",saida:"",diarias:"",outros:"",adiantamento:"",pago:""}})
       .concat(lastSb.folios.map(function(f){return {tipo:"Fechamento",apto:f.apt,hospede:f.name,forma:"",valor:"",empresa:f.company,entrada:isoDia(f.inn),saida:isoDia(f.out),diarias:f.diarias,outros:f.outros,adiantamento:f.adiant,pago:f.pago}})):[]};
 }
@@ -4338,8 +4498,8 @@ $("au-asCols").onclick=async function(){
 };
 $("au-csv").onclick=function(){
   var q=function(s){return '"'+String(s).replace(/"/g,'""')+'"'};
-  var out=["Apartamento;Gravidade;Problema;Detalhe;Valor lançado;Diferença;Observação"];
-  issues.forEach(function(x){out.push([x.apt,x.sev==="bad"?"Divergência":"Alerta",x.t,x.m,x.val,x.diff,x.obs].map(q).join(";"))});
+  var out=["Apartamento;Gravidade;Problema;Detalhe;Valor lançado;Diferença;Observação;Checkout;Prioridade"];
+  auOrdenar(issues).forEach(function(x){out.push([x.apt,x.sev==="bad"?"Divergência":"Alerta",x.t,x.m,x.val,x.diff,x.obs,x.checkout?auFmtIso(x.checkout)+" 12h":"",auSeloPrioridade(x)||(auPrioridade(x)===1?"Sai amanhã 12h · preparar cobrança":"")].map(q).join(";"))});
   var a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob(["\ufeff"+out.join("\n")],{type:"text/csv"}));
   a.download="auditoria-"+new Date().toISOString().slice(0,10)+".csv";a.click();if(window.confirmacaoVerificada)window.confirmacaoVerificada("Download do CSV iniciado: "+a.download);
@@ -4891,9 +5051,12 @@ function ultimaAuditoriaHtml() {
   const u = ultimaAuditoriaConhecida();
   setTimeout(carregarUltimaAuditoria, 30);
   if (!u) return '<h2>Última auditoria salva</h2><p class="hint">Nenhuma auditoria salva ainda neste sistema. Envie os PDFs abaixo: depois de conferir, ela fica guardada aqui e no card do Painel, mesmo saindo e entrando de novo.</p>';
-  const linhas = u.alertas.map(x =>
-    '<div class="issue"><div class="t">' + (x.apto ? 'Apto ' + esc(x.apto) + ' — ' : '') + esc(x.tipo || x.t || 'Alerta') +
-    (x.gravidade ? ' · ' + esc(x.gravidade) : '') + '</div>' +
+  const alertasOrdenados = auEnriquecer(u.alertas.map(x => ({...x, apt:x.apto, t:x.tipo || x.t, m:x.detalhe || x.m, diff:x.diferenca, obs:x.observacao || x.obs})), new Date(), {usarListagem:false});
+  const resumoPrio = auResumoPrioridade(alertasOrdenados);
+  const linhas = (resumoPrio ? '<div class="au-prioridade-resumo">' + resumoPrio + '</div>' : '') + alertasOrdenados.map(x =>
+    '<div class="issue' + (auPrioridade(x) === 0 ? ' prioridade-maxima' : '') + '"><div class="t">' + (x.apto ? 'Apto ' + esc(x.apto) + ' — ' : '') + esc(x.tipo || x.t || 'Alerta') +
+    (x.gravidade ? ' · ' + esc(x.gravidade) : '') + '</div>' + auSeloHtml(x) +
+    (x.checkout ? '<div class="m">Checkout: ' + auFmtIso(x.checkout) + ' às 12h' + (x.checkin ? ' · Check-in: ' + auFmtIso(x.checkin) + ' às 14h' : '') + '</div>' : '') +
     '<div class="m">' + esc(x.detalhe || x.m || '') +
     (Number(x.diferenca) ? ' Diferença: ' + brl(Math.abs(Number(x.diferenca))) + '.' : '') + '</div></div>').join('');
   return '<h2>Última auditoria salva · ' + fmt(u.data) + '</h2>' +
@@ -4976,7 +5139,7 @@ function fdRender() {
     if (!total) h += '<p class="fd-ok">✓ Nenhuma exceção. Noite limpa.</p>';
     h += est.issues.map((x, idx) => {
       const chave = chaveAlerta(est.data, x), dec = FD.decisoes[chave];
-      return '<div class="fd-exc ' + x.sev + '"><b>Apto ' + esc(x.apt) + ': ' + esc(x.t) + '</b><p>' + esc(x.m) + '</p>' +
+      return '<div class="fd-exc ' + x.sev + (auPrioridade(x) === 0 ? ' prioridade-maxima' : '') + '"><b>Apto ' + esc(x.apt) + ': ' + esc(x.t) + '</b>' + auSeloHtml(x) + '<p>' + esc(x.m) + '</p>' +
         '<div class="fd-exc-acoes">' + Object.keys(ACOES_EXCECAO).map(a =>
           '<button type="button" class="fd-acao' + (dec === a ? ' on' : '') + '" onclick="fdDecidir(' + idx + ',\'' + a + '\',this)">' + (dec === a ? '✓ ' : '') + ACOES_EXCECAO[a] + '</button>').join('') +
         '</div></div>';
@@ -7530,6 +7693,136 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar); else montar();
  new MutationObserver(montar).observe(document.body,{childList:true});
 })();
+</script>
+
+<script>
+/* NOTIFICACAO ONLINE INICIO
+   Aviso para TODOS logados/online: pendencia de pagamento de quem
+   sai hoje (checkout 12h) ou ja venceu. Cada cliente logado busca a
+   ultima auditoria no servidor (listAuditorias, mesmo caminho da
+   tela Auditoria) a cada 45s e mostra o banner; quem rodou a
+   auditoria ve na hora pelos alertas da sessao. Dedupe por
+   alerta+dia (localStorage por login): "Ciente" recolhe para uma
+   pilula e nao repete; alerta novo reabre. Some sozinho quando o
+   alerta sai da lista ou a pendencia correspondente e resolvida. */
+(function(){
+  var CHAVE_VISTOS='notif_checkout_vistos', CHAVE_CIENTE='notif_checkout_ciente';
+  function logado(){ try{return !!(window.S&&S.token&&S.eu)&&!document.body.classList.contains('out')}catch(e){return false} }
+  function ler(k){ try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}} }
+  function gravar(k,v){ try{localStorage.setItem(k,JSON.stringify(v))}catch(e){} }
+  function chaveAlertaNotif(data,x){
+    return [String(data||'').slice(0,10),x.apt!=null?x.apt:(x.apto||''),String(x.t||x.tipo||'').toLowerCase(),Number(x.diff!=null?x.diff:x.diferenca)||0].join('|');
+  }
+  function resolvidoNoTurno(x){
+    try{
+      var apt=String(x.apt!=null?x.apt:(x.apto||'')), tipo=String(x.t||x.tipo||'').toLowerCase();
+      return (S.itens||[]).some(function(i){
+        return String(i.apto||'')===apt && i.status!=='aberto' &&
+          (String(i.descricao||i.texto||'').toLowerCase().indexOf(tipo.slice(0,18))>=0);
+      });
+    }catch(e){return false}
+  }
+  function pendenciasCheckoutHoje(){
+    var fontes=[];
+    try{ var u=(typeof ultimaAuditoriaConhecida==='function')?ultimaAuditoriaConhecida():null;
+      if(u&&Array.isArray(u.alertas)) fontes.push({data:u.data,alertas:u.alertas}); }catch(e){}
+    try{ if(typeof issues!=='undefined'&&issues&&issues.length)
+      fontes.push({data:(typeof auIsoLocal==='function')?auIsoLocal(new Date()):'',alertas:issues}); }catch(e){}
+    var vistos={},out=[];
+    fontes.forEach(function(f){
+      (f.alertas||[]).forEach(function(x){
+        var prio=(typeof auPrioridade==='function')?auPrioridade(x):x.prioridade;
+        var saiHoje=x.sai_hoje===true||x.saiHoje===true;
+        if(!(prio===0||saiHoje))return;
+        var k=chaveAlertaNotif(f.data,x);
+        if(vistos[k])return; vistos[k]=1;
+        if(resolvidoNoTurno(x))return;
+        out.push({chave:k,data:f.data,x:x,
+          apt:x.apt!=null?x.apt:(x.apto||'—'),
+          tipo:x.t||x.tipo||'Pagamento pendente',
+          valor:(typeof auValorPrioridade==='function')?auValorPrioridade(x):Math.abs(Number(x.diferenca)||0),
+          checkout:x.checkout||''});
+      });
+    });
+    out.sort(function(a,b){return b.valor-a.valor});
+    return out;
+  }
+  function fmtValor(v){ return v>0.005?('R$ '+v.toFixed(2).replace('.',',')):''; }
+  function garantirDom(){
+    if(document.getElementById('notif-checkout'))return;
+    var d=document.createElement('div'); d.id='notif-checkout'; d.setAttribute('role','alert');
+    d.innerHTML='<h4>⚠ Pagamento pendente — checkout hoje às 12h</h4><div class="nc-sub"></div><ul></ul>'+
+      '<div class="nc-acoes"><button type="button" id="nc-abrir">Abrir Auditoria</button>'+
+      '<button type="button" class="sec" id="nc-ciente">Ciente, recolher</button></div>';
+    document.body.appendChild(d);
+    var pill=document.createElement('button'); pill.type='button'; pill.id='notif-checkout-pill';
+    document.body.appendChild(pill);
+    d.querySelector('#nc-ciente').onclick=function(){
+      var c=ler(CHAVE_CIENTE); pendenciasCheckoutHoje().forEach(function(p){c[p.chave]=1});
+      gravar(CHAVE_CIENTE,c); avaliar(false);
+    };
+    d.querySelector('#nc-abrir').onclick=function(){ if(typeof go==='function')go('auditoria'); };
+    pill.onclick=function(){
+      var c=ler(CHAVE_CIENTE); pendenciasCheckoutHoje().forEach(function(p){delete c[p.chave]});
+      gravar(CHAVE_CIENTE,c); avaliar(false);
+    };
+  }
+  function avaliar(avisouNovo){
+    garantirDom();
+    var box=document.getElementById('notif-checkout'), pill=document.getElementById('notif-checkout-pill');
+    if(!logado()){ box.classList.remove('on'); pill.classList.remove('on'); return []; }
+    var pend=pendenciasCheckoutHoje(), ciente=ler(CHAVE_CIENTE);
+    var abertas=pend.filter(function(p){return !ciente[p.chave]});
+    if(!pend.length){ box.classList.remove('on'); pill.classList.remove('on'); return pend; }
+    if(!abertas.length){
+      box.classList.remove('on');
+      pill.textContent='⚠ '+pend.length+' pagamento(s) checkout hoje';
+      pill.classList.add('on'); return pend;
+    }
+    pill.classList.remove('on');
+    var ctx=(typeof auContextoHorario==='function')?auContextoHorario(new Date()):'Cobrar antes da saída das 12h.';
+    box.querySelector('.nc-sub').textContent=ctx+' Todos online estão vendo este aviso.';
+    box.querySelector('ul').innerHTML=abertas.map(function(p){
+      var escFn=(typeof esc==='function')?esc:function(t){return String(t)};
+      return '<li><b>UH '+escFn(p.apt)+'</b><span>'+escFn(p.tipo)+' · sai 12h</span>'+
+        (fmtValor(p.valor)?'<span class="nc-val">'+fmtValor(p.valor)+'</span>':'')+'</li>';
+    }).join('');
+    box.classList.add('on');
+    /* aviso sonoro/visual uma unica vez por alerta+dia, sem spam */
+    var vistos=ler(CHAVE_VISTOS), novos=abertas.filter(function(p){return !vistos[p.chave]});
+    if(novos.length){
+      novos.forEach(function(p){vistos[p.chave]=Date.now()});
+      gravar(CHAVE_VISTOS,vistos);
+      if(avisouNovo!==false&&typeof toast==='function')
+        toast('⚠ '+novos.length+' pagamento(s) pendente(s) de checkout hoje (12h). Veja o aviso no topo.','erro');
+      try{
+        if(window.Notification&&Notification.permission==='granted')
+          new Notification('Checkout hoje às 12h — pagamento pendente',
+            {body:novos.map(function(p){return 'UH '+p.apt+(fmtValor(p.valor)?' · '+fmtValor(p.valor):'')}).join('\n')});
+      }catch(e){}
+    }
+    return pend;
+  }
+  var buscando=false;
+  function ciclo(){
+    if(!logado()||buscando){ avaliar(false); return; }
+    buscando=true;
+    try{ if(typeof ultimaAuditoriaBuscouEm!=='undefined') ultimaAuditoriaBuscouEm=0; }catch(e){}
+    var fim=function(){ buscando=false; avaliar(true); };
+    try{
+      if(typeof carregarUltimaAuditoria==='function'){
+        var r=carregarUltimaAuditoria();
+        if(r&&r.then)r.then(fim,fim); else fim();
+      } else fim();
+    }catch(e){ fim(); }
+  }
+  window.notifCheckoutAvaliar=avaliar;
+  window.notifCheckoutPendencias=pendenciasCheckoutHoje;
+  setTimeout(ciclo,4000);
+  setInterval(ciclo,45000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden)ciclo(); });
+})();
+/* NOTIFICACAO ONLINE FIM */
 </script>
 </body>
 </html>
