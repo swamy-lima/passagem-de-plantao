@@ -1283,6 +1283,7 @@ function classificarCard(el, w, h) {
 }
 function desligarObserverCards() { if (cardObserver) { cardObserver.disconnect(); cardObserver = null; } }
 function observarCards() {
+  const cards = document.querySelectorAll('.pcard');
   desligarObserverCards();
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   cards.forEach(el => { try { const r = el.getBoundingClientRect(); if (r && r.width) classificarCard(el, r.width, r.height); } catch (e) {} });
