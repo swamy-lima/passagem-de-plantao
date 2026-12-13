@@ -3437,6 +3437,7 @@ function showResults(impact,nApt,checked,ctx){
   view={sev:"all",type:"",apt:"",q:""};vouch=carregarVouch();carregarVouchPlanilha();
   renderDash();showSend();
   if(window.registrarAuditoriaLocal)window.registrarAuditoriaLocal();
+  if(window.salvarAuditoriaBancoAuto)setTimeout(window.salvarAuditoriaBancoAuto,50);
   $("au-out").hidden=false;$("au-out").scrollIntoView({behavior:"smooth"});
 }
 function renderDash(){
@@ -4731,11 +4732,14 @@ async function criarPendenciaDoAlerta(data, x, btn) {
 }
 /* última auditoria guardada neste aparelho, para a Gerência ler sem inventar número */
 function registrarAuditoriaLocal() {
+  const dados = AuditoriaMod.payload();
+  if (dados) registrarAuditoriaLocalDados(dados);
+}
+function registrarAuditoriaLocalDados(dados) {
   try {
-    const dados = AuditoriaMod.payload();
     if (!dados) return;
-    dados.registrado_em = new Date().toISOString();
-    dados.plantonista = S.eu.nome || '';
+    dados.registrado_em = dados.registrado_em || new Date().toISOString();
+    dados.plantonista = dados.plantonista || S.eu.nome || '';
     let hist = [];
     try { hist = JSON.parse(localStorage.getItem('auditorias_locais')) || []; } catch (e) {}
     hist = hist.filter(a => a.data !== dados.data);
@@ -4748,13 +4752,76 @@ function registrarAuditoriaLocal() {
 }
 function auditoriasLocais() { try { return JSON.parse(localStorage.getItem('auditorias_locais')) || []; } catch (e) { return []; } }
 
+/* ---------- auditoria no BANCO (fonte oficial p/ Gerência e relatórios) ----------
+   Local é só espelho/fila de reenvio. Ao rodar a conferência, grava no
+   servidor automaticamente e só confirma depois de reler do banco. */
+const AUD_PEND_KEY = 'auditoria_pendente_banco';
+let audSalvandoBanco = false, audUltimoHash = '';
+function audHash(d) { try { return d.data + '|' + JSON.stringify(d.totais) + '|' + (d.alertas || []).length + '|' + (d.caixa || []).length; } catch (e) { return String(d && d.data); } }
+function audPendente() { try { return JSON.parse(localStorage.getItem(AUD_PEND_KEY)) || null; } catch (e) { return null; } }
+async function salvarAuditoriaBanco(dados, opcoes) {
+  opcoes = opcoes || {};
+  if (!dados || !dados.data) return {ok:false, erro:'Sem dados de auditoria.'};
+  dados = {...dados, registrado_em:dados.registrado_em || new Date().toISOString(),
+    plantonista:(S.eu && S.eu.nome) || dados.plantonista || ''};
+  registrarAuditoriaLocalDados(dados);
+  if (!S.token && API_URL) { try { localStorage.setItem(AUD_PEND_KEY, JSON.stringify(dados)); } catch (e) {} return {ok:false, pendente:true, erro:'Sem sessão: ficou na fila para gravar no banco ao entrar.'}; }
+  if (audSalvandoBanco) return {ok:false, pendente:true, erro:'Gravação já em andamento.'};
+  audSalvandoBanco = true;
+  try {
+    const r = await api('saveAuditoria', {auditoria:dados});
+    /* prova real: relê do banco e confirma a data gravada */
+    let noBanco = false, detalheBanco = null;
+    try {
+      const l = await api('listAuditorias', {});
+      const lista = (l && Array.isArray(l.auditorias)) ? l.auditorias : [];
+      detalheBanco = lista.find(a => a && String(a.data).slice(0,10) === dados.data) || null;
+      noBanco = !!detalheBanco;
+      if (noBanco) { ultimaAuditoriaCache = normalizarAuditoria({...detalheBanco, alertas:Array.isArray(detalheBanco.alertas) ? detalheBanco.alertas : dados.alertas, totais:detalheBanco.totais || dados.totais, plantonista:detalheBanco.plantonista || dados.plantonista});
+        ultimaAuditoriaFonte = 'servidor'; ultimaAuditoriaBuscouEm = Date.now(); pintarUltimaAuditoria(); }
+    } catch (e) {}
+    if (!noBanco) throw new Error('O servidor respondeu, mas a auditoria de ' + dados.data + ' não apareceu na releitura do banco.');
+    try { localStorage.removeItem(AUD_PEND_KEY); } catch (e) {}
+    audUltimoHash = audHash(dados);
+    gerenciaAuditorias = null; /* Gerência relê do banco */
+    return {ok:true, jaExistia:!!(r && r.jaExistia), atualizado:!!(r && r.atualizado), id:(r && r.id) || (detalheBanco && detalheBanco.id) || ''};
+  } catch (e) {
+    try { localStorage.setItem(AUD_PEND_KEY, JSON.stringify(dados)); } catch (err) {}
+    return {ok:false, pendente:true, erro:e.message || String(e)};
+  } finally { audSalvandoBanco = false; }
+}
+async function salvarAuditoriaBancoAuto() {
+  try {
+    const dados = AuditoriaMod.payload();
+    if (!dados || audHash(dados) === audUltimoHash) return;
+    const r = await salvarAuditoriaBanco(dados, {auto:true});
+    if (r.ok && !r.jaExistia) confirmacao('Auditoria gravada no banco de dados e conferida na releitura.');
+    else if (r.ok && r.jaExistia) toast('Auditoria deste dia já estava no banco. Se rodou de novo com valores diferentes, o banco mantém a primeira gravação até o backend aceitar atualização.');
+    else erroConfirmacao('Auditoria ainda NÃO gravou no banco: ' + r.erro + ' Ficou na fila deste aparelho e será reenviada.');
+  } catch (e) {}
+}
+async function reenviarAuditoriaPendente() {
+  const p = audPendente();
+  if (!p || !S.token) return;
+  const r = await salvarAuditoriaBanco(p, {reenvio:true});
+  if (r.ok) confirmacao('Auditoria pendente gravada no banco de dados e conferida.');
+}
+window.salvarAuditoriaBancoAuto = salvarAuditoriaBancoAuto;
+window.reenviarAuditoriaPendente = reenviarAuditoriaPendente;
+
 /* Última auditoria salva: servidor (listAuditorias) com fallback local.
    Não inventa: sem registro salvo, mostra vazio honesto. */
 let ultimaAuditoriaCache = null, ultimaAuditoriaFonte = '', ultimaAuditoriaBuscando = false, ultimaAuditoriaBuscouEm = 0;
 function normalizarAuditoria(a) {
   if (!a || !a.data) return null;
   const alertas = Array.isArray(a.alertas) ? a.alertas : [];
-  const t = a.totais || {};
+  /* linha crua do banco (Supabase): totais vêm achatados, sem alertas aninhados */
+  const t = a.totais || {apartamentos:a.apartamentos, divergencias:a.divergencias,
+    alertas:(a.alertas != null && !Array.isArray(a.alertas)) ? a.alertas : undefined,
+    diferenca:(a.diferenca_total != null ? a.diferenca_total : a.diferenca),
+    checkins:a.checkins, faturados:a.faturados, faturados_sairam:a.faturados_sairam,
+    uso_casa:a.uso_casa, pagamento_direto:a.pagamento_direto,
+    pagamentos_caixa:a.pagamentos_caixa, fechamentos:a.fechamentos};
   const divergencias = t.divergencias != null ? Number(t.divergencias) || 0
     : alertas.filter(x => x.gravidade === 'Divergência' || x.sev === 'bad').length;
   return {...a, alertas,
@@ -4779,6 +4846,7 @@ function pintarUltimaAuditoria() {
   if (tela) tela.innerHTML = ultimaAuditoriaHtml();
 }
 async function carregarUltimaAuditoria() {
+  if (audPendente() && S.token) setTimeout(reenviarAuditoriaPendente, 80);
   if (ultimaAuditoriaBuscando || Date.now() - ultimaAuditoriaBuscouEm < 60000) return ultimaAuditoriaConhecida();
   ultimaAuditoriaBuscando = true;
   try {
@@ -5034,9 +5102,9 @@ async function fdSalvarFechamento(btn) {
   } catch (e) { audMsg = 'Passagem não salvou: ' + e.message; }
   const dados = AuditoriaMod.payload();
   if (dados) {
-    try { await api('saveAuditoria', {auditoria:dados}); audOk = true; }
+    try { const rb = await salvarAuditoriaBanco(dados); if (!rb.ok) throw new Error(rb.erro); audOk = true; }
     catch (e) { audMsg += (/desconhecida/i.test(e.message || '')
-      ? ' A auditoria detalhada ainda não salva na planilha (backend antigo, publicação aguardando aprovação); baixe o CSV na tela de Auditoria.'
+      ? ' A auditoria detalhada ainda não gravou no banco (backend antigo); ficou na fila deste aparelho e o CSV continua disponível.'
       : ' Auditoria detalhada não salvou: ' + e.message); }
   }
   btn.disabled = false; btn.textContent = 'Salvar fechamento';
@@ -5046,19 +5114,20 @@ async function fdSalvarFechamento(btn) {
   } else {
     erroConfirmacao('O fechamento NÃO salvou. ' + audMsg);
   }
-  if (turnoOk && !audOk && dados) erroConfirmacao('A auditoria detalhada ainda não salvou na planilha. Baixe o CSV na tela de Auditoria.');
+  if (turnoOk && !audOk && dados) erroConfirmacao('A auditoria detalhada ainda não gravou no banco; ficou na fila para reenvio. Baixe o CSV na tela de Auditoria.');
   fdRender();
   const st2 = document.getElementById('fd-salvar-status');
-  if (st2) st2.textContent = (turnoOk ? 'Fechamento registrado na passagem. ' : '') + (audOk ? 'Auditoria detalhada salva na planilha.' : audMsg);
+  if (st2) st2.textContent = (turnoOk ? 'Fechamento registrado na passagem. ' : '') + (audOk ? 'Auditoria detalhada gravada no banco de dados.' : audMsg);
 }
 
 /* ---------- Gerência (só login mestre) ---------- */
 function dinheiroDetectado(auditorias) {
   let total = 0, itens = 0;
-  (auditorias || []).forEach(a => (a.alertas || []).forEach(x => {
-    const v = Math.abs(Number(x.diferenca) || 0);
-    if (v > 0) { total += v; itens++; }
-  }));
+  (auditorias || []).map(normalizarAuditoria).filter(Boolean).forEach(a => {
+    const comValor = (a.alertas || []).filter(x => Math.abs(Number(x.diferenca) || 0) > 0);
+    if (comValor.length) comValor.forEach(x => { total += Math.abs(Number(x.diferenca)); itens++; });
+    else if (Math.abs(Number(a.totais.diferenca) || 0) > 0) { total += Math.abs(Number(a.totais.diferenca)); itens += Number(a.totais.divergencias) || 1; }
+  });
   return {total, itens};
 }
 function resumoGerencia(itens, auditorias) {
@@ -5066,7 +5135,7 @@ function resumoGerencia(itens, auditorias) {
   const resolvidos = (itens || []).filter(i => i.status === 'resolvido');
   const ordenados = abertos.slice().sort((a, b) => String(a.data).localeCompare(String(b.data)));
   const parados7 = abertos.filter(i => dias(i.data) >= 7).length;
-  const ultima = (auditorias || []).slice().sort((a, b) => String(a.data).localeCompare(String(b.data))).pop() || null;
+  const ultima = (auditorias || []).map(normalizarAuditoria).filter(Boolean).sort((a, b) => String(a.data).localeCompare(String(b.data))).pop() || null;
   const divergencias = ultima ? (ultima.totais ? ultima.totais.divergencias : (ultima.alertas || []).filter(x => x.gravidade === 'Divergência').length) : 0;
   const nota = Math.max(0, Math.min(100, 100 - abertos.length * 2 - parados7 * 5 - divergencias * 3));
   return {abertos:abertos.length, resolvidos:resolvidos.length, parados7,
@@ -5150,15 +5219,18 @@ async function carregarGerencia() {
   try {
     const r = await api('listAuditorias', {});
     if (r && Array.isArray(r.auditorias) && r.auditorias.length) {
-      gerenciaAuditorias = r.auditorias;
-      gerenciaFonte = 'Conferências de contas registradas no sistema.';
+      const doBanco = r.auditorias.map(normalizarAuditoria).filter(Boolean);
+      const datasBanco = new Set(doBanco.map(a => String(a.data).slice(0,10)));
+      const soLocal = auditoriasLocais().map(normalizarAuditoria).filter(a => a && !datasBanco.has(String(a.data).slice(0,10)));
+      gerenciaAuditorias = [...doBanco, ...soLocal];
+      gerenciaFonte = 'Conferências de contas lidas do banco de dados.' + (soLocal.length ? ' ' + soLocal.length + ' ainda só neste aparelho, aguardando gravação.' : '');
     } else {
-      gerenciaAuditorias = auditoriasLocais();
-      gerenciaFonte = 'Mostrando as conferências de contas registradas até agora.';
+      gerenciaAuditorias = auditoriasLocais().map(normalizarAuditoria).filter(Boolean);
+      gerenciaFonte = 'Banco sem auditorias ainda; mostrando só o espelho deste aparelho.';
     }
   } catch (e) {
-    gerenciaAuditorias = auditoriasLocais();
-    gerenciaFonte = 'Mostrando as conferências registradas até agora.';
+    gerenciaAuditorias = auditoriasLocais().map(normalizarAuditoria).filter(Boolean);
+    gerenciaFonte = 'Não consegui ler o banco agora; mostrando o espelho deste aparelho.';
   }
   if (S.view === 'gerencia') render('gerencia');
 }
@@ -5168,9 +5240,10 @@ window.salvarAuditoriaUnificada=async function(){
   if(!dados){toast('Faça a auditoria primeiro: solte os 2 PDFs.');return}
   AuditoriaMod.ocupando();
   try{
-    const r=await api('saveAuditoria',{auditoria:dados});
-    if(r&&r.jaExistia){AuditoriaMod.marcarSalvo('A auditoria de '+fmt(dados.data)+' já estava salva na planilha. Nada foi repetido.');confirmacao('Auditoria já estava salva na planilha. Nada foi repetido.')}
-    else{AuditoriaMod.marcarSalvo('Auditoria de '+fmt(dados.data)+' salva na planilha do sistema (abas Auditoria, Alertas e Caixa por hóspede), no seu nome.');confirmacao('Auditoria salva na planilha e conferida.')}
+    const r=await salvarAuditoriaBanco(dados);
+    if(!r.ok)throw new Error(r.erro);
+    if(r.jaExistia){AuditoriaMod.marcarSalvo('A auditoria de '+fmt(dados.data)+' já estava no banco de dados e foi conferida na releitura. Nada foi repetido.');confirmacao('Auditoria já estava no banco. Nada foi repetido.')}
+    else{AuditoriaMod.marcarSalvo('Auditoria de '+fmt(dados.data)+' gravada no banco de dados (auditoria, alertas e caixa por hóspede), no seu nome, e conferida na releitura.');confirmacao('Auditoria gravada no banco e conferida.')}
   }catch(e){
     if(/desconhecida/i.test(e.message||'')){
       AuditoriaMod.marcarErro('Ainda não salvou: o backend publicado é a versão anterior e não conhece a ação de salvar auditoria. A publicação da versão nova está aguardando aprovação. Enquanto isso, baixe o CSV ou imprima o relatório.');
