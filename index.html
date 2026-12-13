@@ -1352,6 +1352,14 @@ body.dispositivo-movel .side-user .avatar{margin:0 auto}
   body:not(.dispositivo-movel) aside .side-logo .mark{width:30px;height:30px}
 }
 @media(max-width:860px){aside{padding-top:18px}}
+
+/* login tela cheia centralizado */
+body.out{padding:0!important;overflow:hidden!important;height:100dvh;background:linear-gradient(150deg,rgba(255,240,214,.18),rgba(15,37,55,.28) 78%),url("https://upload.wikimedia.org/wikipedia/commons/thumb/c/cd/Espigao_Costeiro_-_Praia_Ponta_D%27Areia_3.jpg/3840px-Espigao_Costeiro_-_Praia_Ponta_D%27Areia_3.jpg") center/cover no-repeat fixed!important}
+body.out .shell{grid-template-columns:1fr!important;height:100dvh!important;min-height:100dvh!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important}
+body.out aside{display:none!important}
+body.out main{display:flex!important;align-items:center!important;justify-content:center!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;padding:18px!important;background:transparent!important;backdrop-filter:none!important}
+body.out .login{width:min(460px,100%)!important;margin:auto!important;max-height:calc(100dvh - 36px);overflow:hidden}
+@media(max-height:700px){body.out .login-form{padding:20px 26px 16px}body.out .login-sub{margin-bottom:10px}body.out .login-banner{margin-top:10px}}
 </style>
 </head>
 <body class="out">
