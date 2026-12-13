@@ -1404,6 +1404,55 @@ body.out .login{margin:auto!important;transform:none!important;position:relative
 @media(max-width:900px){.g3-top{gap:12px;padding:14px}.g3-ident{min-height:0}.g3-ident-linha{flex-wrap:wrap;white-space:normal}.g3-titulo{white-space:normal}.g3-sub{white-space:normal}.g3-caixa{height:auto;min-height:58px}.g3-checks{order:initial;flex-basis:100%;min-width:0}.g3-top .g-acoes{margin-left:0}.g3-top .g3-fechar{width:auto}.g3-top #fg-btn{max-width:100%}}
 @media(max-width:560px){.g3-top .g3-fechar,.g3-top #fg-btn{flex:1 1 100%;width:100%}.g3-caixa{flex:1 1 100%}}
 </style>
+<style id="expansao-menu-historico">
+/* ===== Expansão: menu retrátil inteligente + histórico (desktop) ===== */
+.ss-emblema{display:none}
+@media(min-width:861px){
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) .shell{grid-template-columns:68px minmax(0,1fr)!important;transition:grid-template-columns .3s ease-out}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) .shell:has(>aside:hover),body:not(.out):not(.dispositivo-movel):not(.fg-editando) .shell:has(>aside:focus-within){grid-template-columns:240px minmax(0,1fr)!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside{width:68px;min-width:68px;max-width:240px;padding:18px 10px 14px!important;background:rgba(255,255,255,.75)!important;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border-right:1px solid rgba(255,255,255,.6);overflow:visible!important;transition:width .3s ease-out,padding .3s ease-out;z-index:60}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within{width:240px;padding:18px 14px 14px!important}
+ .ss-emblema{display:flex;align-items:center;justify-content:center;width:42px;height:42px;margin:0 auto;flex:none;border-radius:13px;background:linear-gradient(150deg,#F59E0B,#D97706);color:#fff;font:800 15px Inter,sans-serif;letter-spacing:.04em;box-shadow:0 8px 20px rgba(217,119,6,.35)}
+ aside:hover .ss-emblema,aside:focus-within .ss-emblema{margin:0}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav{display:flex;flex-direction:column;gap:6px}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button{position:relative;flex-direction:row;justify-content:center;align-items:center;gap:11px;padding:11px 0;min-height:46px;border-radius:14px;white-space:nowrap}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover nav button,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within nav button{justify-content:flex-start;padding:11px 14px}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button span{opacity:0;width:0;overflow:hidden;transition:opacity .22s ease-out}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover nav button span,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within nav button span{opacity:1;width:auto}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button svg{flex:none;width:21px;height:21px}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button.on{background:#0F2537!important;color:#fff!important;border-color:#0F2537}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button[data-tip]:hover::after,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);z-index:200;max-width:280px;white-space:normal;text-align:left;padding:9px 13px;border-radius:12px;background:rgba(255,255,255,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(15,37,55,.14);box-shadow:0 14px 34px rgba(15,37,55,.22);color:#0F2537;font:600 12.5px/1.45 Inter,sans-serif;pointer-events:none}
+ /* card dinâmico: miniatura recolhido, inteiro expandido */
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva{flex:none!important;height:52px;min-height:52px;border-radius:15px;transition:height .3s ease-out}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva .cv-txt,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva .cv-dots{opacity:0;transition:opacity .2s}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover #motiva,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within #motiva{flex:1 1 0!important;height:auto;min-height:96px}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover #motiva .cv-txt,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover #motiva .cv-dots,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within #motiva .cv-txt,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within #motiva .cv-dots{opacity:1}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside .side-user{padding:9px 4px!important;text-align:center}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside .side-user b,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside .side-user span{display:none}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover .side-user b,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover .side-user span,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within .side-user b,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within .side-user span{display:block}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside .side-logo .nome{display:none}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:hover .side-logo .nome,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside:focus-within .side-logo .nome{display:inline}
+}
+/* histórico */
+#btn-historico{flex:none;height:46px;display:inline-flex;align-items:center;gap:7px;background:#059669;color:#fff;border:1px solid #059669;border-radius:14px;padding:0 16px;font:700 13px Inter,sans-serif;cursor:pointer;box-shadow:0 8px 20px rgba(5,150,105,.28);white-space:nowrap}
+#btn-historico:hover{background:#047857}
+.hist-fundo{position:fixed;inset:0;z-index:3000;background:rgba(15,37,55,.45);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:20px}
+.hist-modal{width:min(920px,100%);max-height:92dvh;overflow:auto;background:rgba(255,255,255,.92);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.65);border-radius:24px;box-shadow:0 30px 80px rgba(15,37,55,.35);padding:24px;color:#0F2537}
+.hist-modal h2{margin:0 0 4px}.hist-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+.hist-filtros label{font:700 12px Inter,sans-serif;color:#475569;display:block;margin-bottom:5px}
+.hist-filtros input,.hist-filtros select{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(15,37,55,.18);background:rgba(255,255,255,.85);font:600 13.5px Inter,sans-serif;color:#0F2537}
+.hist-linha{display:flex;gap:12px;align-items:center;padding:13px 15px;margin-bottom:9px;border-radius:16px;background:rgba(255,255,255,.72);border:1px solid rgba(15,37,55,.09);border-left:5px solid #059669}
+.hist-linha .desc{flex:1;font-weight:700}.hist-linha small{display:block;color:#475569;font-weight:600;margin-top:3px}
+.hist-cat{flex:none;font:800 11px Inter,sans-serif;color:#fff;background:#059669;border-radius:99px;padding:4px 10px}
+.canal-abas{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.canal-abas button{padding:9px 16px;border-radius:99px;border:1px solid rgba(15,37,55,.18);background:rgba(255,255,255,.7);font:700 13px Inter,sans-serif;color:#0F2537;cursor:pointer}
+.canal-abas button.on{background:#0F2537;color:#fff}
+.balao{max-width:78%;padding:11px 15px;border-radius:18px;margin:0 0 10px;background:rgba(255,255,255,.78);border:1px solid rgba(15,37,55,.09);color:#0F2537}
+.balao.eu{margin-left:auto;background:rgba(5,150,105,.16);border-color:rgba(5,150,105,.35)}
+.balao.urgente{border-color:#DC2626;background:rgba(220,38,38,.09)}
+.balao small{display:block;color:#475569;font-weight:700;margin-top:5px}
+@media print{.hist-fundo{position:static;background:none;padding:0}.hist-modal{box-shadow:none;max-height:none}.hist-noprint{display:none!important}}
+@media(min-width:861px) and (max-height:760px){body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button{min-height:40px;padding-top:8px;padding-bottom:8px}body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva{height:42px;min-height:42px}.ss-emblema{width:36px;height:36px}}
+</style>
 </head>
 <body class="out">
 <script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style id="oculta-login-sessao">.login{display:none!important}</style>');}}catch(e){}</script>
@@ -6980,6 +7029,236 @@ function pedirTexto(msg) {
   window.addEventListener('resize',agendar);
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',agendar);else agendar();
   window.__ajusteDinamico={calcular:calcular,aplicar:aplicar,varrer:varrer};
+})();
+</script>
+<script>
+/* ===== Expansão Swamy Soluções: menu retrátil + histórico + lacunas das telas ===== */
+(function(){
+'use strict';
+var TIPS={painel:'Painel: Visão geral do turno atual',nova:'Nova Passagem: Registrar ocorrências e ocorridos',consulta:'Consulta: Buscar UHs, hóspedes e histórico',mensagens:'Mensagens: Chat interno entre equipes',auditoria:'Auditoria: Conferência física vs. sistema',gerencia:'Gerência: Indicadores e recados da chefia',tarifas:'Tarifas Acordadas: Convênios e regras de balcão',tipos:'Cadastros: Equipe e apartamentos'};
+function menuRetratil(){
+ var aside=document.querySelector('.shell > aside'); if(!aside||aside.dataset.retratil)return; aside.dataset.retratil='1';
+ var emb=document.createElement('div'); emb.className='ss-emblema'; emb.textContent='SS'; emb.setAttribute('aria-label','Swamy Soluções');
+ aside.insertBefore(emb,aside.firstChild);
+ aside.querySelectorAll('nav button[data-v]').forEach(function(b){ if(TIPS[b.dataset.v]){b.dataset.tip=TIPS[b.dataset.v]; b.setAttribute('aria-label',TIPS[b.dataset.v]);} });
+ var sair=aside.querySelector('nav button[onclick="sair()"]'); if(sair){sair.dataset.tip='Sair: Encerrar a sessão neste aparelho';}
+}
+/* ---------- Histórico de resolvidos ---------- */
+var histF={turno:'atual',data:'',cat:'',q:''};
+function resolvidos(){ return (typeof S!=='undefined'?S.itens:[]).filter(function(i){return i.status==='resolvido'&&i.categoria!=='mensagem';})
+ .sort(function(a,b){return String(b.resolvido_em||'').localeCompare(String(a.resolvido_em||''));}); }
+function resolvidosHoje(){ var h=hoje(); return resolvidos().filter(function(i){return String(i.resolvido_em||'').slice(0,10)===h;}); }
+function horaDe(d){ var m=String(d||'').match(/T(\d{2}):(\d{2})/); return m?m[1]+':'+m[2]:'—'; }
+function histFiltrados(){
+ var q=histF.q.trim().toLowerCase();
+ return resolvidos().filter(function(i){
+  if(histF.turno==='atual'&&String(i.resolvido_em||'').slice(0,10)!==hoje())return false;
+  if(histF.turno&&histF.turno!=='atual'&&histF.turno!=='todos'){
+    var t=String(i.turno||'');
+    var ok=t===histF.turno||(t==='Diurno'&&(histF.turno==='Manhã'||histF.turno==='Tarde'));
+    if(!ok)return false;
+  }
+  if(histF.data&&String(i.resolvido_em||i.data||'').slice(0,10)!==histF.data)return false;
+  if(histF.cat&&i.categoria!==histF.cat)return false;
+  if(q&&!(String(i.apto||'')+' '+String(i.descricao||'')+' '+String(i.resolvido_por||'')+' '+String(i.plantonista||'')).toLowerCase().includes(q))return false;
+  return true;
+ });
+}
+function histListaHtml(){
+ var lista=histFiltrados();
+ if(!lista.length)return '<div class="empty">Nenhum resolvido com esses filtros.</div>';
+ return lista.map(function(i){
+  return '<div class="hist-linha"><span class="hist-cat">'+esc(cat(i.categoria)[0])+'</span><div class="desc">'
+   +(i.apto?'<b>UH '+esc(i.apto)+'</b> — ':'')+esc(i.descricao)
+   +'<small>Resolvido por '+esc(i.resolvido_por||'—')+' às '+horaDe(i.resolvido_em)+' · '+fmt(i.resolvido_em||i.data)+' · Turno '+esc(i.turno||'—')+'</small></div>'
+   +'<button type="button" class="btn ghost hist-noprint" onclick="histReabrir(\''+esc(i.id)+'\')">Reabrir Ocorrência</button></div>';
+ }).join('');
+}
+window.histReabrir=async function(id){
+ if(typeof alternar==='function') await alternar(id);
+ var el=document.getElementById('hist-lista'); if(el)el.innerHTML=histListaHtml();
+ atualizarBotaoHistorico();
+};
+window.histFiltro=function(k,v){ histF[k]=v; var el=document.getElementById('hist-lista'); if(el)el.innerHTML=histListaHtml(); };
+window.abrirHistorico=function(){
+ fecharHistorico();
+ var fundo=document.createElement('div'); fundo.className='hist-fundo'; fundo.id='hist-fundo';
+ fundo.innerHTML='<div class="hist-modal" role="dialog" aria-label="Histórico do Turno">'
+  +'<div style="display:flex;align-items:center;gap:12px"><div style="flex:1"><h2>Histórico do Turno</h2><p class="meta" style="margin:0">Rastreabilidade das baixas verdes — turno atual e anteriores.</p></div>'
+  +'<button type="button" class="btn ghost hist-noprint" onclick="exportarHistorico()">Exportar Relatório do Turno (PDF / Imprimir)</button>'
+  +'<button type="button" class="btn ghost hist-noprint" onclick="fecharHistorico()" aria-label="Fechar">✕</button></div>'
+  +'<div class="hist-filtros hist-noprint">'
+  +'<div><label>Turno</label><select onchange="histFiltro(\'turno\',this.value)">'
+  +[['atual','Atual (hoje)'],['todos','Todos'],['Manhã','Manhã'],['Tarde','Tarde'],['Noturno','Noturno']].map(function(o){return '<option value="'+o[0]+'"'+(histF.turno===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'
+  +'<div><label>Data</label><input type="date" value="'+esc(histF.data)+'" onchange="histFiltro(\'data\',this.value)"></div>'
+  +'<div><label>Categoria</label><select onchange="histFiltro(\'cat\',this.value)"><option value="">Todas</option>'
+  +Object.keys(CAT).filter(function(k){return k!=='mensagem';}).map(function(k){return '<option value="'+k+'"'+(histF.cat===k?' selected':'')+'>'+esc(CAT[k][0])+'</option>';}).join('')+'</select></div>'
+  +'<div><label>Buscar UH / Hóspede / Colaborador</label><input type="search" value="'+esc(histF.q)+'" placeholder="Ex.: 302, nome…" oninput="histFiltro(\'q\',this.value)"></div>'
+  +'</div><div id="hist-lista">'+histListaHtml()+'</div></div>';
+ fundo.addEventListener('click',function(e){ if(e.target===fundo)fecharHistorico(); });
+ document.body.appendChild(fundo);
+};
+window.fecharHistorico=function(){ var f=document.getElementById('hist-fundo'); if(f)f.remove(); };
+window.exportarHistorico=function(){
+ var lista=histFiltrados();
+ var linhas=lista.map(function(i){return '<tr><td>'+esc(cat(i.categoria)[0])+'</td><td>'+esc(i.apto||'—')+'</td><td>'+esc(i.descricao)+'</td><td>'+esc(i.resolvido_por||'—')+'</td><td>'+fmt(i.resolvido_em||i.data)+' '+horaDe(i.resolvido_em)+'</td><td>'+esc(i.turno||'—')+'</td></tr>';}).join('');
+ var w=window.open('','_blank'); if(!w){ if(typeof toast==='function')toast('Permita pop-ups para exportar o relatório.'); return; }
+ w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório do Turno — Swamy Soluções</title>'
+  +'<style>body{font-family:Arial,sans-serif;color:#0F2537;padding:32px}h1{font-size:20px}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{border:1px solid #CBD5E1;padding:7px 9px;text-align:left}th{background:#0F2537;color:#fff}.meta{color:#475569}</style></head><body>'
+  +'<h1>Relatório do Turno — Itens resolvidos</h1><p class="meta">Swamy Soluções · Gerado em '+fmt(hoje())+' · '+lista.length+' item(ns) resolvido(s)</p>'
+  +'<table><thead><tr><th>Categoria</th><th>UH</th><th>Descrição</th><th>Resolvido por</th><th>Quando</th><th>Turno</th></tr></thead><tbody>'+linhas+'</tbody></table>'
+  +'<script>window.onload=function(){window.print()}<\/script></body></html>');
+ w.document.close();
+};
+function atualizarBotaoHistorico(){
+ var b=document.getElementById('btn-historico'); if(!b)return;
+ b.textContent='Histórico do Turno ('+resolvidosHoje().length+' resolvidos)';
+}
+function injetarBotaoHistorico(){
+ var top=document.querySelector('.g3-top'); if(!top||document.getElementById('btn-historico'))return;
+ var b=document.createElement('button'); b.type='button'; b.id='btn-historico'; b.onclick=window.abrirHistorico;
+ var fechar=top.querySelector('.g3-fechar');
+ if(fechar)top.insertBefore(b,fechar); else top.appendChild(b);
+ atualizarBotaoHistorico();
+}
+/* ---------- Parte 3: lacunas das telas (sobre o que já existe) ---------- */
+var canalAtual='geral';
+var CANAIS={geral:'Geral Recepção',governanca:'Governança',manutencao:'Manutenção'};
+window.canalIr=function(c){ canalAtual=c; render('mensagens'); };
+window.enviarCanal=async function(e){
+ e.preventDefault();
+ var texto=document.getElementById('canal-texto').value.trim(); if(!texto)return;
+ var urgente=document.getElementById('canal-urgente').checked;
+ var item={id:uid(),categoria:'mensagem',apto:'',descricao:(urgente?'⚠ URGENTE — ':'')+texto,status:'aberto',data:hoje(),
+  turno:(typeof turnoAgora==='function'?turnoAgora():''),plantonista:S.eu.nome,criado_em:new Date().toISOString(),
+  resolvido_em:'',resolvido_por:'',nota:'canal:'+canalAtual};
+ try{ await api('addItem',{item:item}); S.itens.push(item); tocarCache(); render('mensagens');
+  confirmacao('Mensagem enviada para '+CANAIS[canalAtual]+' e conferida.');
+ }catch(err){ erroConfirmacao('Não foi possível enviar: '+err.message); }
+};
+function canaisHtml(){
+ var msgs=S.itens.filter(function(i){return i.categoria==='mensagem'&&i.nota==='canal:'+canalAtual;})
+  .sort(function(a,b){return String(a.criado_em).localeCompare(String(b.criado_em));});
+ var baloes=msgs.length?msgs.map(function(i){
+   var urg=/URGENTE/.test(i.descricao);
+   return '<div class="balao'+(i.plantonista===S.eu.nome?' eu':'')+(urg?' urgente':'')+'">'+esc(i.descricao)
+    +'<small>'+esc(i.plantonista||'—')+' · Turno '+esc(i.turno||'—')+' · '+fmt(i.data)+' '+horaDe(i.criado_em)+'</small></div>';
+  }).join(''):'<div class="empty">Nenhuma mensagem neste canal ainda.</div>';
+ return '<section class="card"><h3>Canais da equipe</h3><div class="canal-abas">'
+  +Object.keys(CANAIS).map(function(c){return '<button type="button" class="'+(c===canalAtual?'on':'')+'" onclick="canalIr(\''+c+'\')">'+CANAIS[c]+'</button>';}).join('')
+  +'</div><div>'+baloes+'</div>'
+  +'<form onsubmit="enviarCanal(event)"><label>Mensagem para '+CANAIS[canalAtual]+'</label>'
+  +'<textarea id="canal-texto" rows="2" required placeholder="Escreva para o canal…"></textarea>'
+  +'<label class="chk" style="font-weight:600"><input type="checkbox" id="canal-urgente"><span>Recado urgente</span></label>'
+  +'<button class="btn big" style="margin-top:10px">Enviar para o canal</button></form></section>';
+}
+window.registrarDiscrepancia=async function(e){
+ e.preventDefault();
+ var uh=document.getElementById('disc-uh').value.trim(), sis=document.getElementById('disc-sis').value, fis=document.getElementById('disc-fis').value;
+ var obs=document.getElementById('disc-obs').value.trim();
+ if(!uh){toast('Informe a UH.');return;}
+ var item={id:uid(),categoria:'pendencia',apto:uh,descricao:'[Discrepância] Sistema (PMS): '+sis+' × Físico: '+fis+(obs?' — '+obs:''),
+  status:'aberto',data:hoje(),turno:(typeof turnoAgora==='function'?turnoAgora():''),plantonista:S.eu.nome,
+  criado_em:new Date().toISOString(),resolvido_em:'',resolvido_por:'',nota:'discrepancia'};
+ try{ await api('addItem',{item:item}); S.itens.push(item); tocarCache(); render('auditoria');
+  confirmacao('Discrepância da UH '+uh+' registrada e conferida.');
+ }catch(err){ erroConfirmacao('Não foi possível registrar: '+err.message); }
+};
+window.acionarGovernanca=async function(id){
+ var i=S.itens.find(function(x){return x.id===id;}); if(!i)return;
+ var item={id:uid(),categoria:'mensagem',apto:i.apto||'',descricao:'⚠ URGENTE — Conferir UH '+(i.apto||'—')+': '+i.descricao,
+  status:'aberto',data:hoje(),turno:(typeof turnoAgora==='function'?turnoAgora():''),plantonista:S.eu.nome,
+  criado_em:new Date().toISOString(),resolvido_em:'',resolvido_por:'',nota:'canal:governanca'};
+ try{ await api('addItem',{item:item}); S.itens.push(item); tocarCache();
+  confirmacao('Governança acionada pelo canal e conferido.');
+ }catch(err){ erroConfirmacao('Não foi possível acionar: '+err.message); }
+};
+function discrepanciasHtml(){
+ var abertas=S.itens.filter(function(i){return i.status==='aberto'&&/^\[Discrepância\]/.test(i.descricao);});
+ var lista=abertas.length?abertas.map(function(i){
+   return '<div class="hist-linha" style="border-left-color:#D97706"><span class="hist-cat" style="background:#D97706">UH '+esc(i.apto||'—')+'</span>'
+    +'<div class="desc">'+esc(i.descricao)+'<small>'+esc(i.plantonista||'—')+' · '+fmt(i.data)+'</small></div>'
+    +'<button type="button" class="btn ghost" onclick="acionarGovernanca(\''+esc(i.id)+'\')">Acionar Governança</button>'
+    +'<button type="button" class="btn" onclick="alternar(\''+esc(i.id)+'\').then(function(){render(\'auditoria\')})">Dar baixa</button></div>';
+  }).join(''):'<div class="empty">Nenhuma discrepância PMS × físico em aberto.</div>';
+ var opts=['Ocupado','Vago','Bloqueado','Em limpeza','Manutenção'].map(function(o){return '<option>'+o+'</option>';}).join('');
+ return '<section class="card"><h3>Discrepâncias de UHs — Sistema (PMS) × Físico</h3>'
+  +'<form onsubmit="registrarDiscrepancia(event)"><div class="fr">'
+  +'<div><label>UH</label><input id="disc-uh" inputmode="numeric" maxlength="4" placeholder="212" required></div>'
+  +'<div><label>Status no Sistema (PMS)</label><select id="disc-sis">'+opts+'</select></div>'
+  +'<div><label>Status Físico</label><select id="disc-fis">'+opts+'</select></div>'
+  +'<div><label>Observação</label><input id="disc-obs" placeholder="O que foi visto no apartamento?"></div></div>'
+  +'<button class="btn big" style="margin-top:12px">Registrar discrepância</button></form>'
+  +'<div style="margin-top:16px">'+lista+'</div></section>';
+}
+window.filtrarTarifas=function(q){
+ q=q.trim().toLowerCase();
+ document.querySelectorAll('.au-scope table tbody tr').forEach(function(tr){
+  tr.style.display=!q||tr.textContent.toLowerCase().includes(q)?'':'none'; });
+};
+function regrasTarifasHtml(){
+ var regras=S.itens.filter(function(i){return i.categoria==='autorizacao'&&i.status==='aberto';});
+ return '<section class="card"><h3>Consulta de balcão — convênios e regras especiais</h3>'
+  +'<label>Pesquisar na tabela de tarifas</label><input type="search" placeholder="Empresa, categoria, valor…" oninput="filtrarTarifas(this.value)" style="width:100%;box-sizing:border-box;padding:11px 13px;border-radius:12px;border:1px solid rgba(15,37,55,.18)">'
+  +(regras.length?'<div style="margin-top:14px">'+regras.map(function(i){
+     return '<div class="hist-linha" style="border-left-color:#D97706"><span class="hist-cat" style="background:#D97706">Regra</span><div class="desc">'
+      +(i.apto?'UH '+esc(i.apto)+' — ':'')+esc(i.descricao)+'<small>'+esc(i.plantonista||'—')+' · '+fmt(i.data)+'</small></div></div>';}).join('')+'</div>'
+   :'<p class="meta" style="margin-top:12px">Nenhuma regra especial aberta (meia diária, late check-out etc. aparecem aqui quando registradas como Ordem / regra fixa).</p>')
+  +'</section>';
+}
+function uhsHtml(){
+ var doSistema={}; S.itens.forEach(function(i){ if(i.apto)doSistema[String(i.apto)]=(doSistema[String(i.apto)]||0)+1; });
+ var manuais=[]; try{manuais=JSON.parse(localStorage.getItem('ss_uhs_cadastro')||'[]');}catch(e){}
+ var todas=Object.keys(doSistema).concat(manuais.filter(function(u){return !doSistema[u];})).sort();
+ return '<section class="card"><h3>Unidades Habitacionais (UHs)</h3>'
+  +'<p class="meta">UHs vistas nos registros do sistema e as cadastradas neste aparelho.</p>'
+  +'<form onsubmit="cadastrarUH(event)" style="display:flex;gap:10px;flex-wrap:wrap"><input id="uh-nova" inputmode="numeric" maxlength="4" placeholder="Nova UH, ex.: 212" required style="padding:11px 13px;border-radius:12px;border:1px solid rgba(15,37,55,.18)">'
+  +'<button class="btn">Cadastrar UH</button></form>'
+  +'<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">'
+  +(todas.length?todas.map(function(u){return '<span class="hist-cat" style="background:#0F2537;padding:7px 13px">UH '+esc(u)+(doSistema[u]?' · '+doSistema[u]+' registro(s)':'')+'</span>';}).join(''):'<div class="empty">Nenhuma UH ainda.</div>')
+  +'</div></section>';
+}
+window.cadastrarUH=function(e){
+ e.preventDefault();
+ var v=document.getElementById('uh-nova').value.trim(); if(!/^\d{1,4}$/.test(v)){toast('UH: só números.');return;}
+ var manuais=[]; try{manuais=JSON.parse(localStorage.getItem('ss_uhs_cadastro')||'[]');}catch(err){}
+ if(!manuais.includes(v))manuais.push(v);
+ try{localStorage.setItem('ss_uhs_cadastro',JSON.stringify(manuais));}catch(err){}
+ render('tipos'); confirmacao('UH '+v+' cadastrada neste aparelho.');
+};
+function envolverTelas(){
+ if(typeof VIEWS==='undefined'||VIEWS.__expandido)return; VIEWS.__expandido=true;
+ var msg0=VIEWS.mensagens; VIEWS.mensagens=function(){ return canaisHtml()+msg0(); };
+ var aud0=VIEWS.auditoria; VIEWS.auditoria=function(){ return aud0()+discrepanciasHtml(); };
+ var tar0=VIEWS.tarifas; VIEWS.tarifas=function(){ return tar0()+regrasTarifasHtml(); };
+ var tip0=VIEWS.tipos; VIEWS.tipos=function(){ return tip0()+(typeof podeCadastros==='function'&&podeCadastros()?uhsHtml():''); };
+ var nova0=VIEWS.nova; VIEWS.nova=function(){
+   var html=nova0();
+   return html.replace('<div class="d"><label for="ds">',
+    '<div><label for="crit">Criticidade</label><select id="crit"><option>Normal</option><option>Urgente</option></select></div><div class="d"><label for="ds">');
+ };
+ if(typeof addStage==='function'&&!addStage.__crit){
+   var add0=addStage;
+   window.addStage=function(){
+     var crit=document.getElementById('crit'), ds=document.getElementById('ds');
+     if(crit&&ds&&crit.value==='Urgente'&&ds.value.trim()&&!/^⚠ URGENTE/.test(ds.value))ds.value='⚠ URGENTE — '+ds.value.trim();
+     return add0.apply(this,arguments);
+   };
+   window.addStage.__crit=true;
+ }
+}
+function iniciar(){
+ menuRetratil(); envolverTelas(); injetarBotaoHistorico();
+ var app=document.getElementById('app');
+ if(app&&window.MutationObserver){
+   var pendente=false;
+   new MutationObserver(function(){
+     if(pendente)return; pendente=true;
+     requestAnimationFrame(function(){ pendente=false; menuRetratil(); injetarBotaoHistorico(); atualizarBotaoHistorico(); });
+   }).observe(app,{childList:true});
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar); else iniciar();
 })();
 </script>
 </body>
