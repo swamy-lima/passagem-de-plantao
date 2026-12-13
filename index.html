@@ -1453,6 +1453,26 @@ body.out .login{margin:auto!important;transform:none!important;position:relative
 @media print{.hist-fundo{position:static;background:none;padding:0}.hist-modal{box-shadow:none;max-height:none}.hist-noprint{display:none!important}}
 @media(min-width:861px) and (max-height:760px){body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button{min-height:40px;padding-top:8px;padding-bottom:8px}body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva{height:42px;min-height:42px}.ss-emblema{width:36px;height:36px}}
 </style>
+<style id="hover-menu-fix">
+/* Hover menu: aside posicionado acima do main (z-index sem position era
+   ignorado e o conteudo cobria expansao/tooltip) + classe JS de reserva
+   alem de :hover/:focus-within e do :has da grade. */
+@media(min-width:861px){
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) .shell{overflow:visible}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside{position:relative;z-index:90}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) main{position:relative;z-index:1}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) .shell{grid-template-columns:240px minmax(0,1fr)!important}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside{width:240px!important;padding:18px 14px 14px!important}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button{justify-content:flex-start;padding:11px 14px}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button span{opacity:1;width:auto}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva{flex:1 1 0!important;height:auto;min-height:96px}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva .cv-txt,body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside #motiva .cv-dots{opacity:1}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside .side-user b,body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside .side-user span{display:block}
+ body.menu-expandido:not(.out):not(.dispositivo-movel):not(.fg-editando) aside .side-logo .nome{display:inline}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button{overflow:visible}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button[data-tip]:hover::after,body:not(.out):not(.dispositivo-movel):not(.fg-editando) aside nav button[data-tip]:focus-visible::after{left:calc(100% + 14px);right:auto;width:max-content;min-width:190px;max-width:280px;z-index:999}
+}
+</style>
 </head>
 <body class="out">
 <script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style id="oculta-login-sessao">.login{display:none!important}</style>');}}catch(e){}</script>
@@ -5828,6 +5848,16 @@ function pedirTexto(msg) {
     if(loginAberto()){ limparForcaLogin(); return; }
     var shell=document.querySelector('.shell'), aside=document.querySelector('aside');
     if(!shell||!aside) return;
+    /* Menu retratil manda na largura fora do editor: o grid/width inline
+       !important do larguraPx salvo vencia o hover 68->240px e o menu
+       nao expandia. Salvo fica no localStorage e volta no editor. */
+    if((window.innerWidth||1024)>860&&!document.body.classList.contains('fg-editando')&&!document.body.classList.contains('dispositivo-movel')){
+      travarFilhosLateral(aside,0);
+      shell.style.removeProperty('grid-template-columns');
+      aside.style.removeProperty('width'); aside.style.removeProperty('max-width'); aside.style.removeProperty('min-width');
+      var mot=document.getElementById('motiva'); if(mot){mot.style.removeProperty('width');mot.style.removeProperty('max-width');}
+      return;
+    }
     var col=colunaLateralPx();
     if(!col){
       travarFilhosLateral(aside,0);
@@ -7042,6 +7072,18 @@ function menuRetratil(){
  aside.insertBefore(emb,aside.firstChild);
  aside.querySelectorAll('nav button[data-v]').forEach(function(b){ if(TIPS[b.dataset.v]){b.dataset.tip=TIPS[b.dataset.v]; b.setAttribute('aria-label',TIPS[b.dataset.v]);} });
  var sair=aside.querySelector('nav button[onclick="sair()"]'); if(sair){sair.dataset.tip='Sair: Encerrar a sessão neste aparelho';}
+ /* Reserva JS do hover: garante expansao mesmo se :has falhar e limpa
+    inline !important do editor que venceria a grade 240px. */
+ function podeExpandir(){return window.innerWidth>860&&!document.body.classList.contains('out')&&!document.body.classList.contains('dispositivo-movel')&&!document.body.classList.contains('fg-editando');}
+ function expandir(){ if(!podeExpandir())return;
+   var shell=document.querySelector('.shell'); if(shell)shell.style.removeProperty('grid-template-columns');
+   aside.style.removeProperty('width'); aside.style.removeProperty('max-width'); aside.style.removeProperty('min-width');
+   document.body.classList.add('menu-expandido'); }
+ function recolher(){ document.body.classList.remove('menu-expandido'); }
+ aside.addEventListener('mouseenter',expandir);
+ aside.addEventListener('mouseleave',recolher);
+ aside.addEventListener('focusin',expandir);
+ aside.addEventListener('focusout',function(e){ if(!aside.contains(e.relatedTarget))recolher(); });
 }
 /* ---------- Histórico de resolvidos ---------- */
 var histF={turno:'atual',data:'',cat:'',q:''};
