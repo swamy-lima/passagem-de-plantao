@@ -2422,6 +2422,7 @@ function feedGruposHtml() {
   const nResHoje = S.itens.filter(i => i.status === 'resolvido' && i.categoria !== 'mensagem' && String(i.resolvido_em || '').slice(0, 10) === hoje()).length;
   const auditoria = pode('auditoria') ? `<section class="g3-bloco"><div class="g3-bloco-head">🔎 Auditorias &amp; Discrepâncias UHs</div>
     <div class="g3-audit-num"><span><b>${ab.filter(i => i.categoria === 'pendencia').length}</b> pendências abertas</span><span><b>${late}</b> paradas há 1 semana+</span><span><b>${nResHoje}</b> resolvidas hoje</span></div>
+    <div id="g3-ultima-auditoria">${ultimaAuditoriaResumoHtml()}</div>
     <button type="button" class="btn" onclick="go('auditoria')">Abrir Auditoria →</button></section>` : '';
   const conhecidos = new Set(['informacao','pendencia','chefia','autorizacao','maleiro','encomenda','enxoval']);
   const extras = [...new Set(lista.map(i => i.categoria))].filter(k => !conhecidos.has(k))
@@ -3172,7 +3173,7 @@ async function doLogin(e) {
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { try { Object.keys(localStorage).filter(k => k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0 || k.indexOf('auditoria') >= 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} try { setMe(); } catch (x) {} telaLogin(); }
+function sair() { try { Object.keys(localStorage).filter(k => (k.indexOf('pp_') === 0 || k.indexOf('dados_') >= 0) && k.indexOf('auditoria') < 0).forEach(k => localStorage.removeItem(k)); } catch (e) {} aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} try { setMe(); } catch (x) {} telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
@@ -4556,6 +4557,7 @@ function auditoria(){
 <ol class="au-steps"><li><b>1</b> Enviar os PDFs</li><li><b>2</b> Conferir os alertas</li><li><b>3</b> Salvar na planilha</li></ol>
 ${pode('fecharDia') ? '<p style="margin-top:14px"><button type="button" class="btn btn-fechar" onclick="abrirFecharDia()">Fechar o dia (passo a passo)</button></p>' : ''}
 </header>
+<section class="noprint" id="au-ultima-salva">${ultimaAuditoriaHtml()}</section>
 
 <section class="noprint">
 <h2>Enviar os relatórios do Silbeck</h2>
@@ -4740,9 +4742,101 @@ function registrarAuditoriaLocal() {
     hist.push(dados);
     hist.sort((a, b) => String(a.data).localeCompare(String(b.data)));
     localStorage.setItem('auditorias_locais', JSON.stringify(hist.slice(-31)));
+    ultimaAuditoriaCache = normalizarAuditoria(dados); ultimaAuditoriaFonte = 'neste aparelho';
+    pintarUltimaAuditoria();
   } catch (e) {}
 }
 function auditoriasLocais() { try { return JSON.parse(localStorage.getItem('auditorias_locais')) || []; } catch (e) { return []; } }
+
+/* Última auditoria salva: servidor (listAuditorias) com fallback local.
+   Não inventa: sem registro salvo, mostra vazio honesto. */
+let ultimaAuditoriaCache = null, ultimaAuditoriaFonte = '', ultimaAuditoriaBuscando = false, ultimaAuditoriaBuscouEm = 0;
+function normalizarAuditoria(a) {
+  if (!a || !a.data) return null;
+  const alertas = Array.isArray(a.alertas) ? a.alertas : [];
+  const t = a.totais || {};
+  const divergencias = t.divergencias != null ? Number(t.divergencias) || 0
+    : alertas.filter(x => x.gravidade === 'Divergência' || x.sev === 'bad').length;
+  return {...a, alertas,
+    totais:{...t, apartamentos:Number(t.apartamentos) || 0, divergencias,
+      alertas:t.alertas != null ? Number(t.alertas) || 0 : Math.max(0, alertas.length - divergencias),
+      diferenca:Number(t.diferenca) || 0}};
+}
+function escolherUltimaAuditoria(lista) {
+  const ok = (lista || []).map(normalizarAuditoria).filter(Boolean);
+  ok.sort((a, b) => String(a.data).localeCompare(String(b.data)) ||
+    String(a.registrado_em || '').localeCompare(String(b.registrado_em || '')) ||
+    (a.alertas.length - b.alertas.length));
+  return ok.pop() || null;
+}
+function ultimaAuditoriaConhecida() {
+  return ultimaAuditoriaCache || escolherUltimaAuditoria(auditoriasLocais());
+}
+function pintarUltimaAuditoria() {
+  const card = document.getElementById('g3-ultima-auditoria');
+  if (card) card.innerHTML = ultimaAuditoriaResumoHtml();
+  const tela = document.getElementById('au-ultima-salva');
+  if (tela) tela.innerHTML = ultimaAuditoriaHtml();
+}
+async function carregarUltimaAuditoria() {
+  if (ultimaAuditoriaBuscando || Date.now() - ultimaAuditoriaBuscouEm < 60000) return ultimaAuditoriaConhecida();
+  ultimaAuditoriaBuscando = true;
+  try {
+    let doServidor = [];
+    if (S.token) {
+      const r = await api('listAuditorias', {});
+      if (r && Array.isArray(r.auditorias)) doServidor = r.auditorias;
+    }
+    const locais = auditoriasLocais();
+    const ultima = escolherUltimaAuditoria([...doServidor, ...locais]);
+    if (ultima) {
+      ultimaAuditoriaCache = ultima;
+      ultimaAuditoriaFonte = doServidor.some(a => a && a.data === ultima.data) ? 'servidor' : 'neste aparelho';
+      /* espelha no aparelho: sobrevive ao Sair e ao próximo login */
+      try {
+        const hist = locais.filter(a => a.data !== ultima.data);
+        hist.push(ultima);
+        hist.sort((a, b) => String(a.data).localeCompare(String(b.data)));
+        localStorage.setItem('auditorias_locais', JSON.stringify(hist.slice(-31)));
+      } catch (e) {}
+    }
+    ultimaAuditoriaBuscouEm = Date.now();
+    pintarUltimaAuditoria();
+    return ultimaAuditoriaConhecida();
+  } catch (e) {
+    ultimaAuditoriaBuscouEm = Date.now();
+    pintarUltimaAuditoria(); /* fallback local já pintado */
+    return ultimaAuditoriaConhecida();
+  } finally { ultimaAuditoriaBuscando = false; }
+}
+function ultimaAuditoriaResumoHtml() {
+  const u = ultimaAuditoriaConhecida();
+  setTimeout(carregarUltimaAuditoria, 30);
+  if (!u) return '<p class="g3-vazio">Nenhuma auditoria salva ainda. Rode a conferência dos PDFs para ela aparecer aqui.</p>';
+  return '<p class="meta" style="margin:8px 0">Última auditoria salva: <b>' + fmt(u.data) + '</b>' +
+    (u.plantonista ? ' · ' + esc(u.plantonista) : '') + '<br>' +
+    '<b>' + u.totais.divergencias + '</b> divergência(s) · <b>' + u.totais.alertas + '</b> alerta(s)' +
+    (u.totais.apartamentos ? ' · ' + u.totais.apartamentos + ' apartamento(s)' : '') +
+    (u.totais.diferenca ? ' · diferença ' + brl(u.totais.diferenca) : '') + '</p>';
+}
+function ultimaAuditoriaHtml() {
+  const u = ultimaAuditoriaConhecida();
+  setTimeout(carregarUltimaAuditoria, 30);
+  if (!u) return '<h2>Última auditoria salva</h2><p class="hint">Nenhuma auditoria salva ainda neste sistema. Envie os PDFs abaixo: depois de conferir, ela fica guardada aqui e no card do Painel, mesmo saindo e entrando de novo.</p>';
+  const linhas = u.alertas.map(x =>
+    '<div class="issue"><div class="t">' + (x.apto ? 'Apto ' + esc(x.apto) + ' — ' : '') + esc(x.tipo || x.t || 'Alerta') +
+    (x.gravidade ? ' · ' + esc(x.gravidade) : '') + '</div>' +
+    '<div class="m">' + esc(x.detalhe || x.m || '') +
+    (Number(x.diferenca) ? ' Diferença: ' + brl(Math.abs(Number(x.diferenca))) + '.' : '') + '</div></div>').join('');
+  return '<h2>Última auditoria salva · ' + fmt(u.data) + '</h2>' +
+    '<p class="hint">' + (u.plantonista ? 'Por ' + esc(u.plantonista) + '. ' : '') +
+    u.totais.divergencias + ' divergência(s), ' + u.totais.alertas + ' alerta(s)' +
+    (u.totais.apartamentos ? ', ' + u.totais.apartamentos + ' apartamento(s) conferidos' : '') +
+    (u.totais.diferenca ? ', diferença total ' + brl(u.totais.diferenca) : '') +
+    '. Guardada ' + (ultimaAuditoriaFonte === 'servidor' ? 'no servidor' : 'neste aparelho') +
+    ' — não precisa reenviar os PDFs para ver. Para uma nova conferência, envie os PDFs abaixo.</p>' +
+    (linhas || '<p class="hint">Sem alertas nessa auditoria. ✓</p>');
+}
 
 /* ---------- fluxo guiado: Fechar o dia ---------- */
 const fecharKey = () => 'fechar_dia_' + ((S.eu && S.eu.login) || '');
