@@ -1552,7 +1552,7 @@ body.out #notif-checkout,body.out #notif-checkout-pill{display:none!important}
 }
 </style>
 </head>
-<body class="out">
+<body class="out"><style id="perfis-early">body:not(.role-developer) #fg-btn,body:not(.role-developer) .desenho-personalizar,body:not(.role-developer) #planilha-card,body:not(.role-developer) #dev-banner{display:none!important}</style><script>try{var r=sessionStorage.getItem('role');if(r)document.body.classList.add('role-'+r)}catch(e){}</script>
 <script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style id="oculta-login-sessao">.login{display:none!important}</style>');}}catch(e){}</script>
 <div class="shell">
 <aside>
@@ -6133,7 +6133,7 @@ function pedirTexto(msg) {
   function foto(){ historico.push(JSON.stringify({dados:dados,tema:tema})); if(historico.length>50) historico.shift(); refazerPilha=[]; atualizarTopo(); }
   function fotoUmaVez(tag){ if(ultimaFoto!==tag){ foto(); ultimaFoto=tag; } }
   function toast(msg){ try{ if(typeof confirmacao==='function'){ confirmacao(msg); return; } }catch(e){} }
-  function souChefe(){ try{ return typeof ehMestre==='function' && ehMestre() && !document.body.classList.contains('out'); }catch(e){ return false; } }
+  function souChefe(){ try{ return document.body.classList.contains('role-developer') && !document.body.classList.contains('out'); }catch(e){ return false; } }
   function noEditor(el){ return !!(el&&el.closest&&el.closest('#fg-drawer,#fg-camadas,#fg-topbar,#fg-btn,.fg-alca,.modal-fundo')); }
 
   /* ---------- cores ---------- */
@@ -8580,11 +8580,13 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     var checks=document.querySelector('.g3-top .g3-checks');
     var fundo=document.getElementById('desenho-check-fundo');
     if(!checks){ return; }
-    var chave=chavePlantao(new Date(),loginAtual());
+    var loginCheck=loginAtual();
+    if(!loginCheck){ if(fundo) fecharChecklist(false); return; } /* sem login conhecido nao cria overlay: chave sem-login prendia o vidro no F5 */
+    var chave=chavePlantao(new Date(),loginCheck);
     var visto=false;
     try{ visto=!!localStorage.getItem(chave); }catch(e){}
     if(visto||document.body.classList.contains('fg-editando')){
-      if(fundo&&checkChaveAtual===chave) fecharChecklist(false);
+      if(fundo) fecharChecklist(false); /* fecha mesmo se a chave mudou apos restaurar sessao */
       return; /* fica escondido dentro do .g3-top (display:none) */
     }
     checkChaveAtual=chave;
@@ -8701,7 +8703,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
   function estado(){ try{ return JSON.parse(localStorage.getItem(CHAVE)||'{}'); }catch(e){ return {}; } }
   function salvar(e){ try{ localStorage.setItem(CHAVE,JSON.stringify(e)); }catch(err){} }
   function logado(){ try{ return typeof S!=='undefined' && S.token && S.eu && S.eu.nome && !document.body.classList.contains('out'); }catch(e){ return false; } }
-  function chefe(){ try{ return typeof ehMestre==='function' && ehMestre(); }catch(e){ return false; } }
+  function chefe(){ try{ return document.body.classList.contains('role-developer'); }catch(e){ return false; } }
   function esc2(s){ return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
   function montar(){
     var painel=document.querySelector('.feed-painel .feed-layout');
@@ -8765,6 +8767,151 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',agendar); else agendar();
   new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true});
   setInterval(agendar,4000);
+})();
+</script>
+<style id="banner-compacto-preview-2026-12-13">
+/* Banner saudacao/Mensagem do Dia compacto: altura pelo texto, painel logo abaixo */
+body:not(.out) .shell{height:auto!important;min-height:0!important;overflow:visible!important}
+body:not(.out) main{height:auto!important;min-height:0!important;overflow:visible!important}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{height:auto!important;min-height:0!important;max-height:190px!important}
+body.desenho-chefe[data-view="painel"] #motiva .cv-palco{height:auto!important;min-height:150px}
+body.desenho-chefe[data-view="painel"] main{padding-top:12px!important}
+.feed-motiva,.g3-top{height:auto!important;min-height:0!important;padding:20px 24px!important}
+@media(max-width:767px){.feed-layout{grid-template-columns:1fr!important}.feed-motiva,.g3-top{padding:20px!important}body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{max-height:170px!important}}
+@media(min-width:768px) and (max-width:1023px){.feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(min-width:1024px){.feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+</style>
+<style id="flash-vidro-fix-2026-12-13">
+/* Logado: login e overlay fantasma nunca cobrem o painel */
+body:not(.out) .login{display:none!important;pointer-events:none!important}
+body:not(.out) #desenho-check-fundo:not(.on){display:none!important;pointer-events:none!important;visibility:hidden!important;opacity:0!important}
+body:not(.out) .shell,body:not(.out) main,body:not(.out) aside,body:not(.out) .card,body:not(.out) .g3-bloco{visibility:visible!important;opacity:1!important;pointer-events:auto}
+body:not(.out) main{position:relative;z-index:1}
+body:not(.out) aside{position:relative;z-index:90}
+</style>
+<style id="vidro-topo-fix-2026-12-13">
+/* Logado/F5: login e vidro fora do fluxo, sem ocupar altura */
+body:not(.out) .login,body:not(.out) #desenho-check-fundo:not(.on){display:none!important;pointer-events:none!important}
+body:not(.out) .shell,body:not(.out) #app,body:not(.out) main{height:auto!important;min-height:0!important;overflow:visible!important}
+body.desenho-chefe[data-view="painel"] main{padding-top:12px!important}
+body.desenho-chefe[data-view="painel"] aside{margin-top:0!important;height:auto!important;max-height:none!important}
+body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{position:relative!important;top:auto!important;left:auto!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:190px!important;margin:0 0 12px!important}
+body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa{position:relative!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;min-height:58px;margin:0 0 12px!important}
+@media(min-width:768px) and (max-width:1023px){
+ body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{max-height:170px!important}
+ aside nav{display:flex!important;flex-wrap:wrap!important;justify-content:center;gap:8px}
+ aside nav button,aside nav a,button{min-height:48px}
+ .feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(min-width:1024px){
+ aside nav{display:flex!important;flex-wrap:nowrap!important;align-items:center}
+ .feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ .shell{max-width:1280px;margin-inline:auto}
+}
+</style>
+<style id="responsivo-preview-2026-12-13">
+/* PRÉVIA RESPONSIVA — camada final que neutraliza conflitos antigos sem tocar lógica/IDs */
+html,body{max-width:100%;overflow-x:hidden}
+*,*::before,*::after{box-sizing:border-box}
+img,video,iframe,canvas,svg{max-width:100%}
+.shell,#app,main,.card,.g3-bloco,.modal-card{min-width:0;max-width:100%}
+table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+input,select,textarea,button{max-width:100%}
+.login{width:min(460px,95vw);max-width:460px;margin-inline:auto}
+.login input,.login select,.login button{min-height:48px}
+.login button[type=submit],.login .btn{width:100%}
+@media(max-width:767px){
+ body{font-size:16px;padding:8px!important}
+ .shell{grid-template-columns:minmax(0,1fr)!important;width:100%;max-width:100%;height:auto!important;min-height:100dvh}
+ aside nav{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ aside nav::-webkit-scrollbar{display:none}
+ aside nav button,aside nav a{flex:0 0 auto;white-space:nowrap;min-height:48px}
+ .login{width:94vw;max-width:100%;grid-template-columns:1fr!important}
+ .login-form{padding:28px 20px!important}
+ .feed-layout,.grid,.au-cards,.fr,.add,.row{grid-template-columns:1fr!important}
+ .g3-col{grid-column:1!important;grid-row:auto!important}
+ .g3-top{flex-wrap:wrap!important}
+}
+@media(min-width:768px) and (max-width:1023px){
+ aside nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+ .login{width:min(460px,92vw)}
+ .feed-layout,.grid,.au-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .g3-col3{grid-column:1/-1!important;grid-row:auto!important}
+}
+@media(min-width:1024px){
+ .shell{max-width:1280px;margin-inline:auto}
+ aside nav{display:flex;flex-wrap:nowrap;align-items:center}
+ .login{max-width:460px}
+ .feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
+<style id="tablet-vertical-fix-2026-12-13">
+/* EXCLUSIVO tablet vertical: gaveta vidro fechada ate clique no hamburguer.
+   Nao altera landscape, desktop nem celular. */
+@media(min-width:600px) and (max-width:900px) and (orientation:portrait){
+ body:not(.out) .shell{grid-template-columns:minmax(0,1fr)!important}
+ body:not(.out) main{grid-column:1!important;width:100%!important;max-width:100%!important}
+ body:not(.out):not(.menu-aberto) .shell>aside{display:none!important;pointer-events:none!important}
+ body:not(.out).menu-aberto .shell>aside{display:flex!important;position:fixed!important;top:0!important;left:0!important;bottom:0!important;width:min(320px,86vw)!important;max-width:86vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;transform:none!important;z-index:1200!important;pointer-events:auto!important;overflow-y:auto!important}
+ body:not(.out).menu-aberto .shell>aside nav{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow:visible!important}
+ body:not(.out) .g3-top{display:flex!important;flex-wrap:wrap!important;visibility:visible!important;opacity:1!important}
+ body:not(.out) .g3-top .g-menu-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+}
+</style>
+
+<style id="perfis-admin-dev-2026-12-13">
+body:not(.role-developer) #fg-btn,body:not(.role-developer) .desenho-personalizar,body:not(.role-developer) #planilha-card,body:not(.role-developer) #dev-banner{display:none!important;pointer-events:none!important}
+#dev-banner{position:sticky;top:0;z-index:1300;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 14px;background:#0F2537;color:#fff;font:700 13px Inter,system-ui,sans-serif}
+#dev-banner button{border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;border-radius:9px;padding:7px 11px;font-weight:700;cursor:pointer}
+</style>
+<script id="perfis-admin-dev-js">
+(function(){
+'use strict';
+var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,saveUser:1,updateUserPermissoes:1,deleteUser:1,resetPass:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,clearErros:1,saveFecharDia:1,saveNota:1,saveFoto:1,saveAuditoria:1,logErro:1};
+var apiOriginal=api, liberandoLimpeza=false;
+function perfilDe(u){
+ if(!u||!u.login)return '';
+ var perfil=String(u.perfil||'').toLowerCase(), perms=u.permissoes||{};
+ if(typeof perms==='string'){try{perms=JSON.parse(perms)}catch(e){perms={}}}
+ if(['developer','desenvolvedor','dev','suporte'].indexOf(perfil)>=0||perms.developer===true||perms.desenvolvedor===true)return 'developer';
+ if(u.mestre===true||perfil==='mestre'||perfil==='admin'||perfil==='administrador'||perms.cadastros===true||String(u.login).toLowerCase()==='swamy')return 'admin';
+ return 'plantonista';
+}
+function aplicar(){
+ var logado=!document.body.classList.contains('out')&&typeof S!=='undefined'&&S.eu&&S.eu.login;
+ var role=logado?perfilDe(S.eu):'';
+ ['developer','admin','plantonista'].forEach(function(r){document.body.classList.toggle('role-'+r,role===r)});
+ try{if(role)sessionStorage.setItem('role',role);else if(document.body.classList.contains('out'))sessionStorage.removeItem('role')}catch(e){}
+ var banner=document.getElementById('dev-banner');
+ if(role==='developer'&&!banner){
+   banner=document.createElement('div');banner.id='dev-banner';
+   banner.innerHTML='<span>🛠️ MODO DESENVOLVEDOR — Nenhuma ação será salva no plantão</span><button type="button" id="dev-limpar-testes">Limpar meus testes marcados</button>';
+   document.body.insertBefore(banner,document.body.firstChild);
+   banner.querySelector('#dev-limpar-testes').onclick=limparTestes;
+ }else if(role!=='developer'&&banner)banner.remove();
+}
+async function limparTestes(){
+ var testes=(S.itens||[]).filter(function(i){return /\[DEV TESTE\]|modo desenvolvedor/i.test(String(i.nota||'')+' '+String(i.descricao||''))});
+ if(!testes.length){alert('Nenhum registro marcado [DEV TESTE] encontrado.');return}
+ if(!confirm('Excluir somente '+testes.length+' registro(s) marcado(s) [DEV TESTE]?'))return;
+ liberandoLimpeza=true;
+ try{for(var k=0;k<testes.length;k++)await apiOriginal('deleteItem',{id:testes[k].id});
+   S.itens=S.itens.filter(function(i){return testes.indexOf(i)<0});if(typeof tocarCache==='function')tocarCache();
+   alert('Testes marcados excluídos.');if(typeof render==='function')render(S.view||'painel');
+ }catch(e){alert('Não limpou: '+(e&&e.message||e))}finally{liberandoLimpeza=false}
+}
+api=async function(a,p){
+ aplicar();
+ if(document.body.classList.contains('role-developer')&&MUTANTES[a]&&!liberandoLimpeza){
+   return {ok:true,sandbox:true,jaExistia:false,atualizado_em:new Date().toISOString()};
+ }
+ var r=await apiOriginal(a,p);
+ if(a==='login')setTimeout(aplicar,0);
+ return r;
+};
+window.ehDesenvolvedor=function(){return document.body.classList.contains('role-developer')};
+aplicar();setInterval(aplicar,300);
+new MutationObserver(aplicar).observe(document.body,{attributes:true,attributeFilter:['class'],childList:true,subtree:false});
 })();
 </script>
 </body>
