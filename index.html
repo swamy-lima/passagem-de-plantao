@@ -232,15 +232,7 @@ aside{height:calc(100dvh - 36px)}
 
 /* ===== cards do painel: grade editável (mover/redimensionar por login) ===== */
 .cards-grid{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-flow:dense;gap:var(--gap);grid-auto-rows:minmax(110px,auto)}
-.pcard{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
-.pcard>.card-inner{flex:1;min-height:0;display:flex;flex-direction:column}
-.painel .pcard .card{margin-bottom:0}
-.painel .pcard .preview{margin-top:0;flex:1}
-.painel .pcard .rec-card{flex:1;min-height:0}
-.painel .pcard .activity{flex:1}
-.painel .pcard .quick{flex:1;min-height:0}
 .edit-bar{display:none}
-.painel.editando .pcard{outline:1px dashed #B79CFF;outline-offset:2px;border-radius:28px}
 .painel.editando .edit-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px 8px;flex:none}
 .drag-handle{display:inline-flex;align-items:center;gap:8px;background:#F1EBFF;color:var(--purple);border:1px solid #CDBFFB;border-radius:99px;padding:6px 14px;font:700 12.5px 'Public Sans',sans-serif;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .drag-handle:active{cursor:grabbing}
@@ -248,119 +240,39 @@ aside{height:calc(100dvh - 36px)}
 .resize-handle{display:none}
 .painel.editando .resize-handle{display:flex;position:absolute;right:-6px;bottom:-6px;width:30px;height:30px;border-radius:10px;border:1px solid #CDBFFB;background:#fff;color:var(--purple);cursor:nwse-resize;touch-action:none;align-items:center;justify-content:center;box-shadow:0 6px 16px #7C4DFF33;z-index:3;padding:0}
 .resize-handle svg{width:16px;height:16px;pointer-events:none}
-.pcard.arrastando{opacity:.55}
-.pcard.alvo{outline:2px solid var(--purple);outline-offset:2px}
 .layout-status{font-size:12.5px;color:var(--mut);font-weight:600}
 .refresh.edit-on{background:linear-gradient(140deg,var(--purple2),var(--purple));color:#fff;border-color:transparent}
 @media(min-width:1081px){
  .cards-grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr)}
- .painel .pcard .card{overflow-y:auto;scrollbar-width:thin}
- .painel .pcard .quick{grid-template-rows:1fr 1fr}
- .painel .pcard .qcard{min-height:0}
 }
 @media(max-width:1080px) and (min-width:861px){
  .cards-grid{grid-auto-rows:minmax(96px,auto)}
- .painel .pcard .scroll{max-height:52vh}
 }
 @media(max-width:860px){
  .cards-grid{grid-template-columns:1fr;grid-auto-rows:auto}
- .pcard{grid-column:1/-1!important;grid-row:auto!important}
  .painel.editando .resize-handle{display:none} /* no celular: reordenar arrastando; tamanho se ajusta no computador */
  #rascunho{min-height:180px}
 }
 
 /* ===== cards responsivos ao redimensionamento (auto-ajuste por tamanho real) =====
-   Cada .pcard é contêiner de consulta e recebe data-w/data-h do ResizeObserver
    conforme largura/altura reais. O conteúdo interno reflui sem esmagar:
    fonte de conteúdo nunca abaixo de 12px; descrição longa usa reticências + title;
    rolagem interna só como reserva em listas/mapa. Sem transição de fonte/padding
    para não tremer durante o arrasto (prefers-reduced-motion já respeitado acima). */
-.pcard{container-type:inline-size;--cfs:clamp(12px,3.4cqi,var(--fs,15px));--cpad:clamp(10px,4cqi,var(--pad,20px));--cgap:clamp(8px,3cqi,var(--gap,26px))}
-.pcard>.card-inner{font-size:var(--cfs);min-width:0}
-.painel .pcard .card{padding:var(--cpad)}
-.pcard .lbl{font-size:12px;margin-bottom:calc(var(--cgap)*.55)}
-.pcard h3{font-size:clamp(14px,4.6cqi,16px);margin-bottom:calc(var(--cgap)*.5)}
-.pcard .meta{font-size:clamp(12px,3.6cqi,13px);line-height:1.45}
-.pcard[data-w="p"] .lbl{letter-spacing:.07em}
-.pcard[data-h="baixo"] .lbl{margin-bottom:8px}
-.pcard .scroll{scrollbar-width:thin}
 
 /* Acesso rápido: grade interna reflui; nome nunca corta */
-.pcard[data-card="acesso"] .quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--cgap)*.7)}
-.pcard[data-card="acesso"] .qcard{min-height:0;padding:clamp(12px,4.5cqi,20px);border-radius:clamp(18px,6cqi,26px)}
-.pcard[data-card="acesso"] .qcard b{font-size:clamp(14px,4.6cqi,16px);line-height:1.25;overflow-wrap:anywhere}
-.pcard[data-card="acesso"] .qcard .sub{flex-wrap:wrap;gap:2px 8px;font-size:clamp(12px,3.8cqi,13px)}
-.pcard[data-card="acesso"] .qcard .num{font-size:clamp(18px,6.5cqi,22px)}
-.pcard[data-card="acesso"] .qcard .ic{width:clamp(36px,15cqi,var(--ic));height:clamp(36px,15cqi,var(--ic));margin-bottom:calc(var(--cgap)*.45)}
-.pcard[data-card="acesso"][data-w="p"] .quick{gap:10px}
-.pcard[data-card="acesso"][data-w="p"] .qcard .ic{width:36px;height:36px;border-radius:12px}
-.pcard[data-card="acesso"][data-w="p"] .qcard .ic svg{width:19px;height:19px}
-@container (max-width:270px){.pcard[data-card="acesso"] .quick{grid-template-columns:1fr}}
-@container (min-width:720px){.pcard[data-card="acesso"] .quick{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.pcard[data-card="acesso"][data-h="baixo"] .qcard .ic{width:34px;height:34px;margin-bottom:6px;border-radius:11px}
-.pcard[data-card="acesso"][data-h="baixo"] .qcard .ic svg{width:18px;height:18px}
-.pcard[data-card="acesso"][data-h="baixo"] .meta{margin-top:8px!important}
-.pcard[data-card="acesso"][data-h="alto"] .qcard{justify-content:center}
 
 /* Bloco de notas: textarea ocupa tudo; cabeçalho/rodapé compactam */
-.pcard[data-card="notas"] #rascunho{font-size:clamp(14px,4.2cqi,15px);padding:clamp(10px,3.5cqi,14px)}
-.pcard[data-card="notas"] .note-foot{font-size:12px;flex-wrap:wrap}
-.pcard[data-card="notas"][data-w="p"] .note-foot{flex-direction:column;gap:2px}
-.pcard[data-card="notas"][data-w="p"] .note-clear{padding:5px 12px}
-.pcard[data-card="notas"][data-h="baixo"] .activity.note{gap:6px}
 
 /* Andamento: números reflui, arco escala, botão sempre visível */
-.pcard[data-card="andamento"] .nums{gap:calc(var(--cgap)*.5)}
-.pcard[data-card="andamento"] .nums span{font-size:12px;line-height:1.35}
-.pcard[data-card="andamento"] .nums strong{font-size:clamp(19px,7.5cqi,26px)}
-.pcard[data-card="andamento"][data-w="p"] .nums{grid-template-columns:1fr 1fr}
-.pcard[data-card="andamento"][data-w="p"] .nums>div:last-child{grid-column:span 2}
-.pcard[data-card="andamento"] .arcwrap{max-width:min(var(--arcw),88cqi)}
-.pcard[data-card="andamento"][data-h="baixo"] .arcwrap{max-width:min(200px,70cqi)}
-.pcard[data-card="andamento"][data-h="baixo"] .arcpct{padding:4px 12px}
-.pcard[data-card="andamento"][data-h="baixo"] .arcpct b{font-size:16px}
-.pcard[data-card="andamento"] .arclegend{font-size:clamp(12px,3.8cqi,14px);gap:5px 12px}
-.pcard[data-card="andamento"][data-h="baixo"] .arclegend{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px;scrollbar-width:thin}
-.pcard[data-card="andamento"][data-h="baixo"] .arclegend button{white-space:nowrap}
-.pcard[data-card="andamento"] .btn.big{font-size:clamp(14px,4.4cqi,16px);padding:clamp(10px,3.5cqi,14px) clamp(16px,6cqi,28px)}
-.pcard[data-card="andamento"][data-w="p"] .btn.big{width:100%}
 
 /* Itens recentes: linhas compactam, descrição com reticências + title */
-.pcard[data-card="recentes"] .recent{gap:clamp(8px,3.5cqi,13px);padding:clamp(7px,2.8cqi,11px) clamp(9px,3.5cqi,14px)}
-.pcard[data-card="recentes"] .recent .ric{width:clamp(30px,11cqi,42px);height:clamp(30px,11cqi,42px);min-width:30px;min-height:30px;font-size:clamp(12px,3.8cqi,15px)}
-.pcard[data-card="recentes"] .recent .rd b{font-size:clamp(13px,4cqi,15px);line-height:1.35}
-.pcard[data-card="recentes"] .recent small{font-size:12px;display:block;line-height:1.4}
-.pcard[data-card="recentes"] .recent .ra{font-size:12px}
-.pcard[data-card="recentes"][data-w="p"] .recent .ra{display:none} /* apto já vai na descrição; categoria fica no title */
-.pcard[data-card="recentes"][data-w="g"] .recent .rd b,.pcard[data-card="recentes"][data-h="alto"] .recent .rd b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.pcard[data-card="recentes"][data-h="baixo"] .recent{margin-bottom:4px}
 
 /* Prévia/mapa: tiles reflui, andar quebra em estreito, legenda legível */
-.pcard[data-card="previa"]{--tilew:clamp(54px,17cqi,92px)}
-.pcard[data-card="previa"] .tiles{grid-template-columns:repeat(auto-fill,minmax(min(var(--tilew),100%),1fr));gap:clamp(5px,2cqi,8px)}
-.pcard[data-card="previa"] .tile b{font-size:clamp(15px,5.5cqi,21px)}
-.pcard[data-card="previa"] .tile span{font-size:12px}
-.pcard[data-card="previa"][data-w="p"] .fl{flex-direction:column;gap:4px}
-.pcard[data-card="previa"][data-w="p"] .fln{width:auto;padding:0;font-size:13px}
-.pcard[data-card="previa"][data-h="baixo"] .fl{padding:6px 0}
-.pcard[data-card="previa"][data-h="baixo"] .tile{padding:4px 3px}
-.pcard[data-card="previa"][data-h="baixo"] .tile em{min-height:6px;margin-top:2px}
-.pcard[data-card="previa"][data-h="baixo"] .tile i{width:6px;height:6px}
 
 /* Mais antigos: selo vira ponto em estreito, "há X d" sempre visível */
-.pcard[data-card="antigos"] .chk{gap:clamp(7px,3cqi,10px);padding:clamp(6px,2.4cqi,9px) 0;font-size:clamp(13px,4cqi,15px)}
-.pcard[data-card="antigos"] .desc-old{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
-.pcard[data-card="antigos"][data-w="g"] .desc-old,.pcard[data-card="antigos"][data-h="alto"] .desc-old{white-space:normal}
-.pcard[data-card="antigos"] .chk .meta{flex:none;white-space:nowrap;font-size:12px}
-.pcard[data-card="antigos"][data-w="p"] .chk .b{width:12px;height:12px;padding:0;border-radius:50%;font-size:0;color:transparent;flex:none;margin-top:4px}
 
 /* Há quanto tempo: barras reflui, número sempre visível */
-.pcard[data-card="idade"] .bk{grid-template-columns:minmax(78px,110px) minmax(0,1fr) 28px;gap:clamp(7px,3cqi,10px);margin:clamp(7px,3cqi,12px) 0;font-size:clamp(12.5px,4cqi,14px)}
-.pcard[data-card="idade"] .bk>span{line-height:1.35;overflow-wrap:anywhere}
-.pcard[data-card="idade"][data-w="p"] .bk{grid-template-columns:minmax(70px,84px) minmax(0,1fr) 24px}
-.pcard[data-card="idade"][data-h="baixo"] .bk{margin:6px 0}
-.pcard[data-card="idade"][data-h="baixo"] .bk div{height:10px}
-.pcard[data-card="idade"][data-h="alto"] .bk{margin:16px 0}
 
 /* ===== Feed de plantão (painel de leitura, texto primeiro) ===== */
 .feed-painel{--fdesc:15.5px;--fpad:16px 18px;--fgap:12px}
@@ -1373,7 +1285,6 @@ function desligarObserverCards() { if (cardObserver) { cardObserver.disconnect()
 function observarCards() {
   desligarObserverCards();
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
-  const cards = document.querySelectorAll('.pcard');
   cards.forEach(el => { try { const r = el.getBoundingClientRect(); if (r && r.width) classificarCard(el, r.width, r.height); } catch (e) {} });
   if (typeof ResizeObserver === 'undefined') return;
   cardObserver = new ResizeObserver(entries => {
@@ -1938,7 +1849,6 @@ function limparFotoMemoria() { /* sair/trocar de usuário: some da memória, con
 
 function aplicarOrdemDom() {
   const grid = $('#cards-grid'); if (!grid) return;
-  S.layout = validarLayout({ordem:[...grid.querySelectorAll('.pcard')].map(el => el.dataset.card), tamanhos:layoutAtual().tamanhos});
 }
 
 
