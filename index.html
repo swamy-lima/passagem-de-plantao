@@ -5212,7 +5212,7 @@ function pedirTexto(msg) {
     var el=e.target.closest('.feed-item'); if(!el||e.target.closest('button')) return;
     alvo=el; timer=setTimeout(function(){ el.classList.add('segurando'); abrirMover(el); setTimeout(function(){el.classList.remove('segurando');},350); },550);
   });
-  ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ document.addEventListener(ev,function(){ if(timer) clearTimeout(timer); timer=null; }); });
+  ['pointerup','pointercancel'].forEach(function(ev){ document.addEventListener(ev,function(){ if(timer) clearTimeout(timer); timer=null; }); });
   document.addEventListener('contextmenu',function(e){ if(e.target.closest('.feed-item')) e.preventDefault(); });
 })();
 </script>
