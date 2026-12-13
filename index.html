@@ -1105,6 +1105,16 @@ body.out #ss-editor-btn{display:none}
 body.ss-editando #ss-editor-btn{background:#B45309}
 body.ss-editando .g3-bloco,body.ss-editando .feed-item,body.ss-editando aside,body.ss-editando button,body.ss-editando .g3-col-titulo{cursor:pointer!important}
 .ss-selecionado{outline:3px solid #D97706!important;outline-offset:2px!important}
+.ss-multi-btn{width:100%;padding:12px;border-radius:12px;border:2px solid #B45309;background:#fff;color:#B45309;font:800 14px Inter,sans-serif;cursor:pointer;margin-bottom:10px}
+.ss-multi-btn.on{background:#B45309;color:#fff}
+.ss-sel-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.ss-sel-acoes button{padding:10px 6px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;font:700 12.5px Inter,sans-serif;color:#0F2537;cursor:pointer}
+.ss-sel-acoes .ss-limpar{grid-column:1/-1}
+.ss-alca{position:fixed;z-index:1500;width:28px;height:28px;margin:-14px 0 0 -14px;background:#D97706;border:3px solid #fff;border-radius:50%;box-shadow:0 4px 14px rgba(15,37,55,.4);touch-action:none;cursor:nwse-resize}
+.ss-alca[data-dir="e"],.ss-alca[data-dir="w"]{cursor:ew-resize}
+.ss-alca[data-dir="s"],.ss-alca[data-dir="n"]{cursor:ns-resize}
+.ss-alca[data-dir="ne"],.ss-alca[data-dir="sw"]{cursor:nesw-resize}
+
 #ss-editor-painel{position:fixed;right:14px;top:14px;bottom:14px;width:min(330px,92vw);z-index:1400;background:rgba(255,255,255,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.65);border-radius:22px;box-shadow:0 24px 60px rgba(15,37,55,.32);padding:18px;overflow-y:auto;font-family:Inter,sans-serif;color:#1E293B}
 #ss-editor-painel h4{margin:0 0 2px;font:800 18px 'Plus Jakarta Sans',sans-serif;color:#0F2537}
 #ss-editor-painel .ss-alvo{font-size:13px;color:#B45309;font-weight:700;margin-bottom:4px;word-break:break-word}
@@ -5312,7 +5322,7 @@ function pedirTexto(msg) {
   var dados={estilos:{},labels:{}};
   try{ var bruto=localStorage.getItem(CHAVE); if(bruto){ var d=JSON.parse(bruto); if(d&&d.estilos) dados=d; } }catch(e){}
   var historico=[];
-  var editando=false, selecionado=null, painel=null;
+  var editando=false, selecionados=[], painel=null, multi=false, alcas=[];
 
   function salvar(){ try{ localStorage.setItem(CHAVE,JSON.stringify(dados)); }catch(e){} }
   function foto(){ historico.push(JSON.stringify(dados)); if(historico.length>40) historico.shift(); }
@@ -5356,6 +5366,8 @@ function pedirTexto(msg) {
     if(est.borda!=null){ el.style.setProperty('border-width',est.borda+'px','important'); if(est.borda>0) el.style.setProperty('border-style','solid','important'); }
     if(est.raio!=null) el.style.setProperty('border-radius',est.raio+'px','important');
     if(est.espaco!=null) el.style.setProperty('padding',est.espaco+'px','important');
+    if(est.largura!=null){ el.style.setProperty('width',est.largura+'%','important'); el.style.setProperty('max-width','100%','important'); el.style.setProperty('box-sizing','border-box','important'); }
+    if(est.altura!=null&&est.altura>0){ el.style.setProperty('height',est.altura+'px','important'); el.style.setProperty('max-height','90vh','important'); el.style.setProperty('overflow-y','auto','important'); el.style.setProperty('box-sizing','border-box','important'); }
   }
   function noTexto(el){
     for(var i=0;i<el.childNodes.length;i++){ var n=el.childNodes[i]; if(n.nodeType===3&&n.textContent.trim()) return n; }
@@ -5386,36 +5398,116 @@ function pedirTexto(msg) {
     if(!ok&&editando) sair();
   },700);
 
-  function fecharPainel(){ if(painel){ painel.remove(); painel=null; } if(selecionado){ selecionado.classList.remove('ss-selecionado'); selecionado=null; } }
-  function sair(){ editando=false; document.body.classList.remove('ss-editando'); btn.textContent='✏️ Editar visual'; fecharPainel(); }
+  function limparSelecao(){ selecionados.forEach(function(el){ el.classList.remove('ss-selecionado'); }); selecionados=[]; removerAlcas(); }
+  function fecharPainel(){ if(painel){ painel.remove(); painel=null; } limparSelecao(); }
+  function sair(){ editando=false; multi=false; document.body.classList.remove('ss-editando'); btn.textContent='✏️ Editar visual'; fecharPainel(); }
 
   btn.addEventListener('click',function(e){
     e.stopPropagation(); if(!souChefe()) return;
     if(editando){ sair(); return; }
     editando=true; document.body.classList.add('ss-editando'); btn.textContent='✏️ Editando… toque num elemento';
-    abrirPainel(null);
+    abrirPainel();
   });
 
   document.addEventListener('click',function(e){
     if(!editando) return;
-    if(e.target===btn||(painel&&painel.contains(e.target))) return;
+    if(e.target===btn||(painel&&painel.contains(e.target))||e.target.classList.contains('ss-alca')) return;
     e.preventDefault(); e.stopPropagation();
     var el=e.target.closest('.feed-item,.g3-bloco-head,.g3-col-titulo,button,h1,h2,h3,h4,.g3-bloco,aside')||e.target;
-    if(selecionado) selecionado.classList.remove('ss-selecionado');
-    selecionado=el; el.classList.add('ss-selecionado');
-    abrirPainel(el);
+    var somar=multi||e.shiftKey||e.ctrlKey||e.metaKey;
+    if(somar){
+      var i=selecionados.indexOf(el);
+      if(i>=0){ selecionados.splice(i,1); el.classList.remove('ss-selecionado'); }
+      else { selecionados.push(el); el.classList.add('ss-selecionado'); }
+    } else {
+      limparSelecao(); selecionados=[el]; el.classList.add('ss-selecionado');
+    }
+    abrirPainel();
   },true);
 
-  function abrirPainel(el){
+  function botoesSelecao(){
+    return '<button type="button" class="ss-multi-btn'+(multi?' on':'')+'" id="ss-multi">'+(multi?'✓ Seleção múltipla ligada — toque pra somar/remover':'Seleção múltipla (ou Shift/Ctrl+clique)')+'</button>'+
+      '<div class="ss-sel-acoes"><button type="button" id="ss-todos-cards">Selecionar todos os cards</button>'+
+      '<button type="button" id="ss-todas-obs">Selecionar todas as observações</button>'+
+      '<button type="button" class="ss-limpar" id="ss-limpar-sel">Limpar seleção</button></div>';
+  }
+  function selecionarTodos(seletor){
+    limparSelecao();
+    document.querySelectorAll(seletor).forEach(function(el){
+      if(painel&&painel.contains(el)) return;
+      selecionados.push(el); el.classList.add('ss-selecionado');
+    });
+    abrirPainel();
+  }
+
+  /* ===== Alças de redimensionar (cantos e bordas do último selecionado) ===== */
+  function removerAlcas(){ alcas.forEach(function(a){ a.remove(); }); alcas=[]; }
+  function posicionarAlcas(){
+    if(!selecionados.length||!editando){ removerAlcas(); return; }
+    var el=selecionados[selecionados.length-1];
+    if(!document.body.contains(el)){ removerAlcas(); return; }
+    var r=el.getBoundingClientRect();
+    var pontos={nw:[r.left,r.top],n:[r.left+r.width/2,r.top],ne:[r.right,r.top],e:[r.right,r.top+r.height/2],
+      se:[r.right,r.bottom],s:[r.left+r.width/2,r.bottom],sw:[r.left,r.bottom],w:[r.left,r.top+r.height/2]};
+    if(!alcas.length){
+      Object.keys(pontos).forEach(function(dir){
+        var a=document.createElement('div'); a.className='ss-alca'; a.setAttribute('data-dir',dir);
+        a.title='Arrastar pra redimensionar';
+        a.addEventListener('pointerdown',function(ev){ iniciarArrasto(ev,dir); });
+        document.body.appendChild(a); alcas.push(a);
+      });
+    }
+    alcas.forEach(function(a){ var pt=pontos[a.getAttribute('data-dir')]; a.style.left=pt[0]+'px'; a.style.top=pt[1]+'px'; });
+  }
+  window.addEventListener('scroll',function(){ if(editando) posicionarAlcas(); },true);
+  window.addEventListener('resize',function(){ if(editando) posicionarAlcas(); });
+  function aplicarProp(prop,val){
+    selecionados.forEach(function(el){
+      var k=chaveDe(el);
+      dados.estilos[k]=dados.estilos[k]||{}; dados.estilos[k][prop]=val;
+      aplicarEm(el,dados.estilos[k]);
+    });
+    salvar(); posicionarAlcas();
+    if(painel){ var inp=painel.querySelector('input[data-prop="'+prop+'"]');
+      if(inp){ inp.value=val; var b=inp.closest('.ss-campo').querySelector('b'); if(b) b.textContent=val+inp.getAttribute('data-un'); } }
+  }
+  function iniciarArrasto(ev,dir){
+    ev.preventDefault(); ev.stopPropagation();
+    if(!selecionados.length) return;
+    var el=selecionados[selecionados.length-1];
+    var r0=el.getBoundingClientRect(), x0=ev.clientX, y0=ev.clientY;
+    var paiLargura=(el.parentElement?el.parentElement.getBoundingClientRect().width:window.innerWidth)||window.innerWidth;
+    foto();
+    function mover(e){
+      var dx=e.clientX-x0, dy=e.clientY-y0, mudou=false;
+      if(dir.indexOf('e')>=0||dir.indexOf('w')>=0){
+        var novaLarguraPx=r0.width+(dir.indexOf('w')>=0?-dx:dx);
+        var pct=Math.max(10,Math.min(100,Math.round(novaLarguraPx/paiLargura*100)));
+        aplicarProp('largura',pct); mudou=true;
+      }
+      if(dir.indexOf('s')>=0||dir.indexOf('n')>=0){
+        var novaAltura=Math.max(36,Math.min(Math.round(window.innerHeight*0.9),Math.round(r0.height+(dir.indexOf('n')>=0?-dy:dy))));
+        aplicarProp('altura',novaAltura); mudou=true;
+      }
+      if(mudou) e.preventDefault();
+    }
+    function soltar(){ document.removeEventListener('pointermove',mover); document.removeEventListener('pointerup',soltar); posicionarAlcas(); }
+    document.addEventListener('pointermove',mover);
+    document.addEventListener('pointerup',soltar);
+  }
+
+  function abrirPainel(){
     fecharPainelSemLimpar();
     painel=document.createElement('div'); painel.id='ss-editor-painel';
-    if(!el){
-      painel.innerHTML='<h4>✏️ Editor visual</h4><p class="ss-aviso">Toque num card, observação, menu, título ou botão pra selecionar e ajustar aqui.</p>'+
+    if(!selecionados.length){
+      painel.innerHTML='<h4>✏️ Editor visual</h4><p class="ss-aviso">Toque num card, observação, menu, título ou botão pra selecionar e ajustar aqui. Shift/Ctrl+clique soma elementos.</p>'+
+        botoesSelecao()+
         '<p class="ss-aviso">Os ajustes ficam salvos neste aparelho/navegador.</p>'+
         '<div class="ss-acoes"><button type="button" id="ss-desfazer">↩ Desfazer último</button><button type="button" id="ss-restaurar">Restaurar tudo</button>'+
         '<button type="button" class="ss-fechar" id="ss-fechar">Fechar editor</button></div>';
-      document.body.appendChild(painel); ligarAcoes(); return;
+      document.body.appendChild(painel); ligarAcoes(); removerAlcas(); return;
     }
+    var el=selecionados[selecionados.length-1];
     var k=chaveDe(el), est=dados.estilos[k]||{}, cs=getComputedStyle(el);
     var corM=(cs.backgroundColor||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
     var opAtual=est.opacidade!=null?est.opacidade:(corM&&corM[4]!=null?Math.round(+corM[4]*100):100);
@@ -5423,15 +5515,23 @@ function pedirTexto(msg) {
     var bordaAtual=est.borda!=null?est.borda:Math.round(parseFloat(cs.borderTopWidth)||0);
     var raioAtual=est.raio!=null?est.raio:Math.round(parseFloat(cs.borderTopLeftRadius)||0);
     var espacoAtual=est.espaco!=null?est.espaco:Math.round(parseFloat(cs.paddingTop)||0);
-    var no=noTexto(el);
-    painel.innerHTML='<h4>✏️ Editor visual</h4><div class="ss-alvo">'+nomeDe(el).replace(/</g,'&lt;')+'</div>'+
-      '<p class="ss-aviso">Ajustes ao vivo, salvos neste aparelho/navegador.</p>'+
+    var paiLargura=(el.parentElement?el.parentElement.getBoundingClientRect().width:0)||el.getBoundingClientRect().width||1;
+    var larguraAtual=est.largura!=null?est.largura:Math.max(10,Math.min(100,Math.round(el.getBoundingClientRect().width/paiLargura*100)));
+    var alturaAtual=est.altura!=null?est.altura:Math.round(el.getBoundingClientRect().height);
+    var varios=selecionados.length>1;
+    var no=varios?null:noTexto(el);
+    var alvo=varios?(selecionados.length+' elementos selecionados'):nomeDe(el);
+    painel.innerHTML='<h4>✏️ Editor visual</h4><div class="ss-alvo">'+alvo.replace(/</g,'&lt;')+'</div>'+
+      botoesSelecao()+
+      '<p class="ss-aviso">Ajustes ao vivo em '+(varios?'todos os selecionados':'o selecionado')+', salvos neste aparelho/navegador. Arraste as alças douradas nos cantos/bordas pra redimensionar.</p>'+
+      campo('largura','Largura',10,100,larguraAtual,'%')+
+      campo('altura','Altura',36,700,Math.max(36,Math.min(700,alturaAtual)),'px')+
       campo('opacidade','Opacidade do fundo',0,100,opAtual,'%')+
       campo('fonte','Tamanho da fonte',10,34,fonteAtual,'px')+
       campo('borda','Espessura da borda',0,6,bordaAtual,'px')+
       campo('raio','Arredondamento',0,32,raioAtual,'px')+
       campo('espaco','Espaçamento interno',0,36,espacoAtual,'px')+
-      '<div class="ss-campo"><label>Texto (label)</label><input type="text" id="ss-label" '+(no?'':'disabled placeholder="Este elemento não tem texto próprio editável"')+' value="'+(no?no.textContent.trim().replace(/"/g,'&quot;'):'')+'"></div>'+
+      '<div class="ss-campo"><label>Texto (label)</label><input type="text" id="ss-label" '+(varios?'disabled placeholder="Label só com 1 elemento selecionado"':(no?'':'disabled placeholder="Este elemento não tem texto próprio editável"'))+' value="'+(no?no.textContent.trim().replace(/"/g,'&quot;'):'')+'"></div>'+
       '<div class="ss-acoes"><button type="button" id="ss-desfazer">↩ Desfazer último</button><button type="button" id="ss-restaurar">Restaurar tudo</button>'+
       '<button type="button" class="ss-fechar" id="ss-fechar">Fechar editor</button></div>';
     document.body.appendChild(painel); ligarAcoes();
@@ -5439,15 +5539,15 @@ function pedirTexto(msg) {
       inp.addEventListener('input',function(){
         var prop=inp.getAttribute('data-prop'), val=+inp.value;
         inp.closest('.ss-campo').querySelector('b').textContent=val+inp.getAttribute('data-un');
-        if(!dados.estilos[k]||dados.estilos[k][prop]!==val){ fotoUmaVez(k+prop); }
-        dados.estilos[k]=dados.estilos[k]||{}; dados.estilos[k][prop]=val;
-        aplicarEm(el,dados.estilos[k]); salvar();
+        fotoUmaVez('multi-'+prop+'-'+selecionados.length);
+        aplicarProp(prop,val);
       });
     });
     var lab=painel.querySelector('#ss-label');
     if(lab&&no) lab.addEventListener('input',function(){
       fotoUmaVez(k+'label'); no.textContent=lab.value; dados.labels[k]=lab.value; salvar();
     });
+    posicionarAlcas();
   }
   var ultimaFoto='';
   function fotoUmaVez(tag){ if(ultimaFoto!==tag){ foto(); ultimaFoto=tag; } }
@@ -5458,6 +5558,14 @@ function pedirTexto(msg) {
   function fecharPainelSemLimpar(){ if(painel){ painel.remove(); painel=null; } }
   function ligarAcoes(){
     var f=painel.querySelector('#ss-fechar'); if(f) f.addEventListener('click',sair);
+    var m=painel.querySelector('#ss-multi');
+    if(m) m.addEventListener('click',function(){ multi=!multi; abrirPainel(); });
+    var tc=painel.querySelector('#ss-todos-cards');
+    if(tc) tc.addEventListener('click',function(){ selecionarTodos('.g3-bloco'); });
+    var to=painel.querySelector('#ss-todas-obs');
+    if(to) to.addEventListener('click',function(){ selecionarTodos('.feed-item'); });
+    var lp=painel.querySelector('#ss-limpar-sel');
+    if(lp) lp.addEventListener('click',function(){ limparSelecao(); abrirPainel(); });
     var d=painel.querySelector('#ss-desfazer');
     if(d) d.addEventListener('click',function(){
       var ant=historico.pop(); if(!ant) return;
