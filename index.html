@@ -5503,7 +5503,7 @@ function pedirTexto(msg) {
       painel.innerHTML='<h4>✏️ Editor visual</h4><p class="ss-aviso">Toque num card, observação, menu, título ou botão pra selecionar e ajustar aqui. Shift/Ctrl+clique soma elementos.</p>'+
         botoesSelecao()+
         '<p class="ss-aviso">Os ajustes ficam salvos neste aparelho/navegador.</p>'+
-        '<div class="ss-acoes"><button type="button" id="ss-desfazer">↩ Desfazer último</button><button type="button" id="ss-restaurar">Restaurar tudo</button>'+
+        '<div class="ss-acoes"><button type="button" id="ss-salvar" style="background:#059669;color:#fff;font-weight:800">💾 Salvar alterações</button><button type="button" id="ss-desfazer">↩ Desfazer último</button><button type="button" id="ss-restaurar">Restaurar tudo</button>'+
         '<button type="button" class="ss-fechar" id="ss-fechar">Fechar editor</button></div>';
       document.body.appendChild(painel); ligarAcoes(); removerAlcas(); return;
     }
@@ -5532,7 +5532,7 @@ function pedirTexto(msg) {
       campo('raio','Arredondamento',0,32,raioAtual,'px')+
       campo('espaco','Espaçamento interno',0,36,espacoAtual,'px')+
       '<div class="ss-campo"><label>Texto (label)</label><input type="text" id="ss-label" '+(varios?'disabled placeholder="Label só com 1 elemento selecionado"':(no?'':'disabled placeholder="Este elemento não tem texto próprio editável"'))+' value="'+(no?no.textContent.trim().replace(/"/g,'&quot;'):'')+'"></div>'+
-      '<div class="ss-acoes"><button type="button" id="ss-desfazer">↩ Desfazer último</button><button type="button" id="ss-restaurar">Restaurar tudo</button>'+
+      '<div class="ss-acoes"><button type="button" id="ss-salvar" style="background:#059669;color:#fff;font-weight:800">💾 Salvar alterações</button><button type="button" id="ss-desfazer">↩ Desfazer último</button><button type="button" id="ss-restaurar">Restaurar tudo</button>'+
       '<button type="button" class="ss-fechar" id="ss-fechar">Fechar editor</button></div>';
     document.body.appendChild(painel); ligarAcoes();
     painel.querySelectorAll('input[type=range]').forEach(function(inp){
@@ -5558,6 +5558,7 @@ function pedirTexto(msg) {
   function fecharPainelSemLimpar(){ if(painel){ painel.remove(); painel=null; } }
   function ligarAcoes(){
     var f=painel.querySelector('#ss-fechar'); if(f) f.addEventListener('click',sair);
+    var sv=painel.querySelector('#ss-salvar'); if(sv) sv.addEventListener('click',function(){ salvar(); sv.textContent='✓ Alterações salvas'; setTimeout(function(){sv.textContent='💾 Salvar alterações';},2200); if(window.confirmacao) confirmacao('Alterações do editor salvas neste aparelho.'); });
     var m=painel.querySelector('#ss-multi');
     if(m) m.addEventListener('click',function(){ multi=!multi; abrirPainel(); });
     var tc=painel.querySelector('#ss-todos-cards');
