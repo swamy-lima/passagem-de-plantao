@@ -988,6 +988,43 @@ input:focus,select:focus,textarea:focus{outline:2px solid rgba(217,119,6,.55);ou
 .btn-entrar{width:100%;margin-top:18px;padding:15px;border-radius:14px;font-size:16px;font-weight:700}
 .login-rodape{margin-top:16px;font-size:13px;color:#52627A}.login-rodape b{color:#B45309}
 @media(max-width:700px){.login{max-width:100%}.login-form{padding:28px 22px 22px}body{background-attachment:scroll}}
+
+/* ===== Glass 3 colunas (referência do Chefe) — organização visual do Painel ===== */
+@media(min-width:861px){.shell{grid-template-columns:228px minmax(0,1fr)}aside{padding:14px 12px}.cv-palco{height:168px}}
+.g3-top{display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6);border-radius:22px;padding:16px 20px;box-shadow:0 14px 36px rgba(15,37,55,.16);margin-bottom:var(--gap)}
+.g3-titulo{font:800 21px 'Plus Jakarta Sans',sans-serif;color:#0F2537;letter-spacing:.02em}
+.g3-selo{display:inline-block;background:rgba(19,42,70,.1);color:#132A46;border:1px solid rgba(19,42,70,.25);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;margin-left:10px;vertical-align:middle}
+.g3-sub{color:#52627A;font-size:13px;margin-top:3px}
+.g3-caixa{background:linear-gradient(140deg,rgba(5,150,105,.16),rgba(5,150,105,.08));border:1px solid rgba(5,150,105,.45);border-radius:16px;padding:10px 16px;color:#065F46}
+.g3-caixa b{font-size:17px;color:#047857}.g3-caixa button{display:block;background:none;border:0;color:#059669;font-weight:700;cursor:pointer;padding:2px 0 0;font-size:13px}
+.g3-checks{display:flex;flex-wrap:wrap;gap:7px;align-items:center;max-width:430px}
+.g3-check{border:1px solid rgba(15,37,55,.22);background:rgba(255,255,255,.62);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer}
+.g3-check.on{background:#0F2537;color:#fff;border-color:#0F2537}
+.g3-checks small{width:100%;color:#7A8699;font-size:11px}
+.g3-fechar{margin-left:auto;background:linear-gradient(140deg,#132A46,#0F2537);color:#fff;border:0;border-radius:14px;padding:13px 20px;font-weight:700;cursor:pointer;box-shadow:0 12px 26px rgba(15,37,55,.32)}
+.feed-layout{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+.feed-col,.feed-lista{display:contents}
+.feed-chips{grid-column:1/-1}
+.g3-col{display:flex;flex-direction:column;gap:16px;min-width:0;grid-row:2}
+.g3-col1{grid-column:1}.g3-col2{grid-column:2}.g3-col3{grid-column:3}
+.feed-side{grid-column:3;grid-row:3;display:flex;flex-direction:column;gap:16px;min-width:0}
+.g3-col-titulo{font:800 19px 'Plus Jakarta Sans',sans-serif;color:#0F2537;margin:2px 2px 0}
+.g3-bloco{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6);border-radius:20px;padding:14px;box-shadow:0 12px 32px rgba(15,37,55,.13)}
+.g3-bloco-head{display:flex;align-items:center;gap:8px;font:700 13px 'Plus Jakarta Sans',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#132A46;padding:2px 2px 12px}
+.g3-bloco-head .cont{margin-left:auto;background:rgba(255,255,255,.75);border:1px solid rgba(15,37,55,.16);border-radius:99px;padding:1px 11px;font-size:12.5px}
+.g3-bloco .feed-item{margin-bottom:10px;border-radius:14px}
+.g3-bloco .feed-item:last-child{margin-bottom:2px}
+.g3-info .feed-item{border-left:5px solid #D97706;background:linear-gradient(90deg,rgba(217,119,6,.14),rgba(255,255,255,.78) 55%)}
+.g3-chefia{background:linear-gradient(150deg,rgba(124,58,237,.16),rgba(255,255,255,.78) 60%)}
+.g3-vazio{color:#7A8699;font-size:14px;padding:4px 2px 8px}
+.g3-abas{display:flex;gap:4px;border-bottom:2px solid rgba(15,37,55,.14);margin-bottom:12px}
+.g3-abas button{flex:1;background:none;border:0;border-bottom:3px solid transparent;padding:10px 4px;font:700 12.5px 'Plus Jakarta Sans',sans-serif;letter-spacing:.04em;color:#52627A;cursor:pointer;text-transform:uppercase}
+.g3-abas button.on{color:#0F2537;border-bottom-color:#0F2537}
+.g3-audit-num{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.g3-audit-num span{background:rgba(255,255,255,.7);border:1px solid rgba(15,37,55,.14);border-radius:12px;padding:8px 12px;font-size:13px;color:#334155}
+.g3-audit-num b{color:#0F2537;font-size:16px}
+@media(max-width:1400px){.feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.g3-col3{grid-column:1/-1;grid-row:auto}.feed-side{grid-column:1/-1;grid-row:auto}}
+@media(max-width:900px){.feed-layout{grid-template-columns:1fr}.g3-col,.feed-side{grid-column:1;grid-row:auto}.g3-fechar{margin-left:0;width:100%}}
 </style>
 </head>
 <body class="out">
@@ -1828,10 +1865,10 @@ function feedItemHtml(i) {
   const idade = d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
     : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
   return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${cor}">
-    ${i.apto ? `<div class="feed-apto">Apto ${esc(i.apto)}</div>` : '<div class="feed-apto geral">Geral</div>'}
+    ${i.apto ? `<div class="feed-apto">UH ${esc(i.apto)}</div>` : '<div class="feed-apto geral">Geral</div>'}
     <div class="feed-corpo"><div class="feed-desc">${esc(i.descricao)}</div>
     <div class="feed-meta">${i.categoria === 'informacao' ? '<span class="badge-imp"><i></i>Importante</span>' : ''}${idade}<span>${d === 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'} · ${fmt(i.data)}</span><span>${esc(i.turno)}</span><span class="feed-autor">${miniAvatarHtml(i.plantonista)}${esc(i.plantonista)}</span></div></div>
-    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver" style="background:none;border:0;color:#94A3B8;font-size:18px;cursor:pointer;padding:4px 8px;align-self:flex-start" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">×</button>` : pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">Resolver</button>` : ''}</article>`;
+    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver" style="background:none;border:0;color:#94A3B8;font-size:18px;cursor:pointer;padding:4px 8px;align-self:flex-start" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">×</button>` : pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Concluir' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
 }
 
 /* excluir com animação da lixeirinha abrindo */
@@ -1863,25 +1900,47 @@ async function excluirComLixeira(btn, id) {
   setTimeout(() => { lixeira.remove(); render('painel'); }, 350);
 }
 
+let g3AbaAtual = 'maleiro';
+function g3Aba(k) { g3AbaAtual = k; const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml(); }
+function g3Check(btn) { btn.classList.toggle('on'); }
 function feedGruposHtml() {
   const ab = feedAbertos(), lista = feedFiltrados();
   if (!ab.length) return '<div class="feed-vazio"><b>Nada em aberto. Bom plantão!</b>Nenhuma observação esperando o próximo plantão.</div>';
   if (!lista.length) return `<div class="feed-vazio"><b>Nada encontrado neste filtro.</b>Nenhuma observação em aberto combina com a busca ou o filtro atual.<br><br><button type="button" class="btn ghost" onclick="limparFeed()">Limpar filtro</button></div>`;
-  /* Prévia E: um card por tipo de observação, cada um com as suas dentro,
-     cor fixa da categoria, mais recentes primeiro dentro do card.
-     Filtro/busca/apto continuam valendo: só aparecem os tipos com item na lista filtrada. */
+  /* Glass 3 colunas: Prioridades / Logística / Gestão, itens reais e handlers existentes.
+     Busca/filtro/apto continuam valendo: bloco só aparece se tiver item na lista filtrada
+     (ou sempre, com vazio honesto, quando não há filtro de categoria). */
   const recentes = (a, b) => String(b.data + b.criado_em).localeCompare(String(a.data + a.criado_em));
-  const TIPOS = [['pendencia','Pendências'],['informacao','Informações'],['chefia','Para a chefia'],
-    ['autorizacao','Ordens e regras fixas — vale sempre, não é pendência'],['maleiro','Maleiro'],
-    ['encomenda','Encomendas'],['enxoval','Enxoval']];
-  const conhecidos = new Set(TIPOS.map(t => t[0]));
-  for (const k of [...new Set(lista.map(i => i.categoria))]) if (!conhecidos.has(k)) TIPOS.push([k, feedNome(k)]);
-  const card = ([k, titulo]) => {
-    const itens = lista.filter(i => i.categoria === k).sort(recentes);
-    return itens.length
-      ? `<section class="feed-tipo" style="--cat:${cat(k)[1]}"><div class="feed-tipo-head"><i style="background:${cat(k)[1]}"></i>${titulo}<span class="cont">${itens.length}</span></div>${itens.map(feedItemHtml).join('')}</section>` : '';
-  };
-  return `<div class="feed-tipos">${TIPOS.map(card).join('')}</div>`;
+  const por = k => lista.filter(i => i.categoria === k).sort(recentes);
+  const semFiltroCat = !S.feed.cat;
+  const bloco = (titulo, itens, cls) => (itens.length || semFiltroCat)
+    ? `<section class="g3-bloco ${cls || ''}"><div class="g3-bloco-head">${titulo}<span class="cont">${itens.length}</span></div>${itens.length ? itens.map(feedItemHtml).join('') : '<p class="g3-vazio">Nada aqui no momento.</p>'}</section>` : '';
+  const maleiro = por('maleiro'), encomenda = por('encomenda');
+  const aba = (S.feed.cat === 'maleiro' || S.feed.cat === 'encomenda') ? S.feed.cat
+    : (S.feed.q && !maleiro.length && encomenda.length) ? 'encomenda'
+    : (S.feed.q && !encomenda.length && maleiro.length) ? 'maleiro' : g3AbaAtual;
+  const logistica = (maleiro.length || encomenda.length || semFiltroCat) ? `<section class="g3-bloco">
+    <div class="g3-abas" role="tablist">
+      <button type="button" role="tab" class="${aba === 'maleiro' ? 'on' : ''}" onclick="g3Aba('maleiro')">Maleiro &amp; Achados (${maleiro.length})</button>
+      <button type="button" role="tab" class="${aba === 'encomenda' ? 'on' : ''}" onclick="g3Aba('encomenda')">Encomendas &amp; Chaves (${encomenda.length})</button>
+    </div>${(aba === 'maleiro' ? maleiro : encomenda).length ? (aba === 'maleiro' ? maleiro : encomenda).map(feedItemHtml).join('') : '<p class="g3-vazio">Nada aqui no momento.</p>'}</section>` : '';
+  const late = ab.filter(i => dias(i.data) >= 7).length;
+  const nResHoje = S.itens.filter(i => i.status === 'resolvido' && i.categoria !== 'mensagem' && String(i.resolvido_em || '').slice(0, 10) === hoje()).length;
+  const auditoria = pode('auditoria') ? `<section class="g3-bloco"><div class="g3-bloco-head">🔎 Auditorias &amp; Discrepâncias UHs</div>
+    <div class="g3-audit-num"><span><b>${ab.filter(i => i.categoria === 'pendencia').length}</b> pendências abertas</span><span><b>${late}</b> paradas há 1 semana+</span><span><b>${nResHoje}</b> resolvidas hoje</span></div>
+    <button type="button" class="btn" onclick="go('auditoria')">Abrir Auditoria →</button></section>` : '';
+  const conhecidos = new Set(['informacao','pendencia','chefia','autorizacao','maleiro','encomenda','enxoval']);
+  const extras = [...new Set(lista.map(i => i.categoria))].filter(k => !conhecidos.has(k))
+    .map(k => bloco(esc(feedNome(k)), por(k))).join('');
+  return `<div class="g3-col g3-col1"><h3 class="g3-col-titulo">Prioridades &amp; Ações</h3>
+      ${bloco('⚠ Informações importantes', por('informacao'), 'g3-info')}
+      ${bloco('◷ Pendências para o próximo plantão', por('pendencia'))}${extras}</div>
+    <div class="g3-col g3-col2"><h3 class="g3-col-titulo">Logística de Balcão</h3>${logistica}</div>
+    <div class="g3-col g3-col3"><h3 class="g3-col-titulo">Gestão &amp; Controle Interno</h3>
+      ${bloco('👥 Repassar para a chefia', por('chefia'), 'g3-chefia')}
+      ${bloco('Ordens e regras fixas — vale sempre', por('autorizacao'))}
+      ${auditoria}
+      ${bloco('🛏 Enxoval extra', por('enxoval'))}</div>`;
 }
 function feedChip(k) {
   S.feed.cat = k;
@@ -1998,8 +2057,19 @@ function painel() {
     .concat(feedOrdemCategorias(ab).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" onclick="feedChip('${esc(k)}')"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
     .concat(S.feed.apto ? [`<button type="button" class="fchip limpar" onclick="feedApto('${esc(S.feed.apto)}')">${S.feed.apto === '__geral' ? 'Só gerais' : 'Só Apto ' + esc(S.feed.apto)} ✕ limpar</button>`] : []);
-  return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
-    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>
+  const turnoAtual = turnoAgora();
+  const checks = ['Celular Reservas','5 Rádios (Gov.)','Lanterna','Extintor','Controle Alarme']
+    .map(c => `<button type="button" class="g3-check" onclick="g3Check(this)">✓ ${c}</button>`).join('');
+  return `<div class="painel feed-painel dens-${dens}">
+  <div class="g3-top">
+    <div><span class="g3-titulo">🏨 PASSAGEM DE PLANTÃO</span><span class="g3-selo">TURNO ${esc(turnoAtual.toUpperCase())} ${turnoAtual === 'Noturno' ? '🌙' : '☀️'}</span>
+      <div class="g3-sub">Plantonista: ${esc(S.eu.nome || '')} · Data: ${fmt(hoje())}</div></div>
+    <div class="g3-caixa">CAIXA DO DIA: <b>${last ? brl(last.caixa) : '—'}</b>${pode('fecharDia') ? '<button type="button" onclick="abrirFecharDia()">+ Registrar Movimentação</button>' : ''}</div>
+    <div class="g3-checks">${checks}<small>Conferência só nesta tela — não grava no sistema.</small></div>
+    ${pode('fecharDia') ? '<button type="button" class="g3-fechar" onclick="abrirFecharDia()">Assumir / Fechar Plantão</button>' : ''}
+  </div>
+  <div class="head"><h2>Feed de plantão</h2><div class="head-tools">
+    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar por UH, hóspede ou item..." aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>
     <button type="button" class="refresh" onclick="atualizar(this)">Atualizar</button>
     ${pode('passagem') ? '<button type="button" class="btn btn-novo" onclick="abrirNovoRegistro()">+ Novo registro</button>' : ''}
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar" onclick="abrirFecharDia()">Fechar o dia</button>' : ''}
@@ -2024,7 +2094,7 @@ function painel() {
     <section class="card feed-mapa"><div class="feed-mapa-head"><p class="lbl">Mapa do hotel</p>${S.feed.apto ? `<button type="button" class="btn ghost" onclick="feedApto('${esc(S.feed.apto)}')">Todos</button>` : ''}</div>
     <div class="scroll">${mapaFeed(ab)}</div></section>
   </aside></div>
-  ${pode('passagem') ? '<button type="button" class="fab-novo" onclick="abrirNovoRegistro()" aria-label="Novo registro">+ Novo registro</button>' : ''}</div>`;
+  ${pode('passagem') ? '<button type="button" class="fab-novo" onclick="abrirNovoRegistro()" aria-label="Novo registro">+ Novo Registro Rápido</button>' : ''}</div>`;
 }
 
 
