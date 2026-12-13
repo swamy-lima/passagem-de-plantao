@@ -2438,7 +2438,7 @@ async function pingPresenca() {
 }
 function ligarPresenca() {
   if (pingTimer || !S.token) return;
-  pingPresenca();
+  setTimeout(pingPresenca, 6000); /* presenca depois da carga inicial, sem concorrer com ela */
   pingTimer = setInterval(pingPresenca, 30000);
 }
 function desligarPresenca() { if (pingTimer) { clearInterval(pingTimer); pingTimer = null; } }
