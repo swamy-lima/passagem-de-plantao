@@ -7957,5 +7957,213 @@ body:not(.fg-editando) .feed-item.segurando .g-contador,
 body:not(.fg-editando) .feed-item:hover,body:not(.fg-editando) .feed-item.acao-visivel{overflow:visible!important;z-index:20!important;position:relative!important}
 body:not(.fg-editando) .feed-item:hover .feed-resolver,body:not(.fg-editando) .feed-item.acao-visivel .feed-resolver{bottom:8px!important;top:auto!important;z-index:30!important}
 </style>
+
+<style id="cabecalho-tempo-css">
+/* Novo cabecalho conforme desenho do Chefe:
+   esquerda = titulo/turno/plantonista; caixa vermelha do topo =
+   card dinamico (frase/tempo/Spotify) da coluna da caixa ate a direita;
+   abaixo dele, na mesma area, caixa + checklist + acoes organizadas.
+   Menu lateral continua recolhido numa unica seta, sem perder funcao. */
+.g3-top.cabecalho-tempo{
+  display:grid!important;
+  grid-template-columns:44px minmax(280px,400px) 158px minmax(240px,1fr) 42px auto auto auto;
+  grid-template-rows:96px 58px;
+  grid-template-areas:
+    "menu ident card card card card card card"
+    "menu ident caixa checks wa historico fechar personalizar";
+  align-items:stretch;gap:10px 12px;padding:12px 14px;
+}
+.g3-top.cabecalho-tempo .g-menu-btn{grid-area:menu;align-self:center;justify-self:center}
+.g3-top.cabecalho-tempo .g3-ident{grid-area:ident;align-self:center;min-width:0}
+.g3-top.cabecalho-tempo .g3-caixa{grid-area:caixa;height:58px;min-width:0;padding:7px 13px}
+.g3-top.cabecalho-tempo .g3-checks{grid-area:checks;height:58px;min-width:0;max-width:none;align-content:center}
+.g3-top.cabecalho-tempo .g-acoes{grid-area:wa;margin:0;align-self:center;justify-self:center}
+.g3-top.cabecalho-tempo #btn-historico{grid-area:historico;align-self:center;height:46px}
+.g3-top.cabecalho-tempo .g3-fechar{grid-area:fechar;align-self:center}
+.g3-top.cabecalho-tempo #fg-btn{grid-area:personalizar;align-self:center}
+
+/* Card dinamico: faixa horizontal larga, imagem de ponta a ponta */
+.g3-top.cabecalho-tempo #motiva{
+  grid-area:card;width:100%!important;max-width:100%!important;min-width:0!important;
+  height:96px!important;min-height:96px!important;max-height:96px!important;
+  margin:0!important;border:0!important;border-radius:18px!important;overflow:hidden!important;
+  position:relative;display:flex;flex-direction:column;background:#1b1440;
+  box-shadow:0 10px 26px rgba(15,37,55,.22);
+}
+.g3-top.cabecalho-tempo #motiva .cv-palco{flex:1 1 auto;width:100%;height:100%!important;min-height:0!important;margin:0;padding:0;overflow:hidden}
+.g3-top.cabecalho-tempo #motiva .cv-slide{inset:0;margin:0;border-radius:inherit}
+.g3-top.cabecalho-tempo #motiva .cv-dots{
+  position:absolute;left:auto;right:14px;bottom:10px;transform:none;margin:0;width:max-content;z-index:8;
+  background:rgba(255,255,255,.9);border:0;border-radius:99px;padding:5px 8px;
+  box-shadow:0 6px 16px rgba(15,37,55,.28);
+}
+/* frase: sol a esquerda, texto ao lado, legivel sobre a foto */
+.g3-top.cabecalho-tempo #motiva .cv-motiva::after{
+  background:linear-gradient(90deg,rgba(27,20,64,.82) 0%,rgba(27,20,64,.55) 52%,rgba(27,20,64,.12) 100%);
+}
+.g3-top.cabecalho-tempo #motiva .cv-motiva-conteudo{
+  position:absolute;left:0;right:96px;bottom:0;top:0;z-index:2;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:10px 18px 10px 76px;color:#fff;
+}
+.g3-top.cabecalho-tempo #motiva .cv-motiva-conteudo .sol{
+  position:absolute;left:18px;top:50%;transform:translateY(-50%);margin:0;width:42px;height:42px;
+}
+.g3-top.cabecalho-tempo #motiva .cv-motiva-conteudo b{font-size:17px;line-height:1.15;margin:0}
+.g3-top.cabecalho-tempo #motiva .cv-motiva-conteudo p{
+  font-size:14.5px;line-height:1.35;margin:3px 0 2px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.g3-top.cabecalho-tempo #motiva .cv-motiva-conteudo small{font-size:10.5px;letter-spacing:.08em}
+/* tempo: temperatura + condicao + detalhes em linha sobre a foto local */
+.g3-top.cabecalho-tempo #motiva .cv-fotos::after{
+  background:linear-gradient(90deg,rgba(27,20,64,.84) 0%,rgba(27,20,64,.58) 55%,rgba(27,20,64,.14) 100%);
+}
+.g3-top.cabecalho-tempo #motiva .cv-foto-nome{top:10px;right:14px;left:auto}
+.g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo{
+  position:relative;z-index:2;height:100%;box-sizing:border-box;
+  display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;
+  column-gap:18px;align-content:center;align-items:center;
+  padding:10px 110px 10px 20px;color:#fff;
+}
+.g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo small{grid-column:1;grid-row:1;margin:0!important}
+.g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo .temp{grid-column:1;grid-row:2;font-size:40px;line-height:1}
+.g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo .cond{grid-column:2;grid-row:1/3;margin:0;font-size:17px;max-width:190px}
+.g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo .det{grid-column:3;grid-row:1/3;font-size:13.5px;line-height:1.5}
+.g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo b,
+.g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo p{grid-column:1/4;margin:0}
+/* Spotify preenche a faixa; login vira linha compacta */
+.g3-top.cabecalho-tempo #motiva .cv-spotify{padding:0!important;background:#121212}
+.g3-top.cabecalho-tempo #motiva #cv-spotify-box{height:100%;min-height:0}
+.g3-top.cabecalho-tempo #motiva .cv-spotify iframe{width:100%;height:100%;min-height:0;border:0;display:block}
+.g3-top.cabecalho-tempo #motiva .cv-login{
+  height:100%;box-sizing:border-box;display:flex;align-items:center;gap:14px;
+  padding:12px 110px 12px 20px;color:#fff;
+}
+.g3-top.cabecalho-tempo #motiva .cv-login b{flex:none}
+.g3-top.cabecalho-tempo #motiva .cv-login p{flex:1;margin:0;color:#E7E7E7}
+.g3-top.cabecalho-tempo #motiva .cv-login .btn{width:auto;margin:0;flex:none;padding:10px 16px}
+.g3-top.cabecalho-tempo #motiva .cv-login .ja{width:auto;flex:none;color:#fff}
+/* sem o card, o menu expandido ganha espaco: nav no topo, perfil embaixo */
+body.cabecalho-tempo-ativo aside .side-user{margin-top:auto}
+
+@media(max-width:1500px){
+  .g3-top.cabecalho-tempo{
+    grid-template-columns:44px minmax(255px,330px) 146px minmax(205px,1fr) 42px auto auto auto;
+    gap:9px 10px;padding:11px 12px;
+  }
+  .g3-top.cabecalho-tempo .g3-titulo{font-size:17px}
+  .g3-top.cabecalho-tempo .g3-ident-linha{gap:8px}
+  .g3-top.cabecalho-tempo #btn-historico{padding:0 12px;max-width:205px;white-space:normal;line-height:1.15;text-align:center}
+  .g3-top.cabecalho-tempo .g3-fechar{padding:0 13px}
+  .g3-top.cabecalho-tempo #fg-btn{padding:0 12px}
+  .g3-top.cabecalho-tempo .g3-check{padding:0 8px;font-size:11px}
+}
+@media(max-width:1220px){
+  .g3-top.cabecalho-tempo{
+    grid-template-columns:44px minmax(235px,300px) 146px minmax(0,1fr) auto auto;
+    grid-template-rows:88px 58px 48px;
+    grid-template-areas:
+      "menu ident card card card card"
+      "menu ident caixa checks wa historico"
+      "menu ident fechar fechar personalizar personalizar";
+  }
+  .g3-top.cabecalho-tempo #motiva{height:88px!important;min-height:88px!important;max-height:88px!important}
+  .g3-top.cabecalho-tempo .g3-fechar,.g3-top.cabecalho-tempo #fg-btn{width:100%;justify-content:center}
+  .g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo{padding-right:96px;column-gap:13px}
+  .g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo .cond{max-width:140px;font-size:15px}
+}
+@media(max-width:900px){
+  .g3-top.cabecalho-tempo{
+    grid-template-columns:44px minmax(0,1fr) auto;
+    grid-template-rows:auto 150px auto auto auto;
+    grid-template-areas:
+      "menu ident wa"
+      "card card card"
+      "caixa checks checks"
+      "historico historico fechar"
+      "personalizar personalizar personalizar";
+    gap:10px;padding:12px;
+  }
+  .g3-top.cabecalho-tempo #motiva{
+    display:flex!important;height:150px!important;min-height:150px!important;max-height:150px!important;
+  }
+  .g3-top.cabecalho-tempo .g3-ident-linha{flex-wrap:wrap;white-space:normal}
+  .g3-top.cabecalho-tempo .g3-titulo{white-space:normal}
+  .g3-top.cabecalho-tempo .g3-sub{white-space:normal}
+  .g3-top.cabecalho-tempo .g3-caixa{height:58px}
+  .g3-top.cabecalho-tempo .g3-checks{height:auto;min-height:58px}
+  .g3-top.cabecalho-tempo #btn-historico{max-width:none;width:100%;justify-content:center;white-space:nowrap}
+  .g3-top.cabecalho-tempo .g3-fechar,.g3-top.cabecalho-tempo #fg-btn{width:100%;justify-content:center}
+  .g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo{padding:14px 18px 42px;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto}
+  .g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo .cond{grid-column:2;grid-row:2;max-width:none}
+  .g3-top.cabecalho-tempo #motiva .cv-tempo-conteudo .det{grid-column:1/3;grid-row:3}
+  .g3-top.cabecalho-tempo #motiva .cv-motiva-conteudo{right:0;padding:14px 18px 42px 76px}
+  .g3-top.cabecalho-tempo #motiva .cv-login{flex-wrap:wrap;padding:14px 18px 42px}
+}
+@media(max-width:560px){
+  .g3-top.cabecalho-tempo{
+    grid-template-columns:44px minmax(0,1fr) auto;
+    grid-template-rows:auto 168px auto auto auto auto;
+    grid-template-areas:
+      "menu ident wa"
+      "card card card"
+      "caixa caixa caixa"
+      "checks checks checks"
+      "historico historico historico"
+      "fechar fechar fechar"
+      "personalizar personalizar personalizar";
+  }
+  .g3-top.cabecalho-tempo #motiva{height:168px!important;min-height:168px!important;max-height:168px!important}
+  .g3-top.cabecalho-tempo .g3-checks{min-height:0}
+}
+</style>
+<script id="cabecalho-tempo-js">
+/* Move o MESMO #motiva (sem duplicar: loop frase->tempo->Spotify e o
+   iframe continuam os mesmos) para a faixa do cabecalho do Painel.
+   Fora do Painel ele volta pro menu lateral, como antes. */
+(function(){
+  var mexendo=false;
+  function limparDimensoes(el){
+    if(document.body.classList.contains('fg-editando')) return;
+    ['width','max-width','min-width','height','max-height','min-height','transform','flex','align-self']
+      .forEach(function(p){ el.style.removeProperty(p); });
+  }
+  function devolver(motiva){
+    document.body.classList.remove('cabecalho-tempo-ativo');
+    var aside=document.querySelector('.shell > aside');
+    if(!aside||!motiva||motiva.parentElement===aside) return;
+    var nav=aside.querySelector('nav');
+    if(nav) aside.insertBefore(motiva,nav); else aside.appendChild(motiva);
+  }
+  function organizar(){
+    if(mexendo) return;
+    var motiva=document.getElementById('motiva');
+    var top=document.querySelector('.g3-top');
+    var cabecalhoValido=top&&top.querySelector('.g3-ident')&&!document.body.classList.contains('out');
+    mexendo=true;
+    try{
+      if(!cabecalhoValido){ devolver(motiva); return; }
+      top.classList.add('cabecalho-tempo');
+      document.body.classList.add('cabecalho-tempo-ativo');
+      if(motiva&&motiva.parentElement!==top) top.appendChild(motiva);
+      if(motiva){
+        limparDimensoes(motiva);
+        /* o editor reaplica ajustes salvos apos render: limpa de novo
+           fora do editor pra faixa nao sair do limite desenhado */
+        setTimeout(function(){ if(motiva.parentElement===top) limparDimensoes(motiva); },260);
+      }
+    } finally { mexendo=false; }
+  }
+  var pendente=false;
+  function agendar(){
+    if(pendente) return; pendente=true;
+    requestAnimationFrame(function(){ pendente=false; organizar(); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',agendar);
+  else agendar();
+  new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
