@@ -920,6 +920,8 @@ aside nav{gap:8px}
 aside nav button{padding:10px 6px 8px;gap:5px}
 .cv-palco{height:200px}
 .side-user{padding-bottom:14px}
+#rascunho{cursor:text}
+#nota-nova{flex:1 1 auto;min-height:160px;cursor:text}
 </style>
 </head>
 <body class="out">
@@ -1518,19 +1520,19 @@ function blocoNotasHtml() {
   const entradas = notaEntradas();
   const chip = e => '<span class="feed-autor" style="background:#EDE9FE;color:#4C1D95;font-weight:700;border:1px solid #DDD6FE;border-radius:999px;padding:3px 12px 3px 4px;white-space:nowrap">' +
     miniAvatarHtml(e.nome || e.login) + esc(e.nome || e.login) + '</span>';
-  return '<section class="activity note"><div class="note-head"><p class="lbl">Bloco de notas</p>' +
+  return '<section class="activity note" onclick="if(!event.target.closest(\'button\')){var c=document.getElementById(\'nota-nova\');if(c)c.focus();}"><div class="note-head"><p class="lbl">Bloco de notas</p>' +
     '<button type="button" class="note-clear" onclick="limparNota()">Limpar</button></div>' +
     '<div id="rascunho" style="flex:1 1 auto;min-height:0;overflow-y:auto;background:#fff;border:1px solid #E3DCF7;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">' +
     (entradas.length ? entradas.map((e, idx) =>
       '<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">' +
       '<span style="color:#2A2140;font-size:15px;line-height:1.5;white-space:pre-line">' + esc(e.t) + '</span>' + chip(e) +
       '<button type="button" title="Apagar esta observação" onclick="apagarEntradaNota(' + idx + ')" style="background:none;border:0;color:#B4343A;font-size:16px;cursor:pointer;padding:2px">×</button></div>').join('')
-      : '<span style="color:#8B84A8;font-size:15px">Nenhuma observação no bloco ainda.</span>') +
-    '<textarea id="nota-nova" rows="2" placeholder="Escreva aqui e aperte Enter para salvar com seu nome e foto. Shift+Enter quebra a linha sem salvar." ' +
+      : '') +
+    '<textarea id="nota-nova" rows="2" placeholder="Escreva e aperte Enter" ' +
     'onkeydown="if(event.key===\'Enter\' && !event.shiftKey){event.preventDefault();adicionarEntradaNota(event);}" ' +
     'style="border:0;outline:0;resize:none;font-size:15px;line-height:1.5;color:#2A2140;background:transparent;padding:2px 0;font-family:inherit"></textarea>' +
     '</div>' +
-    '<div class="note-foot"><span>O mesmo bloco para todos. Cada observação fica assinada por quem colocou. <small style="opacity:.6">(build notas-2)</small></span>' +
+    '<div class="note-foot"><span>O mesmo bloco para todos. Cada observação fica assinada por quem colocou.</span>' +
     '<span id="nota-status">' + esc(notaStatusTxt) + '</span></div></section>';
 }
 function gravarEntradasNota(entradas) {
