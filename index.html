@@ -1367,6 +1367,42 @@ body.out{padding:0!important;margin:0!important}
 body.out .shell{grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;margin:0!important;transform:none!important;position:static!important;left:auto!important;right:auto!important}
 body.out main{width:100%!important;max-width:none!important;margin:0!important;transform:none!important;position:static!important;left:auto!important;right:auto!important;justify-self:stretch!important;align-self:stretch!important}
 body.out .login{margin:auto!important;transform:none!important;position:relative!important;left:auto!important;right:auto!important;justify-self:center!important;align-self:center!important;flex:none!important}
+
+/* ===== Barra superior executiva (refatoração visual) ===== */
+.g3-top{align-items:center;gap:16px;flex-wrap:nowrap;padding:14px 18px}
+.g3-top .g-menu-btn{flex:none;width:44px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:13px}
+.g3-icone-menu{width:20px;height:20px}
+.g3-ident{flex:none;min-height:60px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.g3-ident-linha{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.g3-titulo{display:inline-flex;align-items:center;gap:9px;line-height:1.1;white-space:nowrap}
+.g3-icone-hotel{width:25px;height:25px;flex:none;color:#D97706}
+.g3-titulo .fg-logo-img{width:28px;height:28px;object-fit:contain;flex:none}
+.g3-selo{display:inline-flex;align-items:center;gap:6px;margin-left:0;padding:5px 11px;line-height:1;white-space:nowrap}
+.g3-icone-turno{width:14px;height:14px;flex:none}
+.g3-sub{margin-top:0;font-size:12.5px;line-height:1.25;color:#64748B;white-space:nowrap}
+.g3-ident .fg-hotel-sub{font-size:12px;color:#64748B;line-height:1.25}
+.g3-caixa{flex:none;height:60px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;background:rgba(236,253,245,.8);border:1px solid #A7F3D0;border-radius:16px;padding:8px 16px;color:#065F46;line-height:1.2;white-space:nowrap}
+.g3-caixa b{font-size:17px;color:#047857}
+.g3-caixa button{padding:2px 0 0;font-size:12.5px;line-height:1.2;text-align:left}
+.g3-checks{flex:1 1 auto;min-width:300px;max-width:430px;height:60px;box-sizing:border-box;align-content:center;gap:6px;position:relative}
+.g3-check{height:26px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 10px;font-size:11.5px;line-height:1;white-space:nowrap}
+.g3-check-info{position:relative;flex:none;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;color:#64748B;cursor:help;border-radius:50%;outline:none}
+.g3-check-info svg{width:16px;height:16px}
+.g3-check-info:hover,.g3-check-info:focus-visible{color:#0F2537;background:rgba(255,255,255,.75)}
+.g3-check-info::after{content:attr(data-tooltip);position:absolute;left:50%;top:calc(100% + 9px);transform:translate(-50%,-3px);width:max-content;max-width:230px;white-space:normal;background:#0F2537;color:#fff;border-radius:9px;padding:7px 10px;font:600 11.5px/1.35 Inter,sans-serif;box-shadow:0 10px 24px rgba(15,37,55,.28);opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease;z-index:60}
+.g3-check-info:hover::after,.g3-check-info:focus-visible::after{opacity:1;transform:translate(-50%,0)}
+.g3-top .g-acoes{margin-left:auto;flex:none;align-items:center;flex-wrap:nowrap}
+.g3-top .g-acoes .g-wa-icone{width:42px;height:42px;background:#059669;border:1px solid #059669;color:#fff;box-shadow:0 4px 12px rgba(5,150,105,.28);transition:background .16s ease,box-shadow .16s ease,transform .16s ease}
+.g3-top .g-acoes .g-wa-icone:hover{background:#047857;border-color:#047857;color:#fff;box-shadow:0 6px 16px rgba(4,120,87,.32)}
+.g3-top .g3-fechar{margin-left:0;flex:none;height:46px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;background:#0F2537;color:#fff;border:1px solid #0F2537;border-radius:14px;padding:0 20px;box-shadow:0 8px 20px rgba(15,37,55,.24);white-space:nowrap}
+.g3-top .g3-fechar:hover{background:#132A46}
+.g3-top #fg-btn{flex:none;height:46px;box-sizing:border-box;background:rgba(255,255,255,.7);color:#0F2537;border:1px solid rgba(15,37,55,.18);border-radius:14px;padding:0 17px;font:700 13px Inter,sans-serif;box-shadow:0 4px 14px rgba(15,37,55,.1);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.g3-top #fg-btn:hover{background:rgba(255,255,255,.92);border-color:rgba(217,119,6,.55);color:#0F2537}
+.fg-icone-ajustes{width:17px;height:17px;flex:none}
+@media(max-width:1700px){.g3-top{gap:12px;padding:14px}.g3-titulo{font-size:18px}.g3-ident-linha{gap:9px}.g3-caixa{padding:8px 13px}.g3-checks{min-width:255px;max-width:330px}.g3-check{padding:0 8px}.g3-top .g3-fechar{padding:0 15px}.g3-top #fg-btn{padding:0 13px}}
+@media(max-width:1450px){.g3-top{flex-wrap:wrap}.g3-checks{order:5;flex-basis:100%;max-width:none;height:auto;min-height:34px}.g3-top .g-acoes{margin-left:auto}}
+@media(max-width:900px){.g3-top{gap:12px;padding:14px}.g3-ident{min-height:0}.g3-ident-linha{flex-wrap:wrap;white-space:normal}.g3-titulo{white-space:normal}.g3-sub{white-space:normal}.g3-caixa{height:auto;min-height:58px}.g3-checks{order:initial;flex-basis:100%;min-width:0}.g3-top .g-acoes{margin-left:0}.g3-top .g3-fechar{width:auto}.g3-top #fg-btn{max-width:100%}}
+@media(max-width:560px){.g3-top .g3-fechar,.g3-top #fg-btn{flex:1 1 100%;width:100%}.g3-caixa{flex:1 1 100%}}
 </style>
 </head>
 <body class="out">
@@ -1556,7 +1592,7 @@ function loginDoToken() { /* só para achar o cache local certo; quem valida é 
   } catch (e) { return ''; }
 }
 function painelEsqueleto() {
-  return `<div class="painel feed-painel" aria-busy="true"><div class="g3-top"><span class="g3-titulo">🏨 PASSAGEM DE PLANTÃO</span></div>
+  return `<div class="painel feed-painel" aria-busy="true"><div class="g3-top"><span class="g3-titulo"><svg class="g3-icone-hotel" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>PASSAGEM DE PLANTÃO</span></span></div>
   <p class="skel-txt">Carregando as observações do plantão…</p>
   <div class="skel skel-resumo"></div>
   <div class="feed-layout"><div class="feed-col">
@@ -2413,11 +2449,11 @@ function painel() {
     : '';
   return `<div class="painel feed-painel">
   <div class="g3-top">
-    <button type="button" class="g-menu-btn" onclick="alternarMenu()" aria-label="Abrir menu">☰</button>
-    <div><span class="g3-titulo">🏨 PASSAGEM DE PLANTÃO</span><span class="g3-selo">TURNO ${esc(turnoAtual.toUpperCase())} ${turnoAtual === 'Noturno' ? '🌙' : '☀️'}</span>
+    <button type="button" class="g-menu-btn" onclick="alternarMenu()" aria-label="Abrir menu"><svg class="g3-icone-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+    <div class="g3-ident"><div class="g3-ident-linha"><span class="g3-titulo"><svg class="g3-icone-hotel" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>PASSAGEM DE PLANTÃO</span></span><span class="g3-selo">${turnoAtual === 'Noturno' ? '<svg class="g3-icone-turno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>' : '<svg class="g3-icone-turno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'}<span>TURNO ${esc(turnoAtual.toUpperCase())}</span></span></div>
       <div class="g3-sub">Plantonista: ${esc(S.eu.nome || '')} · Data: ${fmt(hoje())}</div></div>
     <div class="g3-caixa">CAIXA DO DIA: <b>${last ? brl(last.caixa) : '—'}</b>${pode('fecharDia') ? '<button type="button" onclick="abrirFecharDia()">+ Registrar Movimentação</button>' : ''}</div>
-    <div class="g3-checks">${checks}<small>Conferência só nesta tela — não grava no sistema.</small></div>
+    <div class="g3-checks">${checks}<span class="g3-check-info" tabindex="0" role="note" aria-label="Conferência só nesta tela — não grava no sistema." data-tooltip="Conferência só nesta tela — não grava no sistema."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
     <div class="g-acoes">${acoes}</div>
     ${pode('fecharDia') ? '<button type="button" class="g3-fechar" onclick="abrirFecharDia()">Assumir / Fechar Plantão</button>' : ''}
   </div>
@@ -5913,12 +5949,12 @@ function pedirTexto(msg) {
       var sig=nome+'|'+(tema.logo||'');
       if(titulo.getAttribute('data-fg-sig')!==sig){
         titulo.setAttribute('data-fg-sig',sig);
-        titulo.innerHTML=(tema.logo?'<img class="fg-logo-img" alt="Logo do hotel">':'🏨 ')+escH(nome);
+        titulo.innerHTML=(tema.logo?'<img class="fg-logo-img" alt="Logo do hotel">':'<svg class="g3-icone-hotel" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>')+'<span>'+escH(nome)+'</span>';
         if(tema.logo){ var im=titulo.querySelector('img'); if(im) im.src=tema.logo; }
       }
-      var pai=titulo.parentElement, subEl=pai?pai.querySelector('.fg-hotel-sub'):null;
+      var pai=titulo.closest('.g3-ident')||titulo.parentElement, subEl=pai?pai.querySelector('.fg-hotel-sub'):null;
       if(tema.subtitulo){
-        if(!subEl&&pai){ subEl=document.createElement('div'); subEl.className='fg-hotel-sub'; pai.insertBefore(subEl,titulo.nextSibling); }
+        if(!subEl&&pai){ subEl=document.createElement('div'); subEl.className='fg-hotel-sub'; var ref=pai.querySelector('.g3-sub'); pai.insertBefore(subEl,ref||null); }
         if(subEl&&subEl.textContent!==tema.subtitulo) subEl.textContent=tema.subtitulo;
       } else if(subEl) subEl.remove();
     }
@@ -5978,8 +6014,8 @@ function pedirTexto(msg) {
     if(atuais.join('|')===tema.checklist.join('|')) return;
     var ligados={};
     [].slice.call(caixa.querySelectorAll('.g3-check.on')).forEach(function(x){ ligados[x.textContent.replace(/^✓\s*/,'')]=true; });
-    var nota=caixa.querySelector('small');
-    var notaTxt=nota?nota.textContent:'Conferência só nesta tela — não grava no sistema.';
+    var nota=caixa.querySelector('.g3-check-info,small');
+    var notaTxt=nota?(nota.getAttribute('data-tooltip')||nota.textContent):'Conferência só nesta tela — não grava no sistema.';
     caixa.innerHTML='';
     tema.checklist.forEach(function(item){
       var btn=document.createElement('button');
@@ -5988,7 +6024,7 @@ function pedirTexto(msg) {
       btn.textContent='✓ '+item;
       caixa.appendChild(btn);
     });
-    var sm=document.createElement('small'); sm.textContent=notaTxt; caixa.appendChild(sm);
+    var sm=document.createElement('span'); sm.className='g3-check-info'; sm.tabIndex=0; sm.setAttribute('role','note'); sm.setAttribute('aria-label',notaTxt); sm.setAttribute('data-tooltip',notaTxt); sm.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>'; caixa.appendChild(sm);
   }
   function aplicarTema(){ aplicarVars(); aplicarFundo(); aplicarIdentidade(); aplicarBlocos(); aplicarChecklist(); }
 
@@ -6630,7 +6666,7 @@ function pedirTexto(msg) {
   /* ---------- abrir/fechar + botao unico ---------- */
   var btn=document.createElement('button');
   btn.id='fg-btn'; btn.type='button';
-  btn.innerHTML='🎨 Personalizar Interface';
+  btn.innerHTML='<svg class="fg-icone-ajustes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg><span>Personalizar Interface</span>';
   btn.title='Theme & Layout Studio — só para o administrador geral';
   function posicionarBtn(){
     var ok=souChefe()&&!editando;
