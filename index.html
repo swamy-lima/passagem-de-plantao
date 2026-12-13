@@ -1128,6 +1128,16 @@ body.ss-editando .g3-bloco,body.ss-editando .feed-item,body.ss-editando aside,bo
 .ss-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .ss-acoes button{padding:12px 8px;border-radius:12px;border:1px solid #CBD5E1;background:#fff;font:700 13.5px Inter,sans-serif;color:#0F2537;cursor:pointer}
 .ss-acoes .ss-fechar{grid-column:1/-1;background:#0F2537;color:#fff;border-color:#0F2537}
+.ss-inteligente{background:linear-gradient(135deg,rgba(217,119,6,.14),rgba(5,150,105,.12));border:1px solid rgba(217,119,6,.45);border-radius:16px;padding:12px;margin-bottom:14px}
+.ss-inteligente h5{margin:0 0 8px;font:800 13px Inter,sans-serif;color:#0F2537;text-transform:uppercase;letter-spacing:.04em}
+.ss-harmonizar{width:100%;padding:13px;border:0;border-radius:12px;background:#B45309;color:#fff;font:800 14.5px Inter,sans-serif;cursor:pointer;margin-bottom:8px}
+.ss-presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.ss-presets button{padding:10px 6px;border-radius:12px;border:1px solid #CBD5E1;background:rgba(255,255,255,.85);font:700 12.5px Inter,sans-serif;color:#0F2537;cursor:pointer}
+.ss-igualar{width:100%;padding:11px;border-radius:12px;border:2px solid #059669;background:#fff;color:#047857;font:800 13.5px Inter,sans-serif;cursor:pointer}
+.ss-igualar:disabled{opacity:.45;cursor:not-allowed}
+.ss-sugestao{font-size:12.5px;line-height:1.45;color:#334155;background:rgba(255,255,255,.7);border-radius:10px;padding:9px 10px;margin:10px 0 0}
+.ss-leitura{font-size:13px;line-height:1.45;color:#991B1B;background:#FEF2F2;border:1px solid #FCA5A5;border-radius:12px;padding:10px;margin-bottom:14px}
+.ss-leitura button{display:block;width:100%;margin-top:8px;padding:11px;border:0;border-radius:10px;background:#DC2626;color:#fff;font:800 13.5px Inter,sans-serif;cursor:pointer}
 @media(max-width:760px){#ss-editor-painel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62vh;border-radius:22px 22px 0 0}#ss-editor-btn{bottom:84px}}
 </style>
 </head>
@@ -5467,7 +5477,7 @@ function pedirTexto(msg) {
       dados.estilos[k]=dados.estilos[k]||{}; dados.estilos[k][prop]=val;
       aplicarEm(el,dados.estilos[k]);
     });
-    salvar(); posicionarAlcas();
+    salvar(); posicionarAlcas(); atualizarAvisoLeitura();
     if(painel){ var inp=painel.querySelector('input[data-prop="'+prop+'"]');
       if(inp){ inp.value=val; var b=inp.closest('.ss-campo').querySelector('b'); if(b) b.textContent=val+inp.getAttribute('data-un'); } }
   }
@@ -5482,11 +5492,11 @@ function pedirTexto(msg) {
       var dx=e.clientX-x0, dy=e.clientY-y0, mudou=false;
       if(dir.indexOf('e')>=0||dir.indexOf('w')>=0){
         var novaLarguraPx=r0.width+(dir.indexOf('w')>=0?-dx:dx);
-        var pct=Math.max(10,Math.min(100,Math.round(novaLarguraPx/paiLargura*100)));
+        var pct=encaixarLargura(Math.max(10,Math.min(100,Math.round(novaLarguraPx/paiLargura*100))));
         aplicarProp('largura',pct); mudou=true;
       }
       if(dir.indexOf('s')>=0||dir.indexOf('n')>=0){
-        var novaAltura=Math.max(36,Math.min(Math.round(window.innerHeight*0.9),Math.round(r0.height+(dir.indexOf('n')>=0?-dy:dy))));
+        var novaAltura=encaixarAltura(Math.max(36,Math.min(Math.round(window.innerHeight*0.9),Math.round(r0.height+(dir.indexOf('n')>=0?-dy:dy)))));
         aplicarProp('altura',novaAltura); mudou=true;
       }
       if(mudou) e.preventDefault();
@@ -5496,12 +5506,128 @@ function pedirTexto(msg) {
     document.addEventListener('pointerup',soltar);
   }
 
+
+  /* ===== Inteligência do editor: harmonizar, presets, contraste, igualar, encaixe ===== */
+  function tipoDe(el){
+    if(!el||!el.classList) return 'outro';
+    if(el.tagName==='ASIDE') return 'menu';
+    if(el.classList.contains('g3-bloco')) return 'card';
+    if(el.classList.contains('feed-item')) return 'observacao';
+    if(el.tagName==='BUTTON') return 'botao';
+    if(/^H[1-4]$/.test(el.tagName)||el.classList.contains('g3-col-titulo')||el.classList.contains('g3-bloco-head')) return 'titulo';
+    return 'outro';
+  }
+  function valoresAtuais(el){
+    var k=chaveDe(el), est=dados.estilos[k]||{}, cs=getComputedStyle(el);
+    var corM=(cs.backgroundColor||'').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    var paiLargura=(el.parentElement?el.parentElement.getBoundingClientRect().width:0)||el.getBoundingClientRect().width||1;
+    return {
+      opacidade:est.opacidade!=null?est.opacidade:(corM&&corM[4]!=null?Math.round(+corM[4]*100):100),
+      fonte:est.fonte!=null?est.fonte:Math.round(parseFloat(cs.fontSize)||15),
+      borda:est.borda!=null?est.borda:Math.round(parseFloat(cs.borderTopWidth)||0),
+      raio:est.raio!=null?est.raio:Math.round(parseFloat(cs.borderTopLeftRadius)||0),
+      espaco:est.espaco!=null?est.espaco:Math.round(parseFloat(cs.paddingTop)||0),
+      largura:est.largura!=null?est.largura:Math.max(10,Math.min(100,Math.round(el.getBoundingClientRect().width/paiLargura*100))),
+      altura:est.altura!=null?est.altura:Math.round(el.getBoundingClientRect().height)
+    };
+  }
+  function sugestaoAtual(){
+    if(selecionados.length>1) return '💡 '+selecionados.length+' elementos selecionados: use “Igualar selecionados” pra deixar todos do mesmo tamanho, opacidade e fonte.';
+    if(!selecionados.length) return '💡 Sem selecionar nada, “Harmonizar tudo” equilibra cards, observações e menu de uma vez.';
+    var t=tipoDe(selecionados[0]);
+    if(t==='card') return '💡 Cards iguais deixam o painel equilibrado — selecione todos os cards e use “Igualar selecionados”.';
+    if(t==='observacao') return '💡 Fonte de 15px ou mais lê melhor no balcão, e fundo acima de 55% destaca o texto.';
+    if(t==='menu') return '💡 Menu mais transparente que os cards (uns 45%) mantém o foco nas colunas.';
+    if(t==='botao') return '💡 Botões com raio de 12–16px e fonte de 14px+ são fáceis de tocar no plantão.';
+    if(t==='titulo') return '💡 Títulos consistentes (mesma fonte nos três) organizam a leitura das colunas.';
+    return '💡 Ajuste com calma: opacidade mexe só no fundo, o texto continua legível.';
+  }
+  function blocoInteligente(){
+    return '<div class="ss-inteligente"><h5>✨ Editor inteligente</h5>'+
+      '<button type="button" class="ss-harmonizar" id="ss-harmonizar">✨ Harmonizar tudo</button>'+
+      '<div class="ss-presets">'+
+      '<button type="button" data-preset="vidro-leve">Vidro leve</button>'+
+      '<button type="button" data-preset="vidro-forte">Vidro forte</button>'+
+      '<button type="button" data-preset="compacto">Compacto</button>'+
+      '<button type="button" data-preset="conforto">Conforto</button></div>'+
+      '<button type="button" class="ss-igualar" id="ss-igualar"'+(selecionados.length>1?'':' disabled')+'>Igualar selecionados</button>'+
+      '<p class="ss-sugestao">'+sugestaoAtual()+'</p></div>'+
+      '<div id="ss-leitura"></div>';
+  }
+  var PRESETS={
+    'harmonizar':{card:{opacidade:55,borda:1,raio:20,fonte:15,espaco:14},observacao:{opacidade:68,borda:1,raio:16,fonte:15,espaco:12},menu:{opacidade:45,borda:1,raio:20,fonte:14,espaco:14}},
+    'vidro-leve':{card:{opacidade:45,borda:1,raio:20,fonte:15,espaco:14},observacao:{opacidade:58,borda:1,raio:16,fonte:15,espaco:12},menu:{opacidade:35,borda:1,raio:20,fonte:14,espaco:14}},
+    'vidro-forte':{card:{opacidade:78,borda:1,raio:18,fonte:15,espaco:14},observacao:{opacidade:88,borda:1,raio:14,fonte:15,espaco:12},menu:{opacidade:65,borda:1,raio:18,fonte:14,espaco:14}},
+    'compacto':{card:{opacidade:62,borda:1,raio:12,fonte:13,espaco:8},observacao:{opacidade:72,borda:1,raio:10,fonte:13,espaco:8},menu:{opacidade:50,borda:1,raio:12,fonte:13,espaco:10}},
+    'conforto':{card:{opacidade:60,borda:1,raio:22,fonte:17,espaco:18},observacao:{opacidade:75,borda:1,raio:18,fonte:17,espaco:16},menu:{opacidade:50,borda:1,raio:22,fonte:15,espaco:16}}
+  };
+  function aplicarConjunto(nome){
+    var cfg=PRESETS[nome]; if(!cfg) return;
+    foto(); ultimaFoto='';
+    var grupos={card:'.g3-bloco',observacao:'.feed-item',menu:'aside'};
+    Object.keys(grupos).forEach(function(tipo){
+      document.querySelectorAll(grupos[tipo]).forEach(function(el){
+        if(painel&&painel.contains(el)) return;
+        var k=chaveDe(el);
+        dados.estilos[k]=Object.assign({},dados.estilos[k]||{},cfg[tipo]);
+        aplicarEm(el,dados.estilos[k]);
+      });
+    });
+    salvar(); abrirPainel();
+    if(window.confirmacao) confirmacao(nome==='harmonizar'?'Painel harmonizado e salvo neste aparelho.':'Preset aplicado e salvo neste aparelho.');
+  }
+  function leituraFraca(){
+    return selecionados.some(function(el){
+      var v=valoresAtuais(el);
+      return (tipoDe(el)==='observacao'&&v.opacidade<35)||v.fonte<12;
+    });
+  }
+  function atualizarAvisoLeitura(){
+    if(!painel) return;
+    var caixa=painel.querySelector('#ss-leitura'); if(!caixa) return;
+    if(!leituraFraca()){ caixa.innerHTML=''; return; }
+    caixa.innerHTML='<div class="ss-leitura">⚠ <b>Leitura fraca</b> — fundo transparente demais ou fonte pequena pra ler no balcão.'+
+      '<button type="button" id="ss-corrigir-leitura">Corrigir leitura</button></div>';
+    caixa.querySelector('#ss-corrigir-leitura').addEventListener('click',corrigirLeitura);
+  }
+  function corrigirLeitura(){
+    foto(); ultimaFoto='';
+    selecionados.forEach(function(el){
+      var v=valoresAtuais(el), k=chaveDe(el);
+      dados.estilos[k]=dados.estilos[k]||{};
+      if(tipoDe(el)==='observacao'&&v.opacidade<55) dados.estilos[k].opacidade=55;
+      if(v.fonte<14) dados.estilos[k].fonte=14;
+      aplicarEm(el,dados.estilos[k]);
+    });
+    salvar(); abrirPainel();
+    if(window.confirmacao) confirmacao('Leitura corrigida: fundo e fonte no mínimo legível.');
+  }
+  function igualarSelecionados(){
+    if(selecionados.length<2) return;
+    var fonte=selecionados[selecionados.length-1], v=valoresAtuais(fonte);
+    foto(); ultimaFoto='';
+    ['largura','altura','opacidade','fonte','borda','raio','espaco'].forEach(function(prop){
+      aplicarProp(prop,v[prop]);
+    });
+    abrirPainel();
+    if(window.confirmacao) confirmacao('Selecionados igualados ao último elemento.');
+  }
+  function encaixarLargura(pct){
+    var marcos=[25,33,50,66,75,100];
+    for(var i=0;i<marcos.length;i++) if(Math.abs(pct-marcos[i])<=3) return marcos[i];
+    return pct;
+  }
+  function encaixarAltura(px){
+    var marco=Math.round(px/20)*20;
+    return Math.abs(px-marco)<=8?Math.max(36,marco):px;
+  }
+
   function abrirPainel(){
     fecharPainelSemLimpar();
     painel=document.createElement('div'); painel.id='ss-editor-painel';
     if(!selecionados.length){
       painel.innerHTML='<h4>✏️ Editor visual</h4><p class="ss-aviso">Toque num card, observação, menu, título ou botão pra selecionar e ajustar aqui. Shift/Ctrl+clique soma elementos.</p>'+
-        botoesSelecao()+
+        botoesSelecao()+blocoInteligente()+
         '<p class="ss-aviso">Os ajustes ficam salvos neste aparelho/navegador.</p>'+
         '<div class="ss-acoes"><button type="button" id="ss-salvar" style="background:#059669;color:#fff;font-weight:800">💾 Salvar alterações</button><button type="button" id="ss-desfazer">↩ Desfazer último</button><button type="button" id="ss-restaurar">Restaurar tudo</button>'+
         '<button type="button" class="ss-fechar" id="ss-fechar">Fechar editor</button></div>';
@@ -5522,7 +5648,7 @@ function pedirTexto(msg) {
     var no=varios?null:noTexto(el);
     var alvo=varios?(selecionados.length+' elementos selecionados'):nomeDe(el);
     painel.innerHTML='<h4>✏️ Editor visual</h4><div class="ss-alvo">'+alvo.replace(/</g,'&lt;')+'</div>'+
-      botoesSelecao()+
+      botoesSelecao()+blocoInteligente()+
       '<p class="ss-aviso">Ajustes ao vivo em '+(varios?'todos os selecionados':'o selecionado')+', salvos neste aparelho/navegador. Arraste as alças douradas nos cantos/bordas pra redimensionar.</p>'+
       campo('largura','Largura',10,100,larguraAtual,'%')+
       campo('altura','Altura',36,700,Math.max(36,Math.min(700,alturaAtual)),'px')+
@@ -5547,7 +5673,7 @@ function pedirTexto(msg) {
     if(lab&&no) lab.addEventListener('input',function(){
       fotoUmaVez(k+'label'); no.textContent=lab.value; dados.labels[k]=lab.value; salvar();
     });
-    posicionarAlcas();
+    posicionarAlcas(); atualizarAvisoLeitura();
   }
   var ultimaFoto='';
   function fotoUmaVez(tag){ if(ultimaFoto!==tag){ foto(); ultimaFoto=tag; } }
@@ -5565,6 +5691,13 @@ function pedirTexto(msg) {
     if(tc) tc.addEventListener('click',function(){ selecionarTodos('.g3-bloco'); });
     var to=painel.querySelector('#ss-todas-obs');
     if(to) to.addEventListener('click',function(){ selecionarTodos('.feed-item'); });
+    var hz=painel.querySelector('#ss-harmonizar');
+    if(hz) hz.addEventListener('click',function(){ aplicarConjunto('harmonizar'); });
+    painel.querySelectorAll('[data-preset]').forEach(function(b){
+      b.addEventListener('click',function(){ aplicarConjunto(b.getAttribute('data-preset')); });
+    });
+    var ig=painel.querySelector('#ss-igualar');
+    if(ig) ig.addEventListener('click',igualarSelecionados);
     var lp=painel.querySelector('#ss-limpar-sel');
     if(lp) lp.addEventListener('click',function(){ limparSelecao(); abrirPainel(); });
     var d=painel.querySelector('#ss-desfazer');
