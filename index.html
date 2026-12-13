@@ -8188,5 +8188,46 @@ body.out .err{margin:14px 0 0!important}
 @media(max-width:560px){body.out main{padding:14px!important}body.out .login-form{padding:34px 24px 30px!important}}
 @media(max-height:700px){body.out .login-form{padding:28px 32px 26px!important}body.out .login-form h2{margin-bottom:22px!important}}
 </style>
+
+<style id="cabecalho-sobreposicao-css">
+/* Correcao sobreposicao: faixa do tempo cobria o selo TURNO e encostava
+   na caixa. Causa: titulo+selo em linha nowrap estouravam a coluna da
+   identidade (max 400px, 330px <=1500px) e o selo deslizava pra baixo
+   da faixa; caixa na linha logo abaixo, sem respiro.
+   Correcao: identidade mais larga, linha pode quebrar dentro da propria
+   coluna, respiro entre faixa e caixa, e fora do editor nenhum ajuste
+   salvo (transform) desloca faixa/identidade/caixa. Limite do desenho
+   mantido: faixa da coluna da caixa ate a borda direita do topo. */
+.g3-top.cabecalho-tempo{
+  grid-template-columns:44px minmax(368px,428px) 158px minmax(240px,1fr) 42px auto auto auto;
+  column-gap:16px;row-gap:14px;
+}
+body:not(.fg-editando) .g3-top.cabecalho-tempo #motiva,
+body:not(.fg-editando) .g3-top.cabecalho-tempo .g3-ident,
+body:not(.fg-editando) .g3-top.cabecalho-tempo .g3-caixa{transform:none!important}
+.g3-top.cabecalho-tempo .g3-ident{position:relative;z-index:2;overflow:hidden}
+.g3-top.cabecalho-tempo .g3-ident-linha{flex-wrap:wrap;white-space:normal;row-gap:6px}
+.g3-top.cabecalho-tempo .g3-titulo{font-size:18px}
+.g3-top.cabecalho-tempo .g3-selo{flex:none}
+.g3-top.cabecalho-tempo #motiva{position:relative;z-index:1;margin-bottom:2px!important}
+.g3-top.cabecalho-tempo .g3-caixa{margin-top:2px;align-self:start}
+@media(max-width:1500px){
+  .g3-top.cabecalho-tempo{
+    grid-template-columns:44px minmax(348px,392px) 146px minmax(205px,1fr) 42px auto auto auto;
+    column-gap:14px;row-gap:12px;
+  }
+  .g3-top.cabecalho-tempo .g3-titulo{font-size:16.5px}
+  .g3-top.cabecalho-tempo .g3-selo{font-size:11px;padding:4px 9px}
+}
+@media(max-width:1220px){
+  .g3-top.cabecalho-tempo{
+    grid-template-columns:44px minmax(320px,360px) 146px minmax(0,1fr) auto auto;
+  }
+  .g3-top.cabecalho-tempo .g3-titulo{font-size:16px}
+}
+@media(max-width:900px){
+  .g3-top.cabecalho-tempo{grid-template-columns:44px minmax(0,1fr) auto;row-gap:12px}
+}
+</style>
 </body>
 </html>
