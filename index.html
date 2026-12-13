@@ -1360,6 +1360,13 @@ body.out aside{display:none!important}
 body.out main{display:flex!important;align-items:center!important;justify-content:center!important;height:100dvh!important;min-height:0!important;overflow:hidden!important;padding:18px!important;background:transparent!important;backdrop-filter:none!important}
 body.out .login{width:min(460px,100%)!important;margin:auto!important;max-height:calc(100dvh - 36px);overflow:hidden}
 @media(max-height:700px){body.out .login-form{padding:20px 26px 16px}body.out .login-sub{margin-bottom:10px}body.out .login-banner{margin-top:10px}}
+/* Login SEMPRE centralizado, independente do editor/localStorage:
+   larguraPx do card/menu gravava grid inline !important no .shell e o
+   login caia na 1a coluna. CSS aqui + limpeza do inline no JS. */
+body.out{padding:0!important;margin:0!important}
+body.out .shell{grid-template-columns:minmax(0,1fr)!important;width:100%!important;max-width:none!important;margin:0!important;transform:none!important;position:static!important;left:auto!important;right:auto!important}
+body.out main{width:100%!important;max-width:none!important;margin:0!important;transform:none!important;position:static!important;left:auto!important;right:auto!important;justify-self:stretch!important;align-self:stretch!important}
+body.out .login{margin:auto!important;transform:none!important;position:relative!important;left:auto!important;right:auto!important;justify-self:center!important;align-self:center!important;flex:none!important}
 </style>
 </head>
 <body class="out">
@@ -2983,6 +2990,13 @@ function glassSenha(b){const i=document.getElementById('sh');if(i)i.type=i.type=
 function telaLogin(msg, loginDigitado) {
   const oculta = document.getElementById('oculta-login-sessao'); if (oculta) oculta.remove(); /* sem isso o login montado apos Sair fica display:none */
   document.body.classList.add('out');
+  document.body.classList.remove('fg-editando','fg-camadas-abertas','menu-aberto');
+  /* inline !important do editor (grid do shell / transform do main) vence
+     o CSS do login: limpar pra centralizar sempre, sem apagar o salvo */
+  const shellLogin = document.querySelector('.shell');
+  if (shellLogin) ['grid-template-columns','width','max-width','margin','transform','position','left','right'].forEach(p => shellLogin.style.removeProperty(p));
+  const mainLogin = document.getElementById('app');
+  if (mainLogin) ['width','max-width','margin','transform','position','left','right','flex','align-self'].forEach(p => mainLogin.style.removeProperty(p));
   $('#app').innerHTML = `<form class="login" onsubmit="doLogin(event)">
     <div class="login-form"><div class="login-icone" aria-hidden="true">🏨</div><h2>PASSAGEM DE PLANTÃO</h2><p class="login-sub">Acesso Operacional • Recepção &amp; Gestão</p>
     <label for="lg">Usuário ou Matrícula</label><div class="campo-icone"><span aria-hidden="true">👤</span><input id="lg" autocapitalize="none" autocomplete="off" required onfocus="aquecer()" value="${esc(loginDigitado || '')}"></div>
@@ -5716,7 +5730,17 @@ function pedirTexto(msg) {
       }
     });
   }
+  function loginAberto(){ return document.body.classList.contains('out'); }
+  function limparForcaLogin(){
+    /* deslogado: nenhum ajuste do editor pode deslocar o login.
+       O salvo em localStorage fica intacto e volta ao entrar. */
+    var props=['grid-template-columns','width','max-width','min-width','margin','transform','position','left','right','flex','align-self'];
+    [document.querySelector('.shell'),document.getElementById('app'),document.querySelector('.login')].forEach(function(el){
+      if(el&&el.style) props.forEach(function(p){ el.style.removeProperty(p); });
+    });
+  }
   function aplicarLarguraLateral(){
+    if(loginAberto()){ limparForcaLogin(); return; }
     var shell=document.querySelector('.shell'), aside=document.querySelector('aside');
     if(!shell||!aside) return;
     var col=colunaLateralPx();
@@ -5742,7 +5766,7 @@ function pedirTexto(msg) {
     }
   }
   function aplicarEm(el,est){
-    if(!est) return;
+    if(!est||loginAberto()) return;
     if(aplicados.indexOf(el)<0) aplicados.push(el);
     if(est.corFundo||est.opacidade!=null){
       var rgb=hexRgb(est.corFundo);
@@ -5808,6 +5832,7 @@ function pedirTexto(msg) {
       .filter(function(el){ return !noEditor(el); });
   }
   function reaplicar(){
+    if(loginAberto()){ limparForcaLogin(); return; }
     alvosSistema().forEach(function(el){
       var k=chaveDe(el);
       if(dados.estilos[k]) aplicarEm(el,dados.estilos[k]);
