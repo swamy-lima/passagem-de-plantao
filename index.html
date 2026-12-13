@@ -1536,6 +1536,21 @@ body.out #notif-checkout,body.out #notif-checkout-pill{display:none!important}
  @media(prefers-reduced-motion:reduce){.seta-menu{animation:none!important}}
 }
 </style>
+<style id="seta-so">
+/* Recolhido: hover/foco na barra/fundo NAO expande - so a seta dispara
+   .menu-expandido. Expandido usa as regras .menu-expandido existentes;
+   sair do menu remove a classe e volta so a seta. */
+@media(min-width:861px){
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .shell,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .shell:has(>aside:hover),
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .shell:has(>aside:focus-within){grid-template-columns:44px minmax(0,1fr)!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:hover,
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside:focus-within{width:44px!important;min-width:44px!important;padding:12px 6px!important;align-items:center;justify-content:center;cursor:default}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside>*:not(.seta-menu){display:none!important}
+ body:not(.out):not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside .seta-menu{display:flex;align-items:center;justify-content:center;width:34px;height:64px;margin:auto;border-radius:14px;border:1px solid rgba(217,119,6,.45);background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,251,235,.75));color:#D97706;cursor:pointer;box-shadow:0 8px 22px rgba(15,37,55,.16);animation:seta-pulso 1.8s ease-in-out infinite}
+}
+</style>
 </head>
 <body class="out">
 <script>try{if(sessionStorage.getItem('tk')&&sessionStorage.getItem('tk_url')===location.href){document.body.classList.remove('out');document.write('<style id="oculta-login-sessao">.login{display:none!important}</style>');}}catch(e){}</script>
@@ -7462,10 +7477,10 @@ function menuRetratil(){
    aside.style.removeProperty('width'); aside.style.removeProperty('max-width'); aside.style.removeProperty('min-width');
    document.body.classList.add('menu-expandido'); }
  function recolher(){ document.body.classList.remove('menu-expandido'); }
- aside.addEventListener('mouseenter',expandir);
- aside.addEventListener('mouseleave',recolher);
- aside.addEventListener('focusin',expandir);
- aside.addEventListener('focusout',function(e){ if(!aside.contains(e.relatedTarget))recolher(); });
+ /* Seta-so: hover/foco na barra recolhida NAO expande; quem dispara e
+    a seta (script proprio). Expandido, sair do menu recolhe. */
+ aside.addEventListener('mouseleave',function(){ if(!aside.contains(document.activeElement))recolher(); });
+ aside.addEventListener('focusout',function(e){ if(e.relatedTarget&&!aside.contains(e.relatedTarget)&&!aside.matches(':hover'))recolher(); });
 }
 /* ---------- Histórico de resolvidos ---------- */
 var histF={turno:'atual',data:'',cat:'',q:''};
@@ -7696,10 +7711,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
   aside.insertBefore(b,aside.firstChild);
   function pode(){return window.innerWidth>860&&!document.body.classList.contains('out')&&!document.body.classList.contains('dispositivo-movel')&&!document.body.classList.contains('fg-editando');}
-  b.addEventListener('click',function(e){ if(!pode())return; e.stopPropagation();
+  function abrirSeta(){ if(!pode())return;
     var shell=document.querySelector('.shell'); if(shell)shell.style.removeProperty('grid-template-columns');
     aside.style.removeProperty('width'); aside.style.removeProperty('max-width'); aside.style.removeProperty('min-width');
-    document.body.classList.add('menu-expandido'); });
+    document.body.classList.add('menu-expandido'); }
+  b.addEventListener('mouseenter',abrirSeta);
+  b.addEventListener('focus',abrirSeta);
+  b.addEventListener('click',function(e){ e.stopPropagation(); abrirSeta(); });
   document.addEventListener('pointerdown',function(e){
     if(document.body.classList.contains('menu-expandido')&&!aside.contains(e.target)&&e.pointerType!=='mouse')
       document.body.classList.remove('menu-expandido'); });
