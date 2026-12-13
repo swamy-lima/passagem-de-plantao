@@ -1259,6 +1259,22 @@ aside nav button{font-size:var(--menu-fonte,14.5px);padding:var(--menu-pad-y,13p
 aside.fg-lateral-individual>nav,aside.fg-lateral-individual>.side-user,aside.fg-lateral-individual>.side-logo{width:var(--fg-lateral-original,263px)!important;max-width:100%!important;align-self:flex-start;box-sizing:border-box}
 aside{max-width:100%;box-sizing:border-box;overflow-x:hidden;scrollbar-width:none}
 aside::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* ===== Card do tempo sem borda: imagem preenche o card inteiro ===== */
+#motiva.side-motiva{border:0!important;padding:0!important;margin:0;background:#1b1440;border-radius:22px;overflow:hidden!important;position:relative;display:flex;flex-direction:column;box-shadow:none}
+#motiva .cv-palco{flex:1 1 auto;width:100%;min-height:0;margin:0;padding:0;border:0;border-radius:inherit;overflow:hidden}
+#motiva .cv-slide{inset:0;margin:0;border:0;border-radius:inherit}
+#motiva .cv-motiva,#motiva .cv-tempo{padding:0!important}
+#motiva .cv-motiva-fundo,#motiva .cv-fotos,#motiva .cv-fotos img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;margin:0;padding:0}
+#motiva .cv-dots{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);margin:0;width:max-content;z-index:6;background:rgba(255,255,255,.88);border:0;border-radius:99px;padding:6px 9px;box-shadow:0 6px 16px rgba(15,37,55,.28)}
+#motiva .cv-motiva-conteudo{bottom:44px}
+#motiva .cv-tempo-conteudo{padding:20px 20px 52px}
+#motiva .cv-spotify{padding:0!important;background:#121212}
+#motiva .cv-spotify iframe{width:100%;height:100%;min-height:0;border:0;border-radius:0;display:block}
+#motiva #cv-spotify-box{height:100%;min-height:0}
+#motiva .cv-login{padding:18px 18px 52px;color:#fff}
+#motiva .cv-login p{color:#E7E7E7}
+#motiva .cv-spotify-link{left:0;right:0;top:0;height:100%}
 </style>
 </head>
 <body class="out">
