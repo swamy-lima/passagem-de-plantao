@@ -1128,7 +1128,9 @@ body.out #fg-btn{display:none!important}
 /* Modo edicao: canvas encolhe entre os paineis (estilo Figma) */
 body.fg-editando{padding-top:58px!important;padding-right:394px!important}
 body.fg-editando.fg-camadas-abertas{padding-left:234px!important}
-body.fg-editando .g3-bloco,body.fg-editando .feed-item,body.fg-editando aside,body.fg-editando .side-motiva,body.fg-editando button,body.fg-editando .g3-col-titulo,body.fg-editando .g3-bloco-head{cursor:pointer!important}
+body.fg-editando .g3-bloco,body.fg-editando .feed-item,body.fg-editando aside,body.fg-editando .side-motiva,body.fg-editando button,body.fg-editando .g3-col-titulo,body.fg-editando .g3-bloco-head{cursor:grab!important;touch-action:none}
+body.fg-editando .fg-selecionado{cursor:move!important}
+body.fg-movendo,body.fg-movendo *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 .fg-selecionado{outline:1.5px solid #0D99FF!important;outline-offset:1px!important}
 .fg-alca{position:fixed;z-index:3200;width:10px;height:10px;margin:-5px 0 0 -5px;background:#fff;border:1.5px solid #0D99FF;border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.35);touch-action:none}
 .fg-alca::after{content:'';position:absolute;inset:-9px}
@@ -5494,7 +5496,7 @@ function pedirTexto(msg) {
     if(el.id) return '#'+el.id;
     if(el.classList&&el.classList.contains('feed-item')&&el.getAttribute('data-id')) return 'obs:'+el.getAttribute('data-id');
     if(el.tagName==='ASIDE') return 'menu-lateral';
-    var cls=(el.className&&typeof el.className==='string')?el.className.split(/\s+/).filter(function(c){return c&&c!=='fg-selecionado'&&c!=='ss-selecionado';}).slice(0,2).join('.'):'';
+    var cls=(el.className&&typeof el.className==='string')?el.className.split(/\s+/).filter(function(c){return c&&c!=='fg-selecionado'&&c!=='ss-selecionado'&&c!=='fg-movendo';}).slice(0,2).join('.'):'';
     var base=el.tagName.toLowerCase()+(cls?'.'+cls:'');
     if(el.classList&&(el.classList.contains('g3-bloco')||el.classList.contains('g3-bloco-head')||el.classList.contains('g3-col-titulo')||el.classList.contains('g3-top'))||el.tagName==='BUTTON'||/^H[1-4]$/.test(el.tagName)){
       var cab=el.querySelector?el.querySelector('.g3-bloco-head'):null;
@@ -5531,7 +5533,7 @@ function pedirTexto(msg) {
 
   /* ---------- aplicar ajustes por elemento ---------- */
   var PROPS_INLINE=['background-color','background-image','font-size','border-width','border-style','border-color',
-    'border-radius','padding','width','max-width','min-width','height','max-height','overflow-y','box-sizing','color','font-weight','box-shadow','flex','min-height','align-self'];
+    'border-radius','padding','width','max-width','min-width','height','max-height','overflow-y','box-sizing','color','font-weight','box-shadow','flex','min-height','align-self','transform'];
   /* Card do tempo/menu: largura em % trava em 100% da lateral fixa (292px).
      Largura deles e em px. Redimensionamento INDIVIDUAL: a coluna pode abrir
      espaco pro card, mas nav/botoes/perfil/logo NAO acompanham o aumento —
@@ -5628,6 +5630,13 @@ function pedirTexto(msg) {
           palco.style.setProperty('height','auto','important');
           palco.style.setProperty('min-height','0','important'); }
       } }
+    /* Mover elemento: deslocamento visual via transform — o layout dos
+       vizinhos nao muda, so este elemento sai do lugar (individual). */
+    if(est.moverX!=null||est.moverY!=null){
+      var mx=+est.moverX||0, my=+est.moverY||0;
+      if(mx||my) el.style.setProperty('transform','translate('+mx+'px,'+my+'px)','important');
+      else el.style.removeProperty('transform');
+    }
     if(est.corTexto||est.negrito!=null){
       var alvos=[el].concat([].slice.call(el.querySelectorAll('*')));
       alvos.forEach(function(x){
@@ -5687,7 +5696,9 @@ function pedirTexto(msg) {
       corBorda:est.corBorda||(corB?rgbHex(corB.r,corB.g,corB.b):'#0d99ff'),
       negrito:est.negrito!=null?!!est.negrito:(parseInt(cs.fontWeight,10)>=700),
       sombra:est.sombra!=null?!!est.sombra:false,
-      sombraInt:est.sombraInt!=null?est.sombraInt:40
+      sombraInt:est.sombraInt!=null?est.sombraInt:40,
+      moverX:est.moverX!=null?+est.moverX||0:0,
+      moverY:est.moverY!=null?+est.moverY||0:0
     };
   }
 
@@ -5996,9 +6007,7 @@ function pedirTexto(msg) {
       });
     }
     alcas.forEach(function(a){ var pt=pontos[a.getAttribute('data-dir')]; a.style.left=pt[0]+'px'; a.style.top=pt[1]+'px'; });
-    var xy=document.getElementById('fg-xy');
-    if(xy) xy.innerHTML='<div class="fg-num ro"><i>X</i><input readonly value="'+Math.round(r.left+window.scrollX)+'"><em>px</em></div>'+
-      '<div class="fg-num ro"><i>Y</i><input readonly value="'+Math.round(r.top+window.scrollY)+'"><em>px</em></div>';
+    sincronizarMover();
   }
   function iniciarArrasto(ev,dir){
     ev.preventDefault(); ev.stopPropagation();
@@ -6048,6 +6057,119 @@ function pedirTexto(msg) {
     document.addEventListener('pointercancel',soltar);
   }
 
+  /* ---------- mover elemento: arrastar pelo corpo (so no editor) ----------
+     Deslocamento X/Y salvo em dados.estilos[k].moverX/moverY (ss-editor-visual),
+     aplicado via transform: vizinhos nao se mexem. Snap de 8px + guias de
+     alinhamento com as bordas/centros dos outros blocos. Fora do editor nada
+     muda: arrastar observacao entre categorias continua como era. */
+  var ignorarCliqueMover=false;
+  function sincronizarMover(){
+    if(!selecionados.length) return;
+    var v=valoresAtuais(selecionados[selecionados.length-1]);
+    [['x',v.moverX],['y',v.moverY]].forEach(function(par){
+      var inp=document.querySelector('[data-mover="'+par[0]+'"]');
+      if(inp&&document.activeElement!==inp&&+inp.value!==par[1]) inp.value=par[1];
+    });
+    var btn=document.querySelector('[data-acao="voltar-posicao"]');
+    if(btn) btn.disabled=!(v.moverX||v.moverY);
+  }
+  function voltarPosicaoOriginal(){
+    if(!selecionados.length) return;
+    foto(); ultimaFoto='';
+    selecionados.forEach(function(el){
+      var k=chaveDe(el), est=dados.estilos[k];
+      if(est){ delete est.moverX; delete est.moverY; }
+      el.style.removeProperty('transform');
+    });
+    salvarElementos(); posicionarAlcas(); sincronizarMover();
+    toast('Elemento de volta à posição original.');
+  }
+  function resolverAlvo(e){
+    return e.target.closest('.side-motiva')||e.target.closest('.feed-item,.g3-bloco-head,.g3-col-titulo,button,h1,h2,h3,h4,.g3-bloco,.g3-top,aside')||null;
+  }
+  function iniciarMover(e){
+    if(!editando||noEditor(e.target)) return;
+    if(e.button!=null&&e.button!==0) return; /* so botao principal / toque */
+    if(multi||e.shiftKey||e.ctrlKey||e.metaKey) return; /* somar selecao e do clique */
+    /* elemento ja selecionado contendo o alvo manda (arrastar o card
+       selecionado por qualquer parte dele); senao, o elemento sob o dedo */
+    var dentro=selecionados.filter(function(el){ return el.contains(e.target); });
+    var alvo=dentro.length?dentro[dentro.length-1]:resolverAlvo(e);
+    if(!alvo||alvo===document.body||alvo===document.documentElement) return;
+    var x0=e.clientX, y0=e.clientY, ativo=false, grupo=null, linhasX=[], linhasY=[];
+    var limiar=e.pointerType==='touch'?6:4;
+    function ativar(){
+      ativo=true;
+      if(selecionados.indexOf(alvo)<0) selecionar(alvo,false);
+      grupo=selecionados.map(function(el){
+        var est=dados.estilos[chaveDe(el)]||{};
+        return {el:el,k:chaveDe(el),ox:+est.moverX||0,oy:+est.moverY||0,r:el.getBoundingClientRect()};
+      });
+      /* linhas de alinhamento dos outros blocos (sem os movidos nem parentes) */
+      document.querySelectorAll('.g3-bloco,.g3-top,.g3-col-titulo,aside,.side-motiva').forEach(function(el){
+        if(noEditor(el)) return;
+        if(grupo.some(function(g){ return g.el===el||g.el.contains(el)||el.contains(g.el); })) return;
+        var r=el.getBoundingClientRect();
+        if(!r.width&&!r.height) return;
+        linhasX.push(r.left,r.left+r.width/2,r.right);
+        linhasY.push(r.top,r.top+r.height/2,r.bottom);
+      });
+      foto(); ultimaFoto='';
+      document.body.classList.add('fg-movendo');
+      grupo.forEach(function(g){ g.el.classList.add('fg-movendo'); });
+    }
+    function encaixar(bruto,linhas,ref){ /* ref: [inicio,centro,fim] do elemento movido */
+      var melhor=null;
+      ref.forEach(function(pos){
+        linhas.forEach(function(linha){
+          var ajuste=linha-pos;
+          if(Math.abs(ajuste)<=6&&(!melhor||Math.abs(ajuste)<Math.abs(melhor.ajuste)))
+            melhor={ajuste:ajuste,linha:linha};
+        });
+      });
+      if(melhor) return {valor:bruto+melhor.ajuste,guia:melhor.linha};
+      return {valor:Math.round(bruto/8)*8,guia:null}; /* snap 8px */
+    }
+    function mover(ev){
+      var dx=ev.clientX-x0, dy=ev.clientY-y0;
+      if(!ativo){
+        if(Math.abs(dx)<limiar&&Math.abs(dy)<limiar) return;
+        ativar();
+      }
+      ev.preventDefault();
+      var g0=grupo[grupo.length-1];
+      var ex=encaixar(g0.ox+dx,linhasX,[g0.r.left+dx,g0.r.left+g0.r.width/2+dx,g0.r.right+dx]);
+      var ey=encaixar(g0.oy+dy,linhasY,[g0.r.top+dy,g0.r.top+g0.r.height/2+dy,g0.r.bottom+dy]);
+      var ddx=ex.valor-g0.ox, ddy=ey.valor-g0.oy;
+      grupo.forEach(function(g){
+        dados.estilos[g.k]=dados.estilos[g.k]||{};
+        dados.estilos[g.k].moverX=g.ox+ddx;
+        dados.estilos[g.k].moverY=g.oy+ddy;
+        aplicarEm(g.el,dados.estilos[g.k]);
+      });
+      if(ex.guia!=null) mostrarGuia(true,ex.guia);
+      else { var gv=document.getElementById('fg-guia-v'); if(gv) gv.style.display='none'; }
+      if(ey.guia!=null) mostrarGuia(false,ey.guia);
+      else { var gh=document.getElementById('fg-guia-h'); if(gh) gh.style.display='none'; }
+      salvarElementos(); posicionarAlcas();
+    }
+    function soltar(){
+      document.removeEventListener('pointermove',mover);
+      document.removeEventListener('pointerup',soltar);
+      document.removeEventListener('pointercancel',soltar);
+      if(ativo){
+        ignorarCliqueMover=true; /* o clique seguinte nao reseleciona por cima */
+        setTimeout(function(){ ignorarCliqueMover=false; },350);
+        document.body.classList.remove('fg-movendo');
+        if(grupo) grupo.forEach(function(g){ g.el.classList.remove('fg-movendo'); });
+        esconderGuias(); posicionarAlcas(); sincronizarMover();
+      }
+    }
+    document.addEventListener('pointermove',mover);
+    document.addEventListener('pointerup',soltar);
+    document.addEventListener('pointercancel',soltar);
+  }
+
   /* ---------- drawer: helpers de campo ---------- */
   function secao(titulo,conteudo,aberta){
     return '<details class="fg-secao"'+(aberta===false?'':' open')+'><summary>'+titulo+'</summary>'+conteudo+'</details>';
@@ -6091,7 +6213,7 @@ function pedirTexto(msg) {
   function abaElemento(){
     var html='<h3 class="fg-aba-titulo">Elemento</h3>';
     if(!selecionados.length){
-      html+='<p class="fg-aviso">Clique num card, observação, menu, título ou botão — ou escolha na lista de Camadas à esquerda. Shift/Ctrl/Cmd+clique soma elementos. Arraste as alças brancas pra redimensionar.</p>'+
+      html+='<p class="fg-aviso">Clique num card, observação, menu, título ou botão — ou escolha na lista de Camadas à esquerda. Shift/Ctrl/Cmd+clique soma elementos. Arraste o elemento pelo corpo pra movimentar e as alças brancas pra redimensionar.</p>'+
         blocoSelecao()+blocoInteligente()+
         secao('Salvar & restaurar',
           '<button type="button" class="fg-btn fg-primario" data-acao="salvar">💾 Salvar alterações</button>'+
@@ -6103,12 +6225,14 @@ function pedirTexto(msg) {
     var no=varios?null:noTexto(el), k=chaveDe(el);
     var r=el.getBoundingClientRect();
     html+='<p class="fg-alvo">'+escH(varios?selecionados.length+' elementos selecionados':nomeDe(el))+'</p>'+
-      '<p class="fg-aviso">Ajustes ao vivo em '+(varios?'todos os selecionados':'o selecionado')+', salvos neste aparelho. Alças: cantos mudam largura e altura; laterais só largura; topo/base só altura. Encaixe: largura em 25/33/50/66/75/100%, altura de 20 em 20px.</p>'+
+      '<p class="fg-aviso">Ajustes ao vivo em '+(varios?'todos os selecionados':'o selecionado')+', salvos neste aparelho. Arraste o elemento pelo corpo pra movimentar (encaixe de 8px e guias de alinhamento); alças brancas redimensionam: cantos largura e altura, laterais só largura, topo/base só altura.</p>'+
       blocoSelecao()+
       secao('Layout',
-        '<div class="fg-grade2" id="fg-xy" style="margin-bottom:12px">'+
-        '<div class="fg-num ro"><i>X</i><input readonly value="'+Math.round(r.left+window.scrollX)+'"><em>px</em></div>'+
-        '<div class="fg-num ro"><i>Y</i><input readonly value="'+Math.round(r.top+window.scrollY)+'"><em>px</em></div></div>'+
+        '<div class="fg-grade2" id="fg-xy" style="margin-bottom:8px">'+
+        '<div class="fg-num"><i>X</i><input type="number" data-mover="x" step="8" value="'+v.moverX+'" aria-label="Deslocamento horizontal (X)"><em>px</em></div>'+
+        '<div class="fg-num"><i>Y</i><input type="number" data-mover="y" step="8" value="'+v.moverY+'" aria-label="Deslocamento vertical (Y)"><em>px</em></div></div>'+
+        '<p class="fg-aviso" style="margin-bottom:8px">X/Y = deslocamento a partir da posição original. Arraste pelo corpo ou digite o valor.</p>'+
+        '<button type="button" class="fg-btn" data-acao="voltar-posicao" style="margin-bottom:12px"'+((v.moverX||v.moverY)?'':' disabled')+'>⌂ Voltar à posição original</button>'+
         (ehLateral(el)&&!varios?campoProp('larguraPx','Largura',180,560,Math.max(180,Math.min(560,v.larguraPx)),'px','W'):campoProp('largura','Largura',10,100,v.largura,'%','W'))+
         campoProp('altura','Altura',36,700,Math.max(36,Math.min(700,v.altura)),'px','H')+
         campoProp('espaco','Espaçamento interno',0,36,v.espaco,'px',''))+
@@ -6398,6 +6522,7 @@ function pedirTexto(msg) {
     else if(acao==='todos-cards') selecionarTodos('.g3-bloco');
     else if(acao==='todas-obs') selecionarTodos('.feed-item');
     else if(acao==='limpar-sel'){ limparSelecao(); renderDrawer(); }
+    else if(acao==='voltar-posicao') voltarPosicaoOriginal();
     else if(acao==='harmonizar') aplicarConjunto('harmonizar');
     else if(acao==='igualar') igualarSelecionados();
     else if(acao==='corrigir-leitura') corrigirLeitura();
@@ -6447,7 +6572,12 @@ function pedirTexto(msg) {
   });
   drawer.addEventListener('input',function(e){
     var t=e.target;
-    if(t.matches('[data-prop]')){
+    if(t.matches('[data-mover]')){
+      var eixo=t.getAttribute('data-mover')==='x'?'moverX':'moverY', vxy=parseInt(t.value,10);
+      if(isNaN(vxy)) return;
+      fotoUmaVez('mover-'+eixo+'-'+selecionados.length);
+      aplicarProp(eixo,vxy,true); sincronizarMover();
+    } else if(t.matches('[data-prop]')){
       var prop=t.getAttribute('data-prop'), val=+t.value;
       if(isNaN(val)) return;
       fotoUmaVez('prop-'+prop+'-'+selecionados.length);
@@ -6523,9 +6653,10 @@ function pedirTexto(msg) {
   document.addEventListener('pointerdown',function(e){
     if(!editando||noEditor(e.target)) return;
     e.stopPropagation(); /* bloqueia arrastar observacao / toque longo durante a edicao */
+    iniciarMover(e);
   },true);
   document.addEventListener('click',function(e){
-    if(ignorandoClique||!editando||noEditor(e.target)) return;
+    if(ignorandoClique||ignorarCliqueMover||!editando||noEditor(e.target)) return;
     e.preventDefault(); e.stopPropagation();
     var el=e.target.closest('.side-motiva')||e.target.closest('.feed-item,.g3-bloco-head,.g3-col-titulo,button,h1,h2,h3,h4,.g3-bloco,.g3-top,aside')||e.target;
     if(!el||el===document.body||el===document.documentElement) return;
