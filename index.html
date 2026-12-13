@@ -1250,6 +1250,9 @@ label.fg-btn{box-sizing:border-box}
 .g3-bloco.obs-estreita .feed-item,.g3-bloco .feed-item.obs-estreita{flex-wrap:wrap}
 .g3-bloco.obs-estreita .feed-resolver:not(.g-x),.g3-bloco .feed-item.obs-estreita .feed-resolver:not(.g-x){margin-left:0}
 aside nav button{font-size:var(--menu-fonte,14.5px);padding:var(--menu-pad-y,13px) var(--menu-pad-x,14px);min-width:0;overflow-wrap:anywhere}
+/* Redimensionamento individual: alargar o card do tempo abre espaco na coluna,
+   mas nav/perfil/logo ficam na largura original (so reposicionam). */
+aside.fg-lateral-individual>nav,aside.fg-lateral-individual>.side-user,aside.fg-lateral-individual>.side-logo{width:var(--fg-lateral-original,263px)!important;max-width:100%!important;align-self:flex-start;box-sizing:border-box}
 aside{max-width:100%;box-sizing:border-box;overflow-x:hidden;scrollbar-width:none}
 aside::-webkit-scrollbar{display:none;width:0;height:0}
 </style>
@@ -5528,28 +5531,60 @@ function pedirTexto(msg) {
 
   /* ---------- aplicar ajustes por elemento ---------- */
   var PROPS_INLINE=['background-color','background-image','font-size','border-width','border-style','border-color',
-    'border-radius','padding','width','max-width','min-width','height','max-height','overflow-y','box-sizing','color','font-weight','box-shadow','flex','min-height'];
+    'border-radius','padding','width','max-width','min-width','height','max-height','overflow-y','box-sizing','color','font-weight','box-shadow','flex','min-height','align-self'];
   /* Card do tempo/menu: largura em % trava em 100% da lateral fixa (292px).
-     Largura deles e em px e a coluna da lateral alarga junto. */
+     Largura deles e em px. Redimensionamento INDIVIDUAL: a coluna pode abrir
+     espaco pro card, mas nav/botoes/perfil/logo NAO acompanham o aumento —
+     ficam na largura original (263px, ou a do menu se ele foi redimensionado
+     explicitamente), so reposicionados. */
   function ehCardTempo(el){ return !!(el&&(el.id==='motiva'||(el.classList&&el.classList.contains('side-motiva')))); }
   function ehLateral(el){ return ehCardTempo(el)||!!(el&&el.tagName==='ASIDE'); }
   function colunaLateralPx(){
-    var col=0;
     var em=(dados.estilos['#motiva']||{}).larguraPx;
-    if(em) col=Math.max(col,em+28); /* padding lateral 14+14 */
     var ea=(dados.estilos['menu-lateral']||{}).larguraPx;
-    if(ea) col=Math.max(col,ea);
-    return col||0;
+    if(!em&&!ea) return 0;
+    /* nunca encolhe abaixo do original so porque o card encolheu:
+       os botoes abaixo mantem o tamanho deles */
+    var col=ea||292;
+    if(em) col=Math.max(col,em+28); /* padding lateral 14+14 */
+    return col;
+  }
+  function travarFilhosLateral(aside,basePx){
+    aside.classList.toggle('fg-lateral-individual',!!basePx);
+    if(basePx) aside.style.setProperty('--fg-lateral-original',basePx+'px');
+    else aside.style.removeProperty('--fg-lateral-original');
+    aside.querySelectorAll(':scope > nav, :scope > .side-user, :scope > .side-logo').forEach(function(el){
+      var est=dados.estilos[chaveDe(el)]||{};
+      var explicita=est.largura!=null||est.larguraPx!=null; /* ele redimensionou esse item: manda ele */
+      if(basePx&&!explicita){
+        el.dataset.fgTravado='1';
+        el.style.setProperty('width',basePx+'px','important');
+        el.style.setProperty('max-width','100%','important');
+        el.style.setProperty('align-self','flex-start','important');
+        el.style.setProperty('box-sizing','border-box','important');
+      } else if(el.dataset.fgTravado){
+        delete el.dataset.fgTravado;
+        if(!explicita){
+          el.style.removeProperty('width'); el.style.removeProperty('max-width');
+          el.style.removeProperty('align-self'); el.style.removeProperty('box-sizing');
+        }
+      }
+    });
   }
   function aplicarLarguraLateral(){
     var shell=document.querySelector('.shell'), aside=document.querySelector('aside');
     if(!shell||!aside) return;
     var col=colunaLateralPx();
     if(!col){
+      travarFilhosLateral(aside,0);
       shell.style.removeProperty('grid-template-columns');
       aside.style.removeProperty('width'); aside.style.removeProperty('max-width'); aside.style.removeProperty('min-width');
       return;
     }
+    var ea=(dados.estilos['menu-lateral']||{}).larguraPx;
+    /* largura original do miolo: 292 - padding 28 - borda 1 = 263px.
+       Se o menu foi redimensionado explicitamente, vale a largura dele. */
+    travarFilhosLateral(aside,ea?Math.max(120,ea-29):263);
     if((window.innerWidth||1024)>860){
       shell.style.setProperty('grid-template-columns',col+'px minmax(0,1fr)','important');
       aside.style.setProperty('width','auto','important');
@@ -5612,6 +5647,7 @@ function pedirTexto(msg) {
     aplicados.forEach(function(el){ if(el.style) PROPS_INLINE.forEach(function(p){ el.style.removeProperty(p); }); });
     aplicadosTexto.forEach(function(el){ if(el.style){ el.style.removeProperty('color'); el.style.removeProperty('font-weight'); } });
     var shell=document.querySelector('.shell'); if(shell) shell.style.removeProperty('grid-template-columns');
+    var asideLimpar=document.querySelector('aside'); if(asideLimpar) travarFilhosLateral(asideLimpar,0);
     aplicados=aplicados.filter(function(el){ return document.body.contains(el); });
     aplicadosTexto=[];
   }
@@ -6562,7 +6598,11 @@ function pedirTexto(msg) {
     if(!el||!w) return null;
     var c=calcular(w), st=el.style;
     if(el.tagName==='ASIDE'){
-      var tm=limitar((w-200)/160,0,1);
+      /* individual: se so o card do tempo alargou, o nav continua 263px e a
+         fonte/padding dos botoes nao crescem junto. Base = nav + padding/borda. */
+      var nav=el.querySelector(':scope > nav');
+      var wMenu=(nav&&nav.clientWidth)?nav.clientWidth+29:w;
+      var tm=limitar((wMenu-200)/160,0,1);
       st.setProperty('--menu-fonte',(12+2.5*tm).toFixed(2)+'px');
       st.setProperty('--menu-pad-y',(9+4*tm).toFixed(1)+'px');
       st.setProperty('--menu-pad-x',(8+6*tm).toFixed(1)+'px');
