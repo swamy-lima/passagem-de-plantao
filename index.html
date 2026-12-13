@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Plantão">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4970,11 +4971,5 @@ function pedirTexto(msg) {
 }
 </script>
 <script>(function(){function detectar(){var ua=navigator.userAgent||'';var toque=navigator.maxTouchPoints>0;var movel=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(ua)||(toque&&Math.min(screen.width,screen.height)<=900);document.body.classList.toggle('dispositivo-movel',movel);document.body.classList.toggle('dispositivo-pc',!movel);}detectar();addEventListener('resize',detectar);})();</script>
-<script>
-/* Barra do navegador escondida: entra em tela cheia no primeiro toque/clique
-   (o navegador exige um gesto do usuario; nao permite sozinho ao abrir). */
-(function(){var feito=false;function telaCheia(){if(feito)return;feito=true;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){var r=document.documentElement.requestFullscreen();if(r&&r.catch)r.catch(function(){});}}catch(e){}}
-document.addEventListener('pointerdown',telaCheia,{once:true});})();
-</script>
 </body>
 </html>
