@@ -2383,7 +2383,7 @@ function feedItemHtml(i) {
     <div class="feed-corpo"><div class="feed-linha">${i.apto ? `<span class="feed-apto">UH ${esc(i.apto)}</span>` : ''}<span class="feed-desc">${esc(txt)}</span></div>
     <div class="feed-meta">${status}${local ? `<span class="g-selo local">${esc(local)}</span>` : ''}<span>${esc(i.plantonista)} · ${fmt(i.data)}</span></div></div>
     ${contador}
-    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver g-x" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">×</button>` : pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Concluir' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
+    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver g-x" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">🗑 Excluir</button>` : pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Resolver' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
 }
 function gContador(btn, delta) { const b = btn.parentElement.querySelector('b'); b.textContent = Math.max(0, (parseInt(b.textContent) || 0) + delta); }
 function alternarMenu() { document.body.classList.toggle('menu-aberto'); }
@@ -7838,6 +7838,65 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   document.addEventListener('visibilitychange',function(){ if(!document.hidden)ciclo(); });
 })();
 /* NOTIFICACAO ONLINE FIM */
+</script>
+
+<style id="acao-hover-css">
+/* ===== Acao da observacao so no hover/foco/toque: texto limpo e prioridade ===== */
+.feed-item{position:relative}
+.feed-item .feed-resolver,
+.feed-item .g-contador,
+#lista .row .act{
+  position:absolute;right:10px;bottom:10px;z-index:4;margin:0;
+  opacity:0;pointer-events:none;transform:translateY(5px);
+  transition:opacity .18s ease,transform .18s ease;
+}
+.feed-item .g-contador{top:10px;bottom:auto;background:rgba(255,255,255,.94);border:1px solid rgba(15,37,55,.14);border-radius:10px;padding:4px 7px;box-shadow:0 8px 20px rgba(15,37,55,.18)}
+.feed-item .feed-resolver{box-shadow:0 10px 24px rgba(15,37,55,.28)!important}
+.feed-item .feed-resolver.g-x{background:rgba(255,255,255,.94)!important;color:#B91C1C!important;border:1px solid rgba(185,28,28,.28)!important;border-radius:9px;padding:6px 11px;font-size:12.5px;font-weight:700}
+#lista .row{position:relative;grid-template-columns:170px 1fr 150px}
+@media(max-width:700px){#lista .row{grid-template-columns:1fr}}
+#lista .row .act{background:rgba(255,255,255,.94);border:1px solid rgba(15,37,55,.12);border-radius:11px;padding:5px;box-shadow:0 10px 24px rgba(15,37,55,.22)}
+.feed-item:hover .feed-resolver,.feed-item:focus-within .feed-resolver,.feed-item.acao-visivel .feed-resolver,
+.feed-item:hover .g-contador,.feed-item:focus-within .g-contador,.feed-item.acao-visivel .g-contador,
+#lista .row:hover .act,#lista .row:focus-within .act,#lista .row.acao-visivel .act,
+body.fg-editando .feed-item .feed-resolver,body.fg-editando .feed-item .g-contador{
+  opacity:1;pointer-events:auto;transform:translateY(0);
+}
+.feed-item.segurando .feed-resolver,.feed-item.segurando .g-contador,
+.arrastando-ghost .feed-resolver,.arrastando-ghost .g-contador{opacity:0!important;pointer-events:none!important}
+@media (prefers-reduced-motion:reduce){
+  .feed-item .feed-resolver,.feed-item .g-contador,#lista .row .act{transition:none;transform:none}
+}
+</style>
+<script id="acao-hover-js">
+/* Toque/clique curto na observacao revela a acao; toque fora fecha.
+   Nao interfere: botao continua clicavel, arrastar/segurar (450ms+) nao alterna,
+   editor visual fica de fora. */
+(function(){
+  var baixo=null;
+  document.addEventListener('pointerdown',function(e){
+    baixo={x:e.clientX,y:e.clientY,t:Date.now()};
+  },true);
+  document.addEventListener('click',function(e){
+    if(document.body.classList.contains('fg-editando')) return;
+    if(e.target.closest('button,a,input,select,textarea,label')) return;
+    var item=e.target.closest('.feed-item,#lista .row');
+    if(!item){
+      document.querySelectorAll('.feed-item.acao-visivel,#lista .row.acao-visivel')
+        .forEach(function(x){x.classList.remove('acao-visivel')});
+      return;
+    }
+    if(baixo&&(Date.now()-baixo.t>450||Math.hypot(e.clientX-baixo.x,e.clientY-baixo.y)>12)) return;
+    var ja=item.classList.contains('acao-visivel');
+    document.querySelectorAll('.feed-item.acao-visivel,#lista .row.acao-visivel')
+      .forEach(function(x){x.classList.remove('acao-visivel')});
+    if(!ja) item.classList.add('acao-visivel');
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape') document.querySelectorAll('.acao-visivel')
+      .forEach(function(x){x.classList.remove('acao-visivel')});
+  });
+})();
 </script>
 </body>
 </html>
