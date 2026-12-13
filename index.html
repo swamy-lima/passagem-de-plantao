@@ -1041,6 +1041,8 @@ body.out aside{display:none}
 .g-acoes{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .g-acoes button{border:1px solid rgba(15,37,55,.15);background:rgba(255,255,255,.66);color:#334155;border-radius:999px;padding:6px 11px;font:600 12px 'Inter',sans-serif;cursor:pointer}
 .g-acoes button:hover{color:#0F2537;border-color:rgba(180,83,9,.5)}
+.g-acoes .g-wa-icone{width:36px;height:36px;padding:0;border-radius:50%;background:#25D366;border-color:#1da851;color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.g-acoes .g-wa-icone:hover{background:#1da851;color:#fff}
 .feed-layout{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .g3-col{margin-top:10px;gap:14px}
 .g3-col-titulo{font-size:18px;font-weight:800;padding-bottom:2px;border-bottom:2px solid rgba(180,83,9,.55);width:fit-content}
@@ -2295,14 +2297,12 @@ function painel() {
   const turnoAtual = turnoAgora();
   const checks = ['Celular Reservas','5 Rádios (Gov.)','Lanterna','Extintor','Controle Alarme']
     .map(c => `<button type="button" class="g3-check" onclick="g3Check(this)">✓ ${c}</button>`).join('');
-  const acoes = [
-    pode('passagem') ? '<button type="button" onclick="abrirNovoRegistro()" title="Novo registro">＋</button>' : '',
-    pode('whatsapp') ? '<button type="button" onclick="abrirImagemWhatsApp()" title="Imagem para o WhatsApp">WhatsApp</button>' : '',
-    pode('auditoria') ? '<button type="button" onclick="go(\'auditoria\')">Auditoria</button>' : '',
-    pode('gerencia') ? '<button type="button" onclick="go(\'gerencia\')">Gerência</button>' : '',
-    pode('passagem') ? '<button type="button" onclick="go(\'nova\')">Passagem</button>' : '',
-    '<button type="button" onclick="atualizar(this)" title="Atualizar">↻</button>'
-  ].join('');
+  /* Topo limpo, sem repetir o menu lateral: Auditoria/Gerência/Nova passagem
+     ficam no menu, novo registro no botão flutuante. WhatsApp direto só
+     existia aqui, então fica só o ícone pequeno. */
+  const acoes = pode('whatsapp')
+    ? '<button type="button" class="g-wa-icone" onclick="abrirImagemWhatsApp()" title="Imagem para o WhatsApp" aria-label="Imagem para o WhatsApp"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></button>'
+    : '';
   return `<div class="painel feed-painel">
   <div class="g3-top">
     <button type="button" class="g-menu-btn" onclick="alternarMenu()" aria-label="Abrir menu">☰</button>
