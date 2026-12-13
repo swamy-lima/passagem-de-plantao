@@ -5684,7 +5684,7 @@ function pedirTexto(msg) {
   function fecharPainelSemLimpar(){ if(painel){ painel.remove(); painel=null; } }
   function ligarAcoes(){
     var f=painel.querySelector('#ss-fechar'); if(f) f.addEventListener('click',sair);
-    var sv=painel.querySelector('#ss-salvar'); if(sv) sv.addEventListener('click',function(){ salvar(); sv.textContent='✓ Alterações salvas'; setTimeout(function(){sv.textContent='💾 Salvar alterações';},2200); if(window.confirmacao) confirmacao('Alterações do editor salvas neste aparelho.'); });
+    var sv=painel.querySelector('#ss-salvar'); if(sv) sv.addEventListener('click',function(){ salvar(); sv.textContent='✓ Alterações salvas'; if(window.confirmacao) confirmacao('Alterações do editor salvas neste aparelho.'); setTimeout(sair,700); });
     var m=painel.querySelector('#ss-multi');
     if(m) m.addEventListener('click',function(){ multi=!multi; abrirPainel(); });
     var tc=painel.querySelector('#ss-todos-cards');
