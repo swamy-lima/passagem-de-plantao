@@ -8736,7 +8736,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     if(!e.ciente302||!e.ciente504||!e.cienteCaixa810){
       if(!alerta){
         alerta=document.createElement('div'); alerta.id='planilha-alerta';
-        alerta.innerHTML='⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?'<br>302 — pagar no checkout.':'')+(!e.ciente504?'<br>504 — deixou uma bolsa térmica no freezer do restaurante.':'')+(!e.cienteCaixa810?'<br>Caixa do dia 09/12/2026 — R$ 810,00 (linha do caixa agora é "0").':'')+'<br>Verificar se foi baixa/exclusão. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
+        alerta.innerHTML='<span class="pa-txt">⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?' <span class="pa-item">302 — pagar no checkout.</span>':'')+(!e.ciente504?' <span class="pa-item">504 — deixou uma bolsa térmica no freezer do restaurante.</span>':'')+(!e.cienteCaixa810?' <span class="pa-item">Caixa do dia 09/12/2026 — R$ 810,00 (linha do caixa agora é "0").</span>':'')+' <span class="pa-nota">Verificar se foi baixa/exclusão — nada apagado/resolvido automaticamente.</span></span><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
         painel.parentNode.insertBefore(alerta,painel);
         alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; s.cienteCaixa810=true; salvar(s); alerta.remove(); };
       }
@@ -9764,3 +9764,24 @@ new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true
 addEventListener('resize',agendar);
 })();
 </script>
+
+<!-- Respiro duplicado + alerta planilha 14/12 20:45: topo ja esta em fluxo
+     (grid row 1), entao o padding-top antigo de 198px/calc(28dvh) vira
+     area vazia entre topo e colunas. Alerta vira pilula compacta no
+     mesmo desenho do #urg-pill da previa. Dados/botao intactos. -->
+<style id="respiro-alerta-css">
+body.desenho-chefe[data-view="painel"]:not(.out) main{padding-top:12px!important}
+body.desenho-chefe[data-view="painel"] .g3-col3{padding-top:10px!important}
+#planilha-alerta{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px 12px;
+  padding:8px 12px!important;margin:0 0 10px!important;border-radius:14px!important;
+  font-size:12.5px!important;line-height:1.4!important;
+  background:rgba(217,45,32,.18)!important;border:1px solid rgba(255,120,110,.5)!important;
+  color:#ffd9d4!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#planilha-alerta .pa-txt{flex:1 1 320px;min-width:0}
+#planilha-alerta b{color:#fff!important}
+#planilha-alerta .pa-item::before{content:"· ";opacity:.7}
+#planilha-alerta .pa-nota{opacity:.85}
+#planilha-alerta button{flex:none;margin:0!important;padding:5px 12px!important;
+  border:0!important;border-radius:999px!important;background:#d92d20!important;
+  color:#fff!important;font-size:12px!important;font-weight:800;cursor:pointer}
+</style>
