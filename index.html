@@ -2396,11 +2396,14 @@ function feedItemHtml(i) {
   const status = i.categoria === 'pendencia' ? `<span class="g-selo ${d >= 3 ? 'urgente' : 'pendente'}">${d >= 3 ? 'Urgente' : 'Pendente'}</span>`
     : d >= 7 ? `<span class="g-selo urgente">parado há ${d} dias</span>` : '';
   const contador = i.categoria === 'enxoval' ? '<span class="g-contador"><button type="button" onclick="gContador(this,-1)" aria-label="Diminuir">−</button><b>1</b><button type="button" onclick="gContador(this,1)" aria-label="Aumentar">+</button></span>' : '';
-  return `<article class="feed-item${faixa}" data-id="${esc(i.id)}">
-    <div class="feed-corpo"><div class="feed-linha">${i.apto ? `<span class="feed-apto">UH ${esc(i.apto)}</span>` : ''}<span class="feed-desc">${esc(txt)}</span></div>
-    <div class="feed-meta">${status}${local ? `<span class="g-selo local">${esc(local)}</span>` : ''}<span>${esc(i.plantonista)} · ${fmt(i.data)}</span></div></div>
+  const _u = (S.users||[]).find(x => x.nome === i.plantonista);
+  const _f = _u && typeof fotoDeLogin === 'function' ? fotoDeLogin(_u.login) : '';
+  const _av = _f ? `<img class="obs-foto" src="${esc(_f)}" alt="">` : `<span class="obs-foto obs-ini2">${esc(String(i.plantonista||'?').trim().slice(0,1).toUpperCase())}</span>`;
+  return `<article class="feed-item obs-previa${faixa}" data-id="${esc(i.id)}">
+    <div class="obs-cabeca">${_av}<b class="obs-nome">${esc(i.plantonista||'')}</b>${status}${i.apto ? `<span class="feed-apto uh-previa">UH ${esc(i.apto)}</span>` : ''}</div>
+    <div class="feed-desc obs-texto">${esc(txt)}</div>
     ${contador}
-    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver g-x" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">🗑 Excluir</button>` : pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Resolver' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
+    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver g-x" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">Excluir regra</button>` : pode('resolver') ? `<button type="button" class="feed-resolver act-previa" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Resolver' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
 }
 function gContador(btn, delta) { const b = btn.parentElement.querySelector('b'); b.textContent = Math.max(0, (parseInt(b.textContent) || 0) + delta); }
 function alternarMenu() { document.body.classList.toggle('menu-aberto'); }
@@ -8705,13 +8708,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     {id:'azulcheckout',tipo:'Novo',cat:'pendencia',apto:'',rotulo:'Pendências',texto:'126-137-105-104-126-103 — já fez checkout, aguardando e-mail com cartão virtual empresa Azul Linhas Aéreas',inserivel:true},
     {id:'corolavaner',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'Sr. Vaner Mota Marinho deixou a chave do Corola — alguém da marcenaria vem buscar',inserivel:true},
     {id:'caixa810',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026: R$ 800,00 → R$ 810,00 (planilha)',inserivel:true},
-    {id:'saiu504',tipo:'Saiu',cat:'informacao',apto:'504',rotulo:'Informações importantes',texto:'504 — deixou uma bolsa térmica no freezer do restaurante',inserivel:false},
-    {id:'plantonista1412',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Plantonista',texto:'Plantonista na planilha: IGOR// ALESSANDRA · 12/14/2026 · DIURNO (antes IGOR · 12/13/2026)',inserivel:false},
-    {id:'azulavulsa',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Informações importantes',texto:'05 aptos Azul: acréscimo na planilha — APARTAMENTOS PARA AVULSA (mesmo item, não duplicar)',inserivel:false},
-    {id:'veleiros122ok',tipo:'Mudou',cat:'informacao',apto:'122',rotulo:'Informações importantes',texto:'122 — PAX transferido do Veleiros, faturado para o Veleiros: planilha agora marca (OK)',inserivel:false},
-    {id:'suannyencomendas',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'3 encomendas deixadas pela Suanny: 1 para Felipe (amigo da dona Ivanice), para Rayana e Richarlys — junto às 2 sacolas da Suany',inserivel:true},
-    {id:'saiucaixa810',tipo:'Saiu',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026 — R$ 810,00: texto saiu da planilha (linha do caixa agora é "0") — verificar baixa/exclusão, nada apagado',inserivel:false},
-    {id:'entregaviniciussw4',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'Entrega para Vinicius recepção — chave da SW4 do Sr. Sergio (Guerlain); se vier alguém que não seja ele, ligar e perguntar se pode entregar',inserivel:true}
+    {id:'saiu504',tipo:'Saiu',cat:'informacao',apto:'504',rotulo:'Informações importantes',texto:'504 — deixou uma bolsa térmica no freezer do restaurante',inserivel:false}
   ];
   var CHAVE='planilha_card_2026_12_13';
   function estado(){ try{ return JSON.parse(localStorage.getItem(CHAVE)||'{}'); }catch(e){ return {}; } }
@@ -8726,12 +8723,12 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     if(!painel||!logado()){ if(card)card.remove(); if(alerta)alerta.remove(); return; }
     var e=estado();
     /* alerta de saída: todos os usuários + suporte/desenvolvedor; só verificar, nunca baixa automática */
-    if(!e.ciente302||!e.ciente504||!e.cienteCaixa810){
+    if(!e.ciente302||!e.ciente504){
       if(!alerta){
         alerta=document.createElement('div'); alerta.id='planilha-alerta';
-        alerta.innerHTML='⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?'<br>302 — pagar no checkout.':'')+(!e.ciente504?'<br>504 — deixou uma bolsa térmica no freezer do restaurante.':'')+(!e.cienteCaixa810?'<br>Caixa do dia 09/12/2026 — R$ 810,00 (linha do caixa agora é "0").':'')+'<br>Verificar se foi baixa/exclusão. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
+        alerta.innerHTML='⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?'<br>302 — pagar no checkout.':'')+(!e.ciente504?'<br>504 — deixou uma bolsa térmica no freezer do restaurante.':'')+'<br>Verificar se foi baixa/exclusão. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
         painel.parentNode.insertBefore(alerta,painel);
-        alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; s.cienteCaixa810=true; salvar(s); alerta.remove(); };
+        alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; salvar(s); alerta.remove(); };
       }
     } else if(alerta) alerta.remove();
     /* card completo: só desenvolvedor/suporte (ehMestre) */
@@ -8745,7 +8742,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
         (d.inserivel?'':'<br><span style="opacity:.8">Só alerta de verificação — não insere nem apaga.</span>')+'</span></label>';
     }).join('');
     card.innerHTML='<h3>Atualizações da planilha <span class="pc-selo">Só desenvolvedor</span></h3>'+
-      '<p class="pc-sub">14/12/2026 · Igor//Alessandra diurno (12/14) · caixa saiu da planilha (linha = 0) · leitura estável confirmada (17:52 e 18:02). Selecione e insira no banco pelo sistema.</p>'+linhas+
+      '<p class="pc-sub">14/12/2026 · Igor diurno (12/13) · caixa R$ 810 · leitura estável confirmada (08:42, 08:52 e 09:02). Selecione e insira no banco pelo sistema.</p>'+linhas+
       '<button type="button" class="pc-btn" id="planilha-inserir">Inserir selecionados no banco</button>'+
       '<p class="pc-sub" id="planilha-msg"></p>';
     painel.parentNode.insertBefore(card,alerta?alerta.nextSibling:painel);
@@ -8984,7 +8981,7 @@ function fotoNome(nome){try{const u=(S.users||[]).find(x=>x.nome===nome);return 
 function avatar(nome){const f=fotoNome(nome);return f?`<img src="${escT(f)}" alt="">`:`<span class="obs-ini">${escT(String(nome||'?').trim().slice(0,1).toUpperCase())}</span>`}
 function enfeitar(){
  $$('.feed-item[data-id]').forEach(el=>{
-  if(el.dataset.devOk)return; el.dataset.devOk=1;
+  if(el.dataset.devOk||el.querySelector('.obs-cabeca')){el.dataset.devOk=1;return} el.dataset.devOk=1;
   let nome=''; try{const i=S.itens.find(x=>String(x.id)===el.dataset.id); nome=i?i.plantonista:''}catch(e){}
   const a=document.createElement('span');a.className='obs-autor';a.innerHTML=avatar(nome)+`<b>${escT(nome)}</b>`;el.prepend(a);
  });
@@ -9064,6 +9061,107 @@ new MutationObserver(()=>enfeitar()).observe(document.body,{childList:true,subtr
 enfeitar();
 })();
 </script>
+
+<!-- Tema igual à prévia aprovada Dev Observações e Passagem (harmonizado) -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style id="tema-previa-harmonizado">
+:root{--purple:#7b2ff7;--purple2:#9a4dff;--blue:#12a594;--ink:#eef5f8;--mut:#a9c2d0;--line:rgba(255,255,255,.2);
+--glass:rgba(255,255,255,.1);--glass2:rgba(255,255,255,.08);--fg-vidro-rgb:255,255,255;--glass-opacity:.1;
+--fg-texto:#eef5f8;--fg-texto-suave:#c6dbe6;--fg-primaria:#0b6e63;--fg-destaque:#ffd166;--fg-financeira:#2fd08c}
+body{font-family:'Archivo',system-ui,sans-serif!important;color:#eef5f8!important;padding:14px!important;
+background:linear-gradient(180deg,rgba(6,24,34,.42),rgba(6,24,34,.78) 58%,rgba(6,24,34,.92)),linear-gradient(150deg,#0a2e3a,#0d3b4a 42%,#123a52 72%,#1b2f57),var(--fundo) center 62%/cover fixed no-repeat!important}
+h2,h3,.brand,.g3-titulo,.g3-col-titulo{font-family:'Archivo',system-ui,sans-serif!important;color:#eef5f8!important;font-weight:900!important;letter-spacing:-.01em}
+.shell{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:24px!important;backdrop-filter:none!important}
+main{color:#eef5f8}
+aside{background:rgba(10,30,42,.55)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+border-right:1px solid rgba(255,255,255,.18)!important;color:#eef5f8!important;border-radius:20px 0 0 20px}
+aside nav button{background:transparent!important;color:#e6f0f5!important;border:0!important;border-radius:10px!important;font-weight:700!important}
+aside nav button:hover,aside nav button.on,aside nav button.ativo{background:rgba(255,255,255,.14)!important;color:#fff!important}
+.side-user,.side-logo{color:#eef5f8!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.side-user span,.side-user small{color:#a9c2d0!important}
+#motiva{border-radius:20px!important;box-shadow:0 16px 36px rgba(0,0,0,.38)!important;border:0!important}
+.card,.g3-bloco,.g3-top,.activity.note,section.card{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;
+backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:16px!important;box-shadow:none!important;color:#eef5f8!important}
+.g3-top{border-radius:20px!important;padding:16px 18px!important}
+.g3-titulo{font-size:21px!important}.g3-sub,.meta,.lbl,small{color:#a9c8d6!important}
+.g3-selo{background:#ffd166!important;color:#3a2a02!important;border:0!important;font-weight:800}
+.g3-caixa{background:rgba(255,255,255,.11)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:20px!important;color:#eef5f8!important}
+.g3-caixa b{font-size:30px!important;font-weight:900;color:#fff!important}
+.g3-caixa button{color:#ffd166!important;font-weight:800}
+.g3-check{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.3)!important;color:#e6f0f5!important}
+.g3-check.on{background:#ffd166!important;color:#3a2a02!important;border-color:#ffd166!important}
+.g3-fechar{background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;border-radius:999px!important;font-weight:850!important;box-shadow:0 10px 22px rgba(11,110,99,.4)!important}
+.g3-col-titulo{font-size:12.5px!important;text-transform:uppercase;letter-spacing:.08em;border:0!important}
+.g3-bloco{padding:10px!important}
+.g3-bloco-head{color:#eef5f8!important;font-size:12.5px!important;font-weight:900!important;letter-spacing:.08em;padding:2px 4px 8px!important}
+.g3-bloco-head .cont{background:#fff!important;color:#0d2c3c!important;border:0!important;font-weight:900}
+.g3-vazio{color:#c6dbe6!important}
+.g3-chefia,.g3-info .feed-item{background:rgba(255,255,255,.1)!important}
+/* observação fininha branca da prévia */
+.g3-bloco .feed-item,.feed-item.obs-previa{display:block!important;background:#fff!important;color:#15242f!important;
+border:0!important;border-radius:12px!important;padding:7px 10px 8px!important;margin-bottom:7px!important;
+box-shadow:0 5px 14px rgba(4,20,30,.24)!important;position:relative;cursor:grab}
+.feed-item.faixa-vermelha{box-shadow:0 0 0 2px #d92d20,0 7px 18px rgba(217,45,32,.3)!important}
+.obs-cabeca{display:flex;align-items:center;gap:7px;margin-bottom:2px;min-width:0}
+.obs-foto{width:27px;height:27px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 10px rgba(0,0,0,.3)}
+.obs-ini2{display:grid;place-items:center;background:linear-gradient(140deg,#7b2ff7,#3a1c96);color:#fff;font-weight:900;font-size:11px}
+.obs-nome{font-size:12.5px;line-height:1.1;white-space:nowrap;color:#51646f!important;overflow:hidden;text-overflow:ellipsis}
+.uh-previa{margin-left:auto;flex:none;font-family:'IBM Plex Mono',monospace!important;font-weight:700;font-size:12px;
+background:#e8f0f4!important;color:#0d2c3c!important;border-radius:7px;padding:2px 7px}
+.faixa-vermelha .uh-previa{background:#d92d20!important;color:#fff!important}
+.obs-texto,.feed-desc{font-size:15px!important;font-weight:800!important;line-height:1.24!important;color:#15242f!important}
+.g-selo{font-size:10px!important;border-radius:999px;padding:2px 8px}
+.g-selo.urgente{background:#d92d20!important;color:#fff!important}.g-selo.pendente{background:#fef3c7!important;color:#92400e!important}
+.act-previa{position:absolute;right:8px;bottom:7px;z-index:3;border:0;color:#fff!important;font-weight:850;font-size:12.5px;
+background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;border-radius:999px;padding:5px 14px;min-height:27px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 22px rgba(4,40,34,.38),0 0 0 1.5px rgba(255,255,255,.92);
+opacity:0;transform:translateY(3px) scale(.96);transition:.16s;pointer-events:none;cursor:pointer}
+.feed-item:hover .act-previa,.feed-item:focus-within .act-previa{opacity:1;transform:none;pointer-events:auto}
+@media(hover:none){.act-previa{opacity:1;transform:none;pointer-events:auto;position:static;margin-top:5px}}
+.feed-resolver.g-x{opacity:1!important;background:#fff!important;color:#b91c1c!important;border:1.5px solid #fecaca!important;border-radius:999px;padding:4px 12px;font-weight:800;cursor:pointer}
+/* formulários e botões no vidro petróleo */
+input,select,textarea{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.3)!important;color:#fff!important;border-radius:12px!important}
+input::placeholder,textarea::placeholder{color:#a9c2d0!important}
+select option{color:#15242f}
+label{color:#e6f0f5}
+.btn{background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;color:#fff!important;border:0!important;border-radius:999px!important;font-weight:850!important}
+.btn.ghost{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.35)!important;color:#eef5f8!important}
+.btn.big{border-radius:14px!important}
+.chip,.chips>*{background:rgba(255,255,255,.12)!important;color:#e6f0f5!important;border:1px solid rgba(255,255,255,.25)!important}
+table{color:#eef5f8}th{color:#a9c8d6!important}td,th{border-color:rgba(255,255,255,.16)!important}
+/* bloco de notas amarelo da prévia */
+.activity.note{background:#fffdf4!important;color:#2a2415!important;border:0!important;border-radius:20px!important;
+background-image:repeating-linear-gradient(transparent,transparent 31px,rgba(180,150,60,.16) 32px)!important}
+.activity.note .lbl,.activity.note small{color:#7a6c45!important}
+.activity.note textarea,.activity.note input{background:#fff!important;color:#2a2415!important;border:2px solid #e8dcc0!important}
+/* login vidro sobre foto */
+body.out{background:linear-gradient(180deg,rgba(6,24,34,.25),rgba(6,24,34,.72)),var(--fundo-login) center/cover no-repeat fixed!important;padding:0!important}
+.login{background:rgba(10,30,42,.72)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+border:1px solid rgba(255,255,255,.25)!important;border-radius:24px!important;color:#eef5f8!important;box-shadow:0 24px 60px rgba(0,0,0,.45)!important}
+.login h2,.login p{color:#eef5f8!important}.login-sub{color:#a9c8d6!important}
+/* flutuantes iguais prévia: + roxo, notas âmbar redondo, mensagens verde */
+#fab-stack{bottom:18vh!important}
+#fab-mais{background:linear-gradient(140deg,#9a4dff,#5b21b6 60%,#0b6e63 135%)!important;box-shadow:0 16px 36px rgba(91,33,182,.5),inset 0 0 0 2px rgba(255,255,255,.4)!important}
+#fab-notas{border-radius:50%!important;background:linear-gradient(145deg,#ffd166,#f2a81d)!important;color:#2a1c02!important}
+#fab-msg{background:linear-gradient(145deg,#2fbf71,#0b6e63)!important}
+#resolver-capsula{background:rgba(6,60,50,.88)!important;border:1px solid rgba(47,208,140,.6)}
+#resolver-capsula.hot{background:#0b6e63!important}
+.pp-modal{background:rgba(6,24,34,.62)!important}
+.pp-card{background:rgba(13,43,58,.96)!important;color:#eef5f8!important;border:1px solid rgba(255,255,255,.25);border-radius:20px!important}
+.pp-pessoa{background:rgba(255,255,255,.1)!important;color:#eef5f8!important;border-radius:16px!important}
+.pp-pessoa.sel{border-color:#2fd08c!important;background:rgba(47,208,140,.16)!important}
+.pp-check{background:rgba(255,255,255,.1)!important;color:#eef5f8!important}
+#plantonista-gerencia{background:rgba(47,208,140,.14)!important;border:1px solid rgba(47,208,140,.5);border-radius:20px!important}
+.au-hero,.au-card,.au-filecard{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;color:#eef5f8!important;border-radius:16px!important}
+/* variante harmonizada: 3 colunas sistema principal */
+@media(min-width:1024px){.feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
+.g3-col{grid-row:auto!important;margin-top:10px!important}.g3-col1{grid-column:1!important}.g3-col2{grid-column:2!important}.g3-col3{grid-column:3!important}}
+#motiva .cv-palco{border-radius:20px;overflow:hidden}
+#motiva .cv-slide b{font-family:'Archivo',sans-serif!important}
+.feed-item.obs-previa .feed-meta{display:none!important}
+@media(max-width:900px){body{padding:8px!important}.g3-bloco .feed-item{padding:7px 10px 8px!important}}
+</style>
 </body>
 </html>
 <style id="painel-dev-2026-12-14-css">
