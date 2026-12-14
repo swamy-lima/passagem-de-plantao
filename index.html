@@ -9035,3 +9035,11 @@ function tick(){try{if(!document.body)return;if(document.body.classList.contains
 setInterval(tick,350);tick();
 })();
 </script>
+
+<script id="timestamp-vazio-2026-12-14-js">
+(function(){'use strict';if(window.__tsVazio)return;window.__tsVazio=1;var inner=window.fetch;
+function campoData(k){return /(_em$|^data$|^quando$|^vigencia$|^entrada$|^saida$|_data$|^data_)/.test(String(k||''))}
+function limpar(v){if(Array.isArray(v))return v.map(limpar);if(v&&typeof v==='object'){var o={};Object.keys(v).forEach(function(k){var x=v[k];if(campoData(k)&&typeof x==='string'&&(!x.trim()||x.trim()==='Invalid Date'||x.trim()==='undefined'||x.trim()==='null'))o[k]=null;else o[k]=limpar(x)});return o}return v}
+window.fetch=async function(u,o){try{if(o&&typeof o.body==='string'&&o.body.charAt(0)==='{'){var b=JSON.parse(o.body);o=Object.assign({},o,{body:JSON.stringify(limpar(b))})}}catch(e){}var r=await inner(u,o);try{var j=await r.clone().json();var msg=j&&(j.erro||j.error||j.mensagem);if(msg&&/Supabase|22007|invalid input syntax/i.test(String(msg))){if(j.erro)j.erro='Não foi possível salvar agora. Tente novamente em instantes.';if(j.error)j.error='Não foi possível salvar agora. Tente novamente em instantes.';if(j.mensagem)j.mensagem='Não foi possível salvar agora. Tente novamente em instantes.';return new Response(JSON.stringify(j),{status:r.status,headers:{'Content-Type':'application/json'}})}}catch(e){}return r};
+})();
+</script>
