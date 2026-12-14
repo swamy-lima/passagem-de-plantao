@@ -8705,7 +8705,13 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     {id:'azulcheckout',tipo:'Novo',cat:'pendencia',apto:'',rotulo:'Pendências',texto:'126-137-105-104-126-103 — já fez checkout, aguardando e-mail com cartão virtual empresa Azul Linhas Aéreas',inserivel:true},
     {id:'corolavaner',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'Sr. Vaner Mota Marinho deixou a chave do Corola — alguém da marcenaria vem buscar',inserivel:true},
     {id:'caixa810',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026: R$ 800,00 → R$ 810,00 (planilha)',inserivel:true},
-    {id:'saiu504',tipo:'Saiu',cat:'informacao',apto:'504',rotulo:'Informações importantes',texto:'504 — deixou uma bolsa térmica no freezer do restaurante',inserivel:false}
+    {id:'saiu504',tipo:'Saiu',cat:'informacao',apto:'504',rotulo:'Informações importantes',texto:'504 — deixou uma bolsa térmica no freezer do restaurante',inserivel:false},
+    {id:'plantonista1412',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Plantonista',texto:'Plantonista na planilha: IGOR// ALESSANDRA · 12/14/2026 · DIURNO (antes IGOR · 12/13/2026)',inserivel:false},
+    {id:'azulavulsa',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Informações importantes',texto:'05 aptos Azul: acréscimo na planilha — APARTAMENTOS PARA AVULSA (mesmo item, não duplicar)',inserivel:false},
+    {id:'veleiros122ok',tipo:'Mudou',cat:'informacao',apto:'122',rotulo:'Informações importantes',texto:'122 — PAX transferido do Veleiros, faturado para o Veleiros: planilha agora marca (OK)',inserivel:false},
+    {id:'suannyencomendas',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'3 encomendas deixadas pela Suanny: 1 para Felipe (amigo da dona Ivanice), para Rayana e Richarlys — junto às 2 sacolas da Suany',inserivel:true},
+    {id:'saiucaixa810',tipo:'Saiu',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026 — R$ 810,00: texto saiu da planilha (linha do caixa agora é "0") — verificar baixa/exclusão, nada apagado',inserivel:false},
+    {id:'entregaviniciussw4',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'Entrega para Vinicius recepção — chave da SW4 do Sr. Sergio (Guerlain); se vier alguém que não seja ele, ligar e perguntar se pode entregar',inserivel:true}
   ];
   var CHAVE='planilha_card_2026_12_13';
   function estado(){ try{ return JSON.parse(localStorage.getItem(CHAVE)||'{}'); }catch(e){ return {}; } }
@@ -8720,12 +8726,12 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     if(!painel||!logado()){ if(card)card.remove(); if(alerta)alerta.remove(); return; }
     var e=estado();
     /* alerta de saída: todos os usuários + suporte/desenvolvedor; só verificar, nunca baixa automática */
-    if(!e.ciente302||!e.ciente504){
+    if(!e.ciente302||!e.ciente504||!e.cienteCaixa810){
       if(!alerta){
         alerta=document.createElement('div'); alerta.id='planilha-alerta';
-        alerta.innerHTML='⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?'<br>302 — pagar no checkout.':'')+(!e.ciente504?'<br>504 — deixou uma bolsa térmica no freezer do restaurante.':'')+'<br>Verificar se foi baixa/exclusão. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
+        alerta.innerHTML='⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?'<br>302 — pagar no checkout.':'')+(!e.ciente504?'<br>504 — deixou uma bolsa térmica no freezer do restaurante.':'')+(!e.cienteCaixa810?'<br>Caixa do dia 09/12/2026 — R$ 810,00 (linha do caixa agora é "0").':'')+'<br>Verificar se foi baixa/exclusão. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
         painel.parentNode.insertBefore(alerta,painel);
-        alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; salvar(s); alerta.remove(); };
+        alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; s.cienteCaixa810=true; salvar(s); alerta.remove(); };
       }
     } else if(alerta) alerta.remove();
     /* card completo: só desenvolvedor/suporte (ehMestre) */
@@ -8739,7 +8745,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
         (d.inserivel?'':'<br><span style="opacity:.8">Só alerta de verificação — não insere nem apaga.</span>')+'</span></label>';
     }).join('');
     card.innerHTML='<h3>Atualizações da planilha <span class="pc-selo">Só desenvolvedor</span></h3>'+
-      '<p class="pc-sub">14/12/2026 · Igor diurno (12/13) · caixa R$ 810 · leitura estável confirmada (08:42, 08:52 e 09:02). Selecione e insira no banco pelo sistema.</p>'+linhas+
+      '<p class="pc-sub">14/12/2026 · Igor//Alessandra diurno (12/14) · caixa saiu da planilha (linha = 0) · leitura estável confirmada (17:52 e 18:02). Selecione e insira no banco pelo sistema.</p>'+linhas+
       '<button type="button" class="pc-btn" id="planilha-inserir">Inserir selecionados no banco</button>'+
       '<p class="pc-sub" id="planilha-msg"></p>';
     painel.parentNode.insertBefore(card,alerta?alerta.nextSibling:painel);
