@@ -9785,3 +9785,54 @@ body.desenho-chefe[data-view="painel"] .g3-col3{padding-top:10px!important}
   border:0!important;border-radius:999px!important;background:#d92d20!important;
   color:#fff!important;font-size:12px!important;font-weight:800;cursor:pointer}
 </style>
+
+<!-- Colunas vidro escuro 14/12 20:53: main tinha fundo branco .42 (linha 1040)
+     lavando as colunas rgba(.1). Preview PC: fundo foto escuro, coluna
+     vidro escuro, obs branca, Resolver verde sobreposto. Busca inteira,
+     notas so no flutuante (#pp-notas independente), auditoria/mapa no
+     mesmo vidro. Funcoes/dados intactos. -->
+<style id="colunas-vidro-css">
+body[data-view="painel"]:not(.out) main{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body[data-view="painel"] .g3-col{background:rgba(9,30,42,.58)!important;border:1px solid rgba(255,255,255,.18)!important;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px!important;padding:10px!important;
+  box-shadow:0 14px 34px rgba(0,0,0,.32)!important;color:#eef5f8!important}
+body[data-view="painel"] .g3-bloco{background:transparent!important;border:0!important;box-shadow:none!important;
+  max-height:none!important;overflow:visible!important}
+body[data-view="painel"] .g3-col .g3-bloco-head{color:#a9c8d6!important}
+body[data-view="painel"] .g3-vazio{color:#c6dbe6!important}
+/* observacao branca + Resolver verde sobreposto a direita (preview) */
+body[data-view="painel"] .g3-bloco .feed-item{background:#fff!important;color:#15242f!important;position:relative!important}
+body[data-view="painel"] .act-previa{background:linear-gradient(135deg,#12a594,#0b6e63)!important;color:#fff!important;
+  border-radius:999px!important;padding:5px 13px!important;box-shadow:0 6px 16px rgba(11,110,99,.45)!important}
+/* busca inteira, compacta no vidro */
+body[data-view="painel"] .g-busca{display:flex!important;align-items:center;gap:8px;width:100%!important;box-sizing:border-box;
+  background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:12px!important;
+  padding:0 12px!important;margin:0 0 8px!important;box-shadow:none!important;color:#a9c8d6}
+body[data-view="painel"] .g-busca svg{width:17px;height:17px;flex:none}
+body[data-view="painel"] .g-busca input{flex:1 1 auto!important;min-width:0!important;width:auto!important;
+  background:transparent!important;border:0!important;outline:0!important;color:#fff!important;
+  padding:10px 0!important;font-size:14px!important;box-shadow:none!important}
+body[data-view="painel"] .g-busca input::placeholder{color:#a9c8d6!important}
+body[data-view="painel"] .g3-abas button{color:#a9c8d6!important}
+body[data-view="painel"] .g3-abas button.on{color:#fff!important;border-bottom-color:#2fd08c!important}
+/* notas: so flutuante; bloco fixo da coluna some (pp-notas segue funcional) */
+body[data-view="painel"] .feed-layout .activity.note{display:none!important}
+/* auditoria estilo obs/vidro, sem bloco claro destoando */
+body[data-view="painel"] .g3-audit-num{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px!important}
+body[data-view="painel"] .g3-audit-num span{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.22)!important;
+  border-radius:999px!important;padding:4px 11px!important;font-size:12.5px!important;color:#c6dbe6!important}
+body[data-view="painel"] .g3-audit-num b{color:#fff!important;font-size:14px!important}
+body[data-view="painel"] #g3-ultima-auditoria{color:#c6dbe6!important;font-size:13px;margin:0 2px 8px}
+body[data-view="painel"] #g3-ultima-auditoria *{color:#c6dbe6!important}
+body[data-view="painel"] .g3-col3 .g3-bloco .btn{width:100%;padding:10px!important;font-size:14px!important}
+/* mapa no vidro escuro compacto */
+body[data-view="painel"] .feed-mapa{background:transparent!important;border:0!important;box-shadow:none!important;
+  padding:2px 0 0!important;margin:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body[data-view="painel"] .feed-mapa-head .lbl{color:#a9c8d6!important;font-size:11px!important;letter-spacing:.07em;text-transform:uppercase}
+body[data-view="painel"] .feed-mapa .fln{color:#a9c8d6!important}
+body[data-view="painel"] .feed-mapa .tile{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
+body[data-view="painel"] .feed-mapa .tile b,body[data-view="painel"] .feed-mapa .tile span{color:#fff!important}
+body[data-view="painel"] .feed-mapa .tile.ativo{background:rgba(47,208,140,.25)!important;outline-color:#2fd08c!important}
+body[data-view="painel"] .feed-mapa .meta{color:#a9c8d6!important}
+body[data-view="painel"] .feed-mapa .empty{color:#c6dbe6!important}
+</style>
