@@ -8492,7 +8492,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
       .forEach(function(p){ el.style.removeProperty(p); });
   }
   function garantirRosca(aside){
-    var rosca=aside.querySelector('.desenho-rosca');
+    var rosca=document.querySelector('#topo-preview .desenho-rosca')||aside.querySelector('.desenho-rosca');
     if(!rosca){
       rosca=document.createElement('section');
       rosca.className='desenho-rosca';
@@ -8646,7 +8646,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
           /* mora na .shell, fora do #app: o render do Painel recria o
              .g3-top via innerHTML e destruia o card que morava nele
              (topo vazio ao fechar o checklist apos sincronizar) */
-          if(motiva.parentElement!==shell) shell.appendChild(motiva);
+          if(motiva.parentElement!==shell&&!(motiva.parentElement&&motiva.parentElement.id==='topo-preview')) shell.appendChild(motiva);
           limparInline(motiva);
           if(!motiva.children.length&&typeof montarCardVivo==='function') montarCardVivo();
         }
@@ -8659,7 +8659,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
       } else {
         if(motiva){
           motiva.classList.remove('desenho-tempo');
-          if(motiva.parentElement===shell){
+          if(motiva.parentElement===shell||(motiva.parentElement&&motiva.parentElement.id==='topo-preview')){
             var nav=aside.querySelector('nav');
             if(nav) aside.insertBefore(motiva,nav); else aside.appendChild(motiva);
           }
@@ -9446,5 +9446,99 @@ setInterval(tick,350);tick();
 function campoData(k){return /(_em$|^data$|^quando$|^vigencia$|^entrada$|^saida$|_data$|^data_)/.test(String(k||''))}
 function limpar(v){if(Array.isArray(v))return v.map(limpar);if(v&&typeof v==='object'){var o={};Object.keys(v).forEach(function(k){var x=v[k];if(campoData(k)&&typeof x==='string'&&(!x.trim()||x.trim()==='Invalid Date'||x.trim()==='undefined'||x.trim()==='null'))o[k]=null;else o[k]=limpar(x)});return o}return v}
 window.fetch=async function(u,o){try{if(o&&typeof o.body==='string'&&o.body.charAt(0)==='{'){var b=JSON.parse(o.body);o=Object.assign({},o,{body:JSON.stringify(limpar(b))})}}catch(e){}var r=await inner(u,o);try{var j=await r.clone().json();var msg=j&&(j.erro||j.error||j.mensagem);if(msg&&/Supabase|22007|invalid input syntax/i.test(String(msg))){if(j.erro)j.erro='Não foi possível salvar agora. Tente novamente em instantes.';if(j.error)j.error='Não foi possível salvar agora. Tente novamente em instantes.';if(j.mensagem)j.mensagem='Não foi possível salvar agora. Tente novamente em instantes.';return new Response(JSON.stringify(j),{status:r.status,headers:{'Content-Type':'application/json'}})}}catch(e){}return r};
+})();
+</script>
+
+<!-- Correcao print Chefe 14/12 20:33 desktop: topo igual previa -->
+<style id="topo-preview-css">
+/* contraste petroleo/vidro (fundo lavado -> escuro legivel) */
+body:not(.out){background:linear-gradient(180deg,rgba(4,22,32,.66),rgba(4,22,32,.88) 55%,rgba(3,18,27,.96)),linear-gradient(150deg,#072733,#0a3547 45%,#0e3049 75%,#16294d),var(--fundo) center 62%/cover fixed no-repeat!important}
+body:not(.out) .shell{background:rgba(7,32,44,.52)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 24px 60px rgba(0,0,0,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body:not(.out) .card,body:not(.out) .g3-bloco,body:not(.out) section.card{background:rgba(10,42,56,.62)!important;border:1px solid rgba(255,255,255,.18)!important;color:#eef5f8!important}
+body:not(.out) .g3-bloco-head,body:not(.out) .g3-col-titulo{color:#fff!important}
+body:not(.out) .g3-vazio{color:#c6dbe6!important}
+/* alerta planilha compacto, nao gigante */
+#planilha-alerta{padding:9px 14px!important;margin:0 0 10px!important;border-radius:14px!important;font-size:13px!important;line-height:1.45!important;background:rgba(127,29,29,.55)!important;border:1px solid rgba(248,113,113,.7)!important;color:#fee2e2!important}
+#planilha-alerta b{color:#fff!important}
+#planilha-alerta button{margin:0 0 0 12px!important;padding:5px 12px!important;border-radius:999px!important;font-size:12.5px;vertical-align:1px}
+/* observacao: texto quebra inteiro, nunca cortado */
+.g3-bloco .feed-item{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+.obs-texto,.feed-item .feed-desc{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:none!important;max-height:none!important;overflow-wrap:anywhere;word-break:break-word}
+/* flutuantes: metade inferior direita, afastados da borda */
+#fab-stack{right:30px!important;bottom:20vh!important}
+@media(min-width:1024px){
+  /* cabecalho previa: card giratorio esquerda, caixa+ocupacao direita.
+     Mora na .shell (fora do #app) p/ o render nao destruir o #motiva. */
+  body.desenho-chefe[data-view="painel"]:not(.out) main{padding-top:198px!important}
+  #topo-preview{position:absolute;top:14px;left:84px;right:16px;height:176px;z-index:30;
+    display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:14px;align-items:stretch}
+  body.menu-expandido #topo-preview{left:256px}
+  #topo-preview #motiva.desenho-tempo{position:relative!important;top:auto!important;left:auto!important;
+    width:100%!important;max-width:100%!important;height:176px!important;min-height:176px!important;max-height:176px!important;
+    margin:0!important;border-radius:20px!important;overflow:hidden!important;display:flex!important;flex-direction:column;background:#1b1440}
+  #topo-preview #motiva .cv-palco{flex:1 1 auto;width:100%;height:100%!important;min-height:0!important;margin:0;padding:0;overflow:hidden}
+  #topo-lado{display:flex;flex-direction:column;gap:10px;min-width:0}
+  #topo-preview .g3-caixa.desenho-caixa{position:relative!important;top:auto!important;left:auto!important;
+    width:auto!important;height:auto!important;min-height:0!important;margin:0!important;flex:0 0 auto;
+    display:flex;flex-direction:column;justify-content:center;gap:1px;padding:10px 16px;border-radius:18px;
+    background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.24)!important;color:#c6dbe6!important;
+    font-size:11.5px;font-weight:800;letter-spacing:.07em;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  #topo-preview .g3-caixa b{font-size:27px!important;line-height:1.05;color:#fff!important}
+  #topo-preview .g3-caixa button{align-self:flex-start;padding:0;border:0;background:none;cursor:pointer;font-size:12.5px}
+  #topo-preview .desenho-rosca{display:block!important;flex:1 1 auto;min-height:0;overflow:hidden;
+    background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:18px;
+    padding:8px 14px;color:#eef5f8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  #topo-preview .desenho-rosca h4{margin:0 0 2px;color:#a9c8d6}
+  #topo-preview .desenho-rosca .rosca-wrap{display:flex;align-items:center;gap:12px}
+  #topo-preview .desenho-rosca svg{width:52px;height:52px;flex:none}
+  #topo-preview .desenho-rosca .rosca-legenda{color:#e6f0f5;font-size:12px;line-height:1.55}
+  #topo-preview .desenho-rosca .rosca-legenda b{color:#fff}
+  #topo-preview .desenho-rosca .rosca-centro{fill:#fff}
+  #topo-preview .desenho-rosca .rosca-vazio{color:#c6dbe6}
+  #topo-preview .desenho-rosca .rosca-fonte{display:none}
+}
+@media(max-width:1023px){#topo-preview{display:none!important}}
+</style>
+<script id="topo-preview-js">
+/* Monta o cabecalho da previa no desktop: move (sem duplicar) o #motiva,
+   a caixa real e a rosca real. Guardas idempotentes + rAF: sem loop. */
+(function(){
+  'use strict';
+  var pendente=false;
+  function organizar(){
+    var painel=innerWidth>=1024&&document.body.dataset.view==='painel'&&!document.body.classList.contains('out');
+    var shell=document.querySelector('.shell');
+    var topo=document.getElementById('topo-preview');
+    if(!painel||!shell){
+      if(topo){ /* resgata os nos reais antes de remover o cabecalho */
+        var m=topo.querySelector('#motiva'),c=topo.querySelector('.g3-caixa'),r=topo.querySelector('.desenho-rosca');
+        if(shell){ if(m) shell.appendChild(m); if(c) shell.appendChild(c); }
+        var aside=document.querySelector('.shell > aside');
+        if(r&&aside) aside.appendChild(r);
+        topo.remove();
+      }
+      return;
+    }
+    if(!topo){
+      topo=document.createElement('div'); topo.id='topo-preview';
+      topo.innerHTML='<div id="topo-lado"></div>';
+      shell.appendChild(topo);
+    }
+    var lado=document.getElementById('topo-lado');
+    var motiva=document.getElementById('motiva');
+    if(motiva&&motiva.parentElement!==topo) topo.insertBefore(motiva,lado);
+    var caixa=document.querySelector('.g3-top .g3-caixa')||lado.querySelector('.g3-caixa');
+    if(caixa&&caixa.parentElement!==lado) lado.appendChild(caixa);
+    var rosca=document.querySelector('aside .desenho-rosca')||lado.querySelector('.desenho-rosca');
+    if(rosca&&rosca.parentElement!==lado) lado.appendChild(rosca);
+  }
+  function agendar(){
+    if(pendente) return; pendente=true;
+    requestAnimationFrame(function(){ pendente=false; organizar(); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',agendar);
+  else agendar();
+  new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true});
+  addEventListener('resize',agendar);
 })();
 </script>
