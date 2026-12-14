@@ -2398,12 +2398,12 @@ function feedItemHtml(i) {
   const contador = i.categoria === 'enxoval' ? '<span class="g-contador"><button type="button" onclick="gContador(this,-1)" aria-label="Diminuir">−</button><b>1</b><button type="button" onclick="gContador(this,1)" aria-label="Aumentar">+</button></span>' : '';
   const _u = (S.users||[]).find(x => x.nome === i.plantonista);
   const _f = _u && typeof fotoDeLogin === 'function' ? fotoDeLogin(_u.login) : '';
-  const _av = _f ? `<img class="obs-foto" src="${esc(_f)}" alt="">` : `<span class="obs-foto obs-ini2">${esc(String(i.plantonista||'?').trim().slice(0,1).toUpperCase())}</span>`;
-  return `<article class="feed-item obs-previa${faixa}" data-id="${esc(i.id)}">
-    <div class="obs-cabeca">${_av}<b class="obs-nome">${esc(i.plantonista||'')}</b>${status}${i.apto ? `<span class="feed-apto uh-previa">UH ${esc(i.apto)}</span>` : ''}</div>
-    <div class="feed-desc obs-texto">${esc(txt)}</div>
+  const _av = _f ? `<span class="avatar"><img class="obs-foto" src="${esc(_f)}" alt=""></span>` : `<span class="avatar obs-ini2">${esc(String(i.plantonista||'?').trim().slice(0,1).toUpperCase())}</span>`;
+  return `<article class="feed-item obs obs-previa${faixa}${faixa === ' faixa-vermelha' ? ' urgente' : ''}" data-id="${esc(i.id)}">
+    <div class="obs-head obs-cabeca">${_av}<span class="who"><b class="obs-nome">${esc(i.plantonista||'')}</b></span>${status}${i.apto ? `<span class="feed-apto uh uh-previa${faixa === ' faixa-vermelha' ? ' urg' : faixa === ' faixa-ambar' ? ' att' : ''}">UH ${esc(i.apto)}</span>` : ''}</div>
+    <div class="feed-desc obs-text obs-texto">${esc(txt)}</div>
     ${contador}
-    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver g-x" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">Excluir regra</button>` : pode('resolver') ? `<button type="button" class="feed-resolver act-previa" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Resolver' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
+    ${i.categoria === 'autorizacao' ? `<button type="button" class="feed-resolver g-x" title="Excluir esta ordem/regra" onclick="excluirComLixeira(this,'${esc(i.id)}')">Excluir regra</button>` : pode('resolver') ? `<button type="button" class="feed-resolver act act-previa" onclick="alternar('${esc(i.id)}')">${i.categoria === 'pendencia' ? '✓ Resolver' : ['maleiro','encomenda','enxoval'].includes(i.categoria) ? 'Entregar' : 'Resolver'}</button>` : ''}</article>`;
 }
 function gContador(btn, delta) { const b = btn.parentElement.querySelector('b'); b.textContent = Math.max(0, (parseInt(b.textContent) || 0) + delta); }
 function alternarMenu() { document.body.classList.toggle('menu-aberto'); }
@@ -2452,37 +2452,46 @@ function feedGruposHtml() {
   const por = k => lista.filter(i => i.categoria === k).sort(recentes);
   const semFiltroCat = !S.feed.cat;
   const bloco = (titulo, itens, cls) => (itens.length || semFiltroCat)
-    ? `<section class="g3-bloco ${cls || ''}"><div class="g3-bloco-head">${titulo}<span class="cont">${itens.length}</span></div>${itens.length ? itens.map(feedItemHtml).join('') : '<p class="g3-vazio">Nada aqui no momento.</p>'}</section>` : '';
+    ? `<section class="g3-bloco ${cls || ''}"><h3 class="g3-bloco-head">${titulo}<span class="cont count">${itens.length}</span></h3>${itens.length ? itens.map(feedItemHtml).join('') : '<p class="g3-vazio">Nada aqui no momento.</p>'}</section>` : '';
   const maleiro = por('maleiro'), encomenda = por('encomenda');
   const aba = (S.feed.cat === 'maleiro' || S.feed.cat === 'encomenda') ? S.feed.cat
     : (S.feed.q && !maleiro.length && encomenda.length) ? 'encomenda'
     : (S.feed.q && !encomenda.length && maleiro.length) ? 'maleiro' : g3AbaAtual;
   const busca = `<form class="search g-busca" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar por UH, hóspede ou item..." aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>`;
-  const logistica = (maleiro.length || encomenda.length || semFiltroCat) ? `<section class="g3-bloco">${busca}
+  const logistica = (maleiro.length || encomenda.length || semFiltroCat) ? `<section class="g3-bloco g3-logistica">${busca}
     <div class="g3-abas" role="tablist">
       <button type="button" role="tab" class="${aba === 'maleiro' ? 'on' : ''}" onclick="g3Aba('maleiro')">Maleiro &amp; Achados (${maleiro.length})</button>
       <button type="button" role="tab" class="${aba === 'encomenda' ? 'on' : ''}" onclick="g3Aba('encomenda')">Encomendas &amp; Chaves (${encomenda.length})</button>
     </div>${(aba === 'maleiro' ? maleiro : encomenda).length ? (aba === 'maleiro' ? maleiro : encomenda).map(feedItemHtml).join('') : '<p class="g3-vazio">Nada aqui no momento.</p>'}</section>` : '';
   const late = ab.filter(i => dias(i.data) >= 7).length;
   const nResHoje = S.itens.filter(i => i.status === 'resolvido' && i.categoria !== 'mensagem' && String(i.resolvido_em || '').slice(0, 10) === hoje()).length;
-  const auditoria = pode('auditoria') ? `<section class="g3-bloco"><div class="g3-bloco-head">🔎 Auditorias &amp; Discrepâncias UHs</div>
+  const auditoria = pode('auditoria') ? `<section class="g3-bloco g3-auditoria"><h3 class="g3-bloco-head">🔎 Auditorias &amp; Discrepâncias UHs</h3>
     <div class="g3-audit-num"><span><b>${ab.filter(i => i.categoria === 'pendencia').length}</b> pendências abertas</span><span><b>${late}</b> paradas há 1 semana+</span><span><b>${nResHoje}</b> resolvidas hoje</span></div>
     <div id="g3-ultima-auditoria">${ultimaAuditoriaResumoHtml()}</div>
     <button type="button" class="btn" onclick="go('auditoria')">Abrir Auditoria →</button></section>` : '';
   const conhecidos = new Set(['informacao','pendencia','chefia','autorizacao','maleiro','encomenda','enxoval']);
   const extras = [...new Set(lista.map(i => i.categoria))].filter(k => !conhecidos.has(k))
     .map(k => bloco(esc(feedNome(k)), por(k))).join('');
-  return `<div class="g3-col g3-col1"><h3 class="g3-col-titulo">Prioridades &amp; Ações</h3>
+  const nPrio = por('informacao').length + por('pendencia').length;
+  const nLog = maleiro.length + encomenda.length;
+  const nGest = por('chefia').length + por('enxoval').length;
+  const regras = por('autorizacao');
+  return `<div class="cols">
+    <section class="cat-card g3-col g3-col1"><h3 class="g3-col-titulo">Prioridades &amp; Ações <span class="count">${nPrio}</span></h3>
       ${bloco('⚠ Informações importantes', por('informacao'), 'g3-info')}
-      ${bloco('◷ Pendências para o próximo plantão', por('pendencia'))}${extras}</div>
-    <div class="g3-col g3-col2"><h3 class="g3-col-titulo">Logística de Balcão</h3>${logistica}</div>
-    <div class="g3-col g3-col3"><h3 class="g3-col-titulo">Gestão &amp; Controle Interno</h3>
+      ${bloco('◷ Pendências para o próximo plantão', por('pendencia'))}${extras}</section>
+    <section class="cat-card g3-col g3-col2"><h3 class="g3-col-titulo">Logística de Balcão <span class="count">${nLog}</span></h3>${logistica}</section>
+    <section class="cat-card g3-col g3-col3"><h3 class="g3-col-titulo">Gestão &amp; Controle Interno <span class="count">${nGest}</span></h3>
       ${bloco('👥 Repassar para a chefia', por('chefia'), 'g3-chefia')}
-      ${bloco('Ordens e regras fixas — vale sempre', por('autorizacao'))}
       ${auditoria}
       ${bloco('🛏 Enxoval extra', por('enxoval'))}
       ${pode('notas') ? blocoNotasHtml() : ''}
-      <section class="card feed-mapa"><div class="feed-mapa-head"><p class="lbl">Mapa do hotel</p>${S.feed.apto ? `<button type="button" class="btn ghost" onclick="feedApto('${esc(S.feed.apto)}')">Todos</button>` : ''}</div><div class="scroll">${mapaFeed(ab)}</div></section></div>`;
+      <section class="card feed-mapa"><div class="feed-mapa-head"><p class="lbl">Mapa do hotel</p>${S.feed.apto ? `<button type="button" class="btn ghost" onclick="feedApto('${esc(S.feed.apto)}')">Todos</button>` : ''}</div><div class="scroll">${mapaFeed(ab)}</div></section></section>
+  </div>
+  <div class="bottom-grid"><section class="rules-card g3-regras" id="regras-previa">
+    <h3>Ordens e regras fixas</h3><p>Vale sempre — não é pendência, não tem Resolver.</p>
+    ${regras.length ? regras.map(feedItemHtml).join('') : '<p class="g3-vazio">Nenhuma regra fixa registrada.</p>'}
+  </section></div>`;
 }
 function feedChip(k) {
   S.feed.cat = k;
@@ -2600,12 +2609,12 @@ function painel() {
   const acoes = pode('whatsapp')
     ? '<button type="button" class="g-wa-icone" onclick="abrirImagemWhatsApp()" title="Imagem para o WhatsApp" aria-label="Imagem para o WhatsApp"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></button>'
     : '';
-  return `<div class="painel feed-painel">
+  return `<div class="painel feed-painel sys-inner">
   <div class="g3-top">
     <button type="button" class="g-menu-btn" onclick="alternarMenu()" aria-label="Abrir menu"><svg class="g3-icone-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     <div class="g3-ident"><div class="g3-ident-linha"><span class="g3-titulo"><svg class="g3-icone-hotel" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg><span>PASSAGEM DE PLANTÃO</span></span><span class="g3-selo">${turnoAtual === 'Noturno' ? '<svg class="g3-icone-turno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>' : '<svg class="g3-icone-turno" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'}<span>TURNO ${esc(turnoAtual.toUpperCase())}</span></span></div>
       <div class="g3-sub">Plantonista: ${esc(S.eu.nome || '')} · Data: ${fmt(hoje())}</div></div>
-    <div class="g3-caixa">CAIXA DO DIA: <b>${last ? brl(last.caixa) : '—'}</b>${pode('fecharDia') ? '<button type="button" onclick="abrirFecharDia()">+ Registrar Movimentação</button>' : ''}</div>
+    <div class="g3-caixa glass caixa"><small>Caixa do plantão</small> <b>${last ? brl(last.caixa) : '—'}</b>${pode('fecharDia') ? '<button type="button" onclick="abrirFecharDia()">+ Registrar Movimentação</button>' : ''}</div>
     <div class="g3-checks">${checks}<span class="g3-check-info" tabindex="0" role="note" aria-label="Conferência só nesta tela — não grava no sistema." data-tooltip="Conferência só nesta tela — não grava no sistema."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></span></div>
     <div class="g-acoes">${acoes}</div>
     ${pode('fecharDia') ? '<button type="button" class="g3-fechar" onclick="abrirFecharDia()">Assumir / Fechar Plantão</button>' : ''}
@@ -8199,220 +8208,7 @@ body.out .err{margin:14px 0 0!important}
 @media(max-height:700px){body.out .login-form{padding:28px 32px 26px!important}body.out .login-form h2{margin-bottom:22px!important}}
 </style>
 
-<style id="cabecalho-sobreposicao-css">
-/* Correcao sobreposicao: faixa do tempo cobria o selo TURNO e encostava
-   na caixa. Causa: titulo+selo em linha nowrap estouravam a coluna da
-   identidade (max 400px, 330px <=1500px) e o selo deslizava pra baixo
-   da faixa; caixa na linha logo abaixo, sem respiro.
-   Correcao: identidade mais larga, linha pode quebrar dentro da propria
-   coluna, respiro entre faixa e caixa, e fora do editor nenhum ajuste
-   salvo (transform) desloca faixa/identidade/caixa. Limite do desenho
-   mantido: faixa da coluna da caixa ate a borda direita do topo. */
-.g3-top.cabecalho-tempo{
-  grid-template-columns:44px minmax(368px,428px) 158px minmax(240px,1fr) 42px auto auto auto;
-  column-gap:16px;row-gap:14px;
-}
-body:not(.fg-editando) .g3-top.cabecalho-tempo #motiva,
-body:not(.fg-editando) .g3-top.cabecalho-tempo .g3-ident,
-body:not(.fg-editando) .g3-top.cabecalho-tempo .g3-caixa{transform:none!important}
-.g3-top.cabecalho-tempo .g3-ident{position:relative;z-index:2;overflow:hidden}
-.g3-top.cabecalho-tempo .g3-ident-linha{flex-wrap:wrap;white-space:normal;row-gap:6px}
-.g3-top.cabecalho-tempo .g3-titulo{font-size:18px}
-.g3-top.cabecalho-tempo .g3-selo{flex:none}
-.g3-top.cabecalho-tempo #motiva{position:relative;z-index:1;margin-bottom:2px!important}
-.g3-top.cabecalho-tempo .g3-caixa{margin-top:2px;align-self:start}
-@media(max-width:1500px){
-  .g3-top.cabecalho-tempo{
-    grid-template-columns:44px minmax(348px,392px) 146px minmax(205px,1fr) 42px auto auto auto;
-    column-gap:14px;row-gap:12px;
-  }
-  .g3-top.cabecalho-tempo .g3-titulo{font-size:16.5px}
-  .g3-top.cabecalho-tempo .g3-selo{font-size:11px;padding:4px 9px}
-}
-@media(max-width:1220px){
-  .g3-top.cabecalho-tempo{
-    grid-template-columns:44px minmax(320px,360px) 146px minmax(0,1fr) auto auto;
-  }
-  .g3-top.cabecalho-tempo .g3-titulo{font-size:16px}
-}
-@media(max-width:900px){
-  .g3-top.cabecalho-tempo{grid-template-columns:44px minmax(0,1fr) auto;row-gap:12px}
-}
-</style>
 
-<style id="desenho-chefe-css">
-/* ===== Desenho do Chefe 13/12 05:51 (ordens + posicoes dele) =====
-   3. Previsao tempo TODOS (frase/tempo/Spotify): x0 y0 larg46 alt28
-   1. Menu seta: x0 y28 larg15 alt70 (recolhido so seta, hover expande)
-   10. Rosca ocupacao: x0 y39 larg15 alt13 (dentro do menu, sob a previsao)
-   7/8/9. Prioridades x15 / Logistica x48 / Gestao x81, y28 alt71
-   4. Caixa: x71 y28 larg22 alt10 (sobre o topo da coluna Gestao)
-   2. Titulo/turno SOME. Botoes topo SOME (Historico/Assumir/Personalizar/
-      WhatsApp no menu expandido). 5. Checklist some do topo: notificacao
-      no primeiro login de cada plantao. */
-.desenho-rosca{display:none}
-.desenho-menu-acoes{display:none}
-#desenho-check-fundo{display:none}
-/* g3-top vira display:contents: titulo, checklist e botoes somem da
-   vista e os nos uteis sao posicionados. O #motiva mora na .shell
-   (fora do #app), posicionado absoluto no retangulo do desenho. */
-body.desenho-chefe[data-view="painel"] .g3-top{display:contents!important}
-body.desenho-chefe[data-view="painel"] .g3-top .g3-ident,
-body.desenho-chefe[data-view="painel"] .g3-top .g-menu-btn,
-body.desenho-chefe[data-view="painel"] .g3-top .g3-checks,
-body.desenho-chefe[data-view="painel"] .g3-top #fg-btn{display:none!important}
-body.desenho-chefe[data-view="painel"] .shell{position:relative}
-/* card dinamico inteiro no retangulo do topo esquerdo */
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{
-  position:absolute!important;left:0;top:0;z-index:6;
-  width:46%!important;max-width:46%!important;min-width:0!important;
-  height:28dvh!important;min-height:0!important;max-height:28dvh!important;
-  margin:0!important;border:0!important;border-radius:22px!important;overflow:hidden!important;
-  display:flex;flex-direction:column;background:#1b1440;
-  box-shadow:0 14px 34px rgba(15,37,55,.24);
-}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-palco{flex:1 1 auto;width:100%;height:100%!important;min-height:0!important;margin:0;padding:0;overflow:hidden}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-slide{inset:0;margin:0;border-radius:inherit}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-dots{position:absolute;left:auto;right:14px;bottom:12px;transform:none;margin:0;width:max-content;z-index:8;background:rgba(255,255,255,.9);border:0;border-radius:99px;padding:5px 8px;box-shadow:0 6px 16px rgba(15,37,55,.28)}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-motiva-conteudo{bottom:48px;padding:0 24px}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-motiva-conteudo b{font-size:21px}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-motiva-conteudo p{font-size:16px;max-width:560px}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-tempo-conteudo{padding:22px 24px 54px}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-tempo-conteudo .temp{font-size:56px}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-spotify{padding:0!important;background:#121212}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo #cv-spotify-box{height:100%;min-height:0}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-spotify iframe{width:100%;height:100%;min-height:0;border:0;display:block}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-login{padding:22px 24px 54px;color:#fff}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo .cv-login p{color:#E7E7E7}
-/* caixa no x71 y28 larg22 alt10 */
-body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa{
-  position:absolute!important;left:71%;top:28dvh;z-index:6;
-  width:22%!important;height:10dvh!important;min-height:58px;box-sizing:border-box;
-  margin:0!important;display:flex;flex-direction:column;justify-content:center;
-  padding:8px 16px;border-radius:18px;
-  background:rgba(236,253,245,.88);border:1px solid #A7F3D0;color:#065F46;
-  box-shadow:0 10px 26px rgba(5,150,105,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-}
-body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa b{font-size:20px;color:#047857}
-/* colunas a partir dos 28%; Gestao desce pra baixo da caixa */
-body.desenho-chefe[data-view="painel"] main{padding-top:calc(28dvh + 12px)!important}
-body.desenho-chefe[data-view="painel"] .g3-col3{padding-top:calc(10dvh + 6px)}
-body.desenho-chefe[data-view="painel"] .g3-bloco{max-height:calc(72dvh - 92px)}
-body.desenho-chefe[data-view="painel"] .g3-col3 .g3-bloco{max-height:calc(62dvh - 92px)}
-/* menu abaixo da previsao (y28, alt70) */
-@media(min-width:861px){
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside{
-    margin-top:28dvh;height:calc(72dvh - 28px)!important;max-height:calc(72dvh - 28px);
-    align-self:start;overflow-y:auto!important;scrollbar-width:none;
-  }
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside::-webkit-scrollbar{display:none;width:0;height:0}
-  body.menu-expandido.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando) .shell{
-    grid-template-columns:clamp(240px,15vw,300px) minmax(0,1fr)!important;
-  }
-  body.menu-expandido.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando) aside{
-    width:clamp(240px,15vw,300px)!important;
-  }
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .feed-layout{
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px;
-  }
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col{grid-row:auto!important;margin-top:0}
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col1{grid-column:1}
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col2{grid-column:2}
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) .g3-col3{grid-column:3}
-  /* recolhido: seta + rosca mini (a rosca mora no menu, ordem 10) */
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside{
-    justify-content:flex-start!important;
-  }
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside .seta-menu{
-    margin:10px auto 8px!important;flex:none;
-  }
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside>.desenho-rosca{
-    display:block!important;flex:none;width:40px;margin:0 auto;padding:5px 0;text-align:center;
-  }
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .desenho-rosca .rosca-legenda,
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .desenho-rosca h4{display:none!important}
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) .desenho-rosca svg{width:36px;height:36px}
-}
-/* rosca dentro do menu expandido / drawer */
-body.desenho-chefe aside .desenho-rosca{
-  display:block;flex:none;box-sizing:border-box;width:100%;
-  background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.7);
-  border-radius:18px;padding:10px 12px;box-shadow:0 8px 22px rgba(15,37,55,.10);
-}
-.desenho-rosca h4{margin:0 0 6px;font:800 11px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#64748B}
-.desenho-rosca .rosca-wrap{display:flex;align-items:center;gap:12px}
-.desenho-rosca .rosca-svg{flex:none;transform:rotate(-90deg)}
-.desenho-rosca .rosca-centro{font:800 24px Inter,sans-serif;fill:#0F2537}
-.desenho-rosca .rosca-centro-sub{font:700 8.5px Inter,sans-serif;fill:#64748B;letter-spacing:.05em}
-.desenho-rosca .rosca-legenda{font-size:12px;line-height:1.75;color:#334155;min-width:0}
-.desenho-rosca .rosca-legenda i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
-.desenho-rosca .rosca-legenda b{color:#0F2537}
-.desenho-rosca .rosca-vazio{color:#64748B;font-size:12px;line-height:1.5}
-.desenho-rosca .rosca-fonte{margin-top:6px;font-size:10.5px;color:#94A3B8;line-height:1.4}
-/* acoes que sairam do topo, dentro do menu expandido */
-body.desenho-chefe aside .desenho-menu-acoes{
-  display:flex;flex-direction:column;gap:7px;flex:none;width:100%;box-sizing:border-box;
-}
-body.desenho-chefe aside .desenho-menu-acoes>*{width:100%!important;box-sizing:border-box}
-body.desenho-chefe aside .desenho-menu-acoes #btn-historico,
-body.desenho-chefe aside .desenho-menu-acoes .g3-fechar,
-body.desenho-chefe aside .desenho-menu-acoes .desenho-personalizar{
-  height:auto;min-height:42px;display:flex;align-items:center;justify-content:center;gap:8px;
-  border-radius:14px;padding:10px 12px;font:700 13px Inter,sans-serif;cursor:pointer;
-  white-space:normal;text-align:center;line-height:1.25;
-}
-body.desenho-chefe aside .desenho-menu-acoes .g3-fechar{margin:0;background:linear-gradient(140deg,#132A46,#0F2537);color:#fff;border:0;box-shadow:0 10px 22px rgba(15,37,55,.28)}
-body.desenho-chefe aside .desenho-menu-acoes .desenho-personalizar{background:rgba(255,255,255,.72);color:#0F2537;border:1px solid rgba(15,37,55,.18)}
-body.desenho-chefe aside .desenho-menu-acoes .g-acoes{display:flex}
-body.desenho-chefe aside .desenho-menu-acoes .g-wa-icone{
-  width:100%!important;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;
-  background:#059669;border:1px solid #059669;color:#fff;font:700 13px Inter,sans-serif;cursor:pointer;
-}
-body.desenho-chefe aside .desenho-menu-acoes .g-wa-icone::after{content:"Imagem WhatsApp"}
-@media(min-width:861px){
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel):not(.fg-editando):not(.menu-expandido) aside>.desenho-menu-acoes{display:none!important}
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside nav{gap:5px}
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside nav button{min-height:38px;padding-top:7px;padding-bottom:7px}
-  body.desenho-chefe[data-view="painel"]:not(.dispositivo-movel) aside .side-logo{display:none}
-}
-/* checklist: notificacao no primeiro login de cada plantao */
-#desenho-check-fundo{
-  position:fixed;inset:0;z-index:2600;background:rgba(15,37,55,.45);
-  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  align-items:center;justify-content:center;padding:18px;
-}
-#desenho-check-fundo.on{display:flex}
-.desenho-check-modal{
-  width:min(480px,100%);background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.7);
-  border-radius:24px;box-shadow:0 30px 80px rgba(15,37,55,.35);padding:24px;color:#0F2537;
-}
-.desenho-check-modal h2{margin:0 0 6px;font-size:20px}
-.desenho-check-modal p{margin:0 0 16px;color:#64748B;font-size:13.5px;line-height:1.5}
-.desenho-check-modal .g3-checks{display:flex;flex-wrap:wrap;gap:8px;max-width:none;height:auto}
-.desenho-check-modal .g3-check{padding:10px 14px;font-size:13.5px}
-.desenho-check-modal .desenho-check-ok{
-  margin-top:20px;width:100%;padding:14px;border:0;border-radius:14px;cursor:pointer;
-  background:linear-gradient(140deg,#132A46,#0F2537);color:#fff;font:800 14px Inter,sans-serif;
-}
-/* responsivo: empilha, sem perder funcao */
-@media(max-width:860px){
-  body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{width:100%!important;max-width:100%!important;height:28dvh!important;max-height:28dvh!important;border-radius:0 0 22px 22px!important}
-  body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa{left:auto;right:12px;top:calc(28dvh + 10px);width:min(300px,62%)!important;height:auto!important;min-height:64px}
-  body.desenho-chefe[data-view="painel"] main{padding-top:calc(28dvh + 92px)!important;overflow-y:auto!important;height:100dvh;box-sizing:border-box}
-  body.desenho-chefe[data-view="painel"] .g3-col3{padding-top:0}
-  body.desenho-chefe[data-view="painel"] .g3-bloco,
-  body.desenho-chefe[data-view="painel"] .g3-col3 .g3-bloco{max-height:none}
-  body.desenho-chefe[data-view="painel"] .feed-layout{grid-template-columns:1fr!important}
-  body.desenho-chefe[data-view="painel"] .g3-col{grid-column:1!important;grid-row:auto!important}
-  body.desenho-chefe aside .desenho-rosca .rosca-wrap{gap:10px}
-}
-body.dispositivo-movel.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{width:100%!important;max-width:100%!important}
-body.dispositivo-movel.desenho-chefe aside .desenho-menu-acoes .g-wa-icone::after{content:""}
-body.dispositivo-movel.desenho-chefe aside .desenho-rosca .rosca-legenda,
-body.dispositivo-movel.desenho-chefe aside .desenho-rosca h4{display:none}
-body.dispositivo-movel.desenho-chefe aside .desenho-rosca{background:none;border:0;box-shadow:none;padding:4px 0;text-align:center}
-body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:40px}
-</style>
 <script id="desenho-chefe-js">
 /* Desenho do Chefe: organiza os nos reais nas posicoes desenhadas.
    Nenhuma funcao removida: titulo some da vista; Historico, Assumir/
@@ -8790,95 +8586,6 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
   setInterval(agendar,4000);
 })();
 </script>
-<style id="banner-compacto-preview-2026-12-13">
-/* Banner saudacao/Mensagem do Dia compacto: altura pelo texto, painel logo abaixo */
-body:not(.out) .shell{height:auto!important;min-height:0!important;overflow:visible!important}
-body:not(.out) main{height:auto!important;min-height:0!important;overflow:visible!important}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{height:auto!important;min-height:0!important;max-height:190px!important}
-body.desenho-chefe[data-view="painel"] #motiva .cv-palco{height:auto!important;min-height:150px}
-body.desenho-chefe[data-view="painel"] main{padding-top:12px!important}
-.feed-motiva,.g3-top{height:auto!important;min-height:0!important;padding:20px 24px!important}
-@media(max-width:767px){.feed-layout{grid-template-columns:1fr!important}.feed-motiva,.g3-top{padding:20px!important}body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{max-height:170px!important}}
-@media(min-width:768px) and (max-width:1023px){.feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
-@media(min-width:1024px){.feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
-</style>
-<style id="flash-vidro-fix-2026-12-13">
-/* Logado: login e overlay fantasma nunca cobrem o painel */
-body:not(.out) .login{display:none!important;pointer-events:none!important}
-body:not(.out) #desenho-check-fundo:not(.on){display:none!important;pointer-events:none!important;visibility:hidden!important;opacity:0!important}
-body:not(.out) .shell,body:not(.out) main,body:not(.out) aside,body:not(.out) .card,body:not(.out) .g3-bloco{visibility:visible!important;opacity:1!important;pointer-events:auto}
-body:not(.out) main{position:relative;z-index:1}
-body:not(.out) aside{position:relative;z-index:90}
-</style>
-<style id="vidro-topo-fix-2026-12-13">
-/* Logado/F5: login e vidro fora do fluxo, sem ocupar altura */
-body:not(.out) .login,body:not(.out) #desenho-check-fundo:not(.on){display:none!important;pointer-events:none!important}
-body:not(.out) .shell,body:not(.out) #app,body:not(.out) main{height:auto!important;min-height:0!important;overflow:visible!important}
-body.desenho-chefe[data-view="painel"] main{padding-top:12px!important}
-body.desenho-chefe[data-view="painel"] aside{margin-top:0!important;height:auto!important;max-height:none!important}
-body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{position:relative!important;top:auto!important;left:auto!important;width:100%!important;max-width:100%!important;height:auto!important;min-height:0!important;max-height:190px!important;margin:0 0 12px!important}
-body.desenho-chefe[data-view="painel"] .g3-caixa.desenho-caixa{position:relative!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;min-height:58px;margin:0 0 12px!important}
-@media(min-width:768px) and (max-width:1023px){
- body.desenho-chefe[data-view="painel"] #motiva.desenho-tempo{max-height:170px!important}
- aside nav{display:flex!important;flex-wrap:wrap!important;justify-content:center;gap:8px}
- aside nav button,aside nav a,button{min-height:48px}
- .feed-layout{grid-template-columns:repeat(2,minmax(0,1fr))!important}
-}
-@media(min-width:1024px){
- aside nav{display:flex!important;flex-wrap:nowrap!important;align-items:center}
- .feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))!important}
- .shell{max-width:1280px;margin-inline:auto}
-}
-</style>
-<style id="responsivo-preview-2026-12-13">
-/* PRÉVIA RESPONSIVA — camada final que neutraliza conflitos antigos sem tocar lógica/IDs */
-html,body{max-width:100%;overflow-x:hidden}
-*,*::before,*::after{box-sizing:border-box}
-img,video,iframe,canvas,svg{max-width:100%}
-.shell,#app,main,.card,.g3-bloco,.modal-card{min-width:0;max-width:100%}
-table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-input,select,textarea,button{max-width:100%}
-.login{width:min(460px,95vw);max-width:460px;margin-inline:auto}
-.login input,.login select,.login button{min-height:48px}
-.login button[type=submit],.login .btn{width:100%}
-@media(max-width:767px){
- body{font-size:16px;padding:8px!important}
- .shell{grid-template-columns:minmax(0,1fr)!important;width:100%;max-width:100%;height:auto!important;min-height:100dvh}
- aside nav{display:flex;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
- aside nav::-webkit-scrollbar{display:none}
- aside nav button,aside nav a{flex:0 0 auto;white-space:nowrap;min-height:48px}
- .login{width:94vw;max-width:100%;grid-template-columns:1fr!important}
- .login-form{padding:28px 20px!important}
- .feed-layout,.grid,.au-cards,.fr,.add,.row{grid-template-columns:1fr!important}
- .g3-col{grid-column:1!important;grid-row:auto!important}
- .g3-top{flex-wrap:wrap!important}
-}
-@media(min-width:768px) and (max-width:1023px){
- aside nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
- .login{width:min(460px,92vw)}
- .feed-layout,.grid,.au-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
- .g3-col3{grid-column:1/-1!important;grid-row:auto!important}
-}
-@media(min-width:1024px){
- .shell{max-width:1280px;margin-inline:auto}
- aside nav{display:flex;flex-wrap:nowrap;align-items:center}
- .login{max-width:460px}
- .feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-</style>
-<style id="tablet-vertical-fix-2026-12-13">
-/* EXCLUSIVO tablet vertical: gaveta vidro fechada ate clique no hamburguer.
-   Nao altera landscape, desktop nem celular. */
-@media(min-width:600px) and (max-width:900px) and (orientation:portrait){
- body:not(.out) .shell{grid-template-columns:minmax(0,1fr)!important}
- body:not(.out) main{grid-column:1!important;width:100%!important;max-width:100%!important}
- body:not(.out):not(.menu-aberto) .shell>aside{display:none!important;pointer-events:none!important}
- body:not(.out).menu-aberto .shell>aside{display:flex!important;position:fixed!important;top:0!important;left:0!important;bottom:0!important;width:min(320px,86vw)!important;max-width:86vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;transform:none!important;z-index:1200!important;pointer-events:auto!important;overflow-y:auto!important}
- body:not(.out).menu-aberto .shell>aside nav{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow:visible!important}
- body:not(.out) .g3-top{display:flex!important;flex-wrap:wrap!important;visibility:visible!important;opacity:1!important}
- body:not(.out) .g3-top .g-menu-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
-}
-</style>
 
 <style id="perfis-admin-dev-2026-12-13">
 body:not(.role-developer) #fg-btn,body:not(.role-developer) .desenho-personalizar,body:not(.role-developer) #planilha-card,body:not(.role-developer) #dev-banner{display:none!important;pointer-events:none!important}
@@ -8937,17 +8644,12 @@ new MutationObserver(aplicar).observe(document.body,{attributes:true,attributeFi
 </script>
 <!-- Layout completo Dev Observações e Passagem (oficial) -->
 <style id="layout-completo-dev">
-.g3-bloco .feed-item{padding:7px 10px!important;margin-bottom:6px!important;border-radius:12px!important;gap:8px!important;align-items:center!important;touch-action:pan-y}
 .feed-item .feed-meta{display:none!important}
-.feed-item .feed-desc{font-size:14px;line-height:1.3}
 .feed-item .feed-apto{font-weight:800}
 .obs-autor{display:flex;align-items:center;gap:6px;flex:0 0 auto;max-width:118px}
 .obs-autor img,.obs-autor .obs-ini{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:0 0 30px}
 .obs-autor .obs-ini{display:grid;place-items:center;background:linear-gradient(140deg,#0f766e,#7c3aed);color:#fff;font-weight:800;font-size:12px}
 .obs-autor b{font-size:11px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.feed-item .feed-resolver{opacity:0;transition:opacity .18s}
-.feed-item:hover .feed-resolver,.feed-item:focus-within .feed-resolver{opacity:1}
-@media(hover:none){.feed-item .feed-resolver{opacity:1}}
 #fab-stack{position:fixed;right:18px;bottom:18vh;z-index:9000;display:flex;flex-direction:column;align-items:center;gap:12px}
 #fab-stack button{border:0;cursor:pointer;box-shadow:0 14px 34px rgba(15,37,55,.28);display:grid;place-items:center;color:#fff;touch-action:none;position:relative}
 #fab-mais{width:68px;height:68px;border-radius:50%;background:linear-gradient(140deg,#7c3aed,#db2777);font-size:42px;line-height:1;animation:fabPulsa 2.4s ease-in-out infinite}
@@ -9224,105 +8926,6 @@ enfeitar();
 <!-- Tema igual à prévia aprovada Dev Observações e Passagem (harmonizado) -->
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-<style id="tema-previa-harmonizado">
-:root{--purple:#7b2ff7;--purple2:#9a4dff;--blue:#12a594;--ink:#eef5f8;--mut:#a9c2d0;--line:rgba(255,255,255,.2);
---glass:rgba(255,255,255,.1);--glass2:rgba(255,255,255,.08);--fg-vidro-rgb:255,255,255;--glass-opacity:.1;
---fg-texto:#eef5f8;--fg-texto-suave:#c6dbe6;--fg-primaria:#0b6e63;--fg-destaque:#ffd166;--fg-financeira:#2fd08c}
-body{font-family:'Archivo',system-ui,sans-serif!important;color:#eef5f8!important;padding:14px!important;
-background:linear-gradient(180deg,rgba(6,24,34,.42),rgba(6,24,34,.78) 58%,rgba(6,24,34,.92)),linear-gradient(150deg,#0a2e3a,#0d3b4a 42%,#123a52 72%,#1b2f57),var(--fundo) center 62%/cover fixed no-repeat!important}
-h2,h3,.brand,.g3-titulo,.g3-col-titulo{font-family:'Archivo',system-ui,sans-serif!important;color:#eef5f8!important;font-weight:900!important;letter-spacing:-.01em}
-.shell{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:24px!important;backdrop-filter:none!important}
-main{color:#eef5f8}
-aside{background:rgba(10,30,42,.55)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-border-right:1px solid rgba(255,255,255,.18)!important;color:#eef5f8!important;border-radius:20px 0 0 20px}
-aside nav button{background:transparent!important;color:#e6f0f5!important;border:0!important;border-radius:10px!important;font-weight:700!important}
-aside nav button:hover,aside nav button.on,aside nav button.ativo{background:rgba(255,255,255,.14)!important;color:#fff!important}
-.side-user,.side-logo{color:#eef5f8!important;background:transparent!important;border:0!important;box-shadow:none!important}
-.side-user span,.side-user small{color:#a9c2d0!important}
-#motiva{border-radius:20px!important;box-shadow:0 16px 36px rgba(0,0,0,.38)!important;border:0!important}
-.card,.g3-bloco,.g3-top,.activity.note,section.card{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;
-backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:16px!important;box-shadow:none!important;color:#eef5f8!important}
-.g3-top{border-radius:20px!important;padding:16px 18px!important}
-.g3-titulo{font-size:21px!important}.g3-sub,.meta,.lbl,small{color:#a9c8d6!important}
-.g3-selo{background:#ffd166!important;color:#3a2a02!important;border:0!important;font-weight:800}
-.g3-caixa{background:rgba(255,255,255,.11)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:20px!important;color:#eef5f8!important}
-.g3-caixa b{font-size:30px!important;font-weight:900;color:#fff!important}
-.g3-caixa button{color:#ffd166!important;font-weight:800}
-.g3-check{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.3)!important;color:#e6f0f5!important}
-.g3-check.on{background:#ffd166!important;color:#3a2a02!important;border-color:#ffd166!important}
-.g3-fechar{background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;border-radius:999px!important;font-weight:850!important;box-shadow:0 10px 22px rgba(11,110,99,.4)!important}
-.g3-col-titulo{font-size:12.5px!important;text-transform:uppercase;letter-spacing:.08em;border:0!important}
-.g3-bloco{padding:10px!important}
-.g3-bloco-head{color:#eef5f8!important;font-size:12.5px!important;font-weight:900!important;letter-spacing:.08em;padding:2px 4px 8px!important}
-.g3-bloco-head .cont{background:#fff!important;color:#0d2c3c!important;border:0!important;font-weight:900}
-.g3-vazio{color:#c6dbe6!important}
-.g3-chefia,.g3-info .feed-item{background:rgba(255,255,255,.1)!important}
-/* observação fininha branca da prévia */
-.g3-bloco .feed-item,.feed-item.obs-previa{display:block!important;background:#fff!important;color:#15242f!important;
-border:0!important;border-radius:12px!important;padding:7px 10px 8px!important;margin-bottom:7px!important;
-box-shadow:0 5px 14px rgba(4,20,30,.24)!important;position:relative;cursor:grab}
-.feed-item.faixa-vermelha{box-shadow:0 0 0 2px #d92d20,0 7px 18px rgba(217,45,32,.3)!important}
-.obs-cabeca{display:flex;align-items:center;gap:7px;margin-bottom:2px;min-width:0}
-.obs-foto{width:27px;height:27px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 10px rgba(0,0,0,.3)}
-.obs-ini2{display:grid;place-items:center;background:linear-gradient(140deg,#7b2ff7,#3a1c96);color:#fff;font-weight:900;font-size:11px}
-.obs-nome{font-size:12.5px;line-height:1.1;white-space:nowrap;color:#51646f!important;overflow:hidden;text-overflow:ellipsis}
-.uh-previa{margin-left:auto;flex:none;font-family:'IBM Plex Mono',monospace!important;font-weight:700;font-size:12px;
-background:#e8f0f4!important;color:#0d2c3c!important;border-radius:7px;padding:2px 7px}
-.faixa-vermelha .uh-previa{background:#d92d20!important;color:#fff!important}
-.obs-texto,.feed-desc{font-size:15px!important;font-weight:800!important;line-height:1.24!important;color:#15242f!important}
-.g-selo{font-size:10px!important;border-radius:999px;padding:2px 8px}
-.g-selo.urgente{background:#d92d20!important;color:#fff!important}.g-selo.pendente{background:#fef3c7!important;color:#92400e!important}
-.act-previa{position:absolute;right:8px;bottom:7px;z-index:3;border:0;color:#fff!important;font-weight:850;font-size:12.5px;
-background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;border-radius:999px;padding:5px 14px;min-height:27px;
-box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 22px rgba(4,40,34,.38),0 0 0 1.5px rgba(255,255,255,.92);
-opacity:0;transform:translateY(3px) scale(.96);transition:.16s;pointer-events:none;cursor:pointer}
-.feed-item:hover .act-previa,.feed-item:focus-within .act-previa{opacity:1;transform:none;pointer-events:auto}
-@media(hover:none){.act-previa{opacity:1;transform:none;pointer-events:auto;position:static;margin-top:5px}}
-.feed-resolver.g-x{opacity:1!important;background:#fff!important;color:#b91c1c!important;border:1.5px solid #fecaca!important;border-radius:999px;padding:4px 12px;font-weight:800;cursor:pointer}
-/* formulários e botões no vidro petróleo */
-input,select,textarea{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.3)!important;color:#fff!important;border-radius:12px!important}
-input::placeholder,textarea::placeholder{color:#a9c2d0!important}
-select option{color:#15242f}
-label{color:#e6f0f5}
-.btn{background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;color:#fff!important;border:0!important;border-radius:999px!important;font-weight:850!important}
-.btn.ghost{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.35)!important;color:#eef5f8!important}
-.btn.big{border-radius:14px!important}
-.chip,.chips>*{background:rgba(255,255,255,.12)!important;color:#e6f0f5!important;border:1px solid rgba(255,255,255,.25)!important}
-table{color:#eef5f8}th{color:#a9c8d6!important}td,th{border-color:rgba(255,255,255,.16)!important}
-/* bloco de notas amarelo da prévia */
-.activity.note{background:#fffdf4!important;color:#2a2415!important;border:0!important;border-radius:20px!important;
-background-image:repeating-linear-gradient(transparent,transparent 31px,rgba(180,150,60,.16) 32px)!important}
-.activity.note .lbl,.activity.note small{color:#7a6c45!important}
-.activity.note textarea,.activity.note input{background:#fff!important;color:#2a2415!important;border:2px solid #e8dcc0!important}
-/* login vidro sobre foto */
-body.out{background:linear-gradient(180deg,rgba(6,24,34,.25),rgba(6,24,34,.72)),var(--fundo-login) center/cover no-repeat fixed!important;padding:0!important}
-.login{background:rgba(10,30,42,.72)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-border:1px solid rgba(255,255,255,.25)!important;border-radius:24px!important;color:#eef5f8!important;box-shadow:0 24px 60px rgba(0,0,0,.45)!important}
-.login h2,.login p{color:#eef5f8!important}.login-sub{color:#a9c8d6!important}
-/* flutuantes iguais prévia: + roxo, notas âmbar redondo, mensagens verde */
-#fab-stack{bottom:18vh!important}
-#fab-mais{background:linear-gradient(140deg,#9a4dff,#5b21b6 60%,#0b6e63 135%)!important;box-shadow:0 16px 36px rgba(91,33,182,.5),inset 0 0 0 2px rgba(255,255,255,.4)!important}
-#fab-notas{border-radius:50%!important;background:linear-gradient(145deg,#ffd166,#f2a81d)!important;color:#2a1c02!important}
-#fab-msg{background:linear-gradient(145deg,#2fbf71,#0b6e63)!important}
-#resolver-capsula{background:rgba(6,60,50,.88)!important;border:1px solid rgba(47,208,140,.6)}
-#resolver-capsula.hot{background:#0b6e63!important}
-.pp-modal{background:rgba(6,24,34,.62)!important}
-.pp-card{background:rgba(13,43,58,.96)!important;color:#eef5f8!important;border:1px solid rgba(255,255,255,.25);border-radius:20px!important}
-.pp-pessoa{background:rgba(255,255,255,.1)!important;color:#eef5f8!important;border-radius:16px!important}
-.pp-pessoa.sel{border-color:#2fd08c!important;background:rgba(47,208,140,.16)!important}
-.pp-check{background:rgba(255,255,255,.1)!important;color:#eef5f8!important}
-#plantonista-gerencia{background:rgba(47,208,140,.14)!important;border:1px solid rgba(47,208,140,.5);border-radius:20px!important}
-.au-hero,.au-card,.au-filecard{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;color:#eef5f8!important;border-radius:16px!important}
-/* variante harmonizada: 3 colunas sistema principal */
-@media(min-width:1024px){.feed-layout{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important}
-.g3-col{grid-row:auto!important;margin-top:10px!important}.g3-col1{grid-column:1!important}.g3-col2{grid-column:2!important}.g3-col3{grid-column:3!important}}
-#motiva .cv-palco{border-radius:20px;overflow:hidden}
-#motiva .cv-slide b{font-family:'Archivo',sans-serif!important}
-.feed-item.obs-previa .feed-meta{display:none!important}
-@media(max-width:900px){body{padding:8px!important}.g3-bloco .feed-item{padding:7px 10px 8px!important}}
-</style>
-</body>
-</html>
 <style id="painel-dev-2026-12-14-css">
 #pdv-btn{position:fixed;left:14px;bottom:84px;z-index:1400;display:none;border:0;border-radius:999px;padding:11px 16px;background:#6d28d9;color:#fff;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
 body.pdv-dev #pdv-btn{display:block}
@@ -9449,390 +9052,364 @@ window.fetch=async function(u,o){try{if(o&&typeof o.body==='string'&&o.body.char
 })();
 </script>
 
-<!-- Correcao print Chefe 14/12 20:33 desktop: topo igual previa -->
-<style id="topo-preview-css">
-/* contraste petroleo/vidro (fundo lavado -> escuro legivel) */
-body:not(.out){background:linear-gradient(180deg,rgba(4,22,32,.66),rgba(4,22,32,.88) 55%,rgba(3,18,27,.96)),linear-gradient(150deg,#072733,#0a3547 45%,#0e3049 75%,#16294d),var(--fundo) center 62%/cover fixed no-repeat!important}
-body:not(.out) .shell{background:rgba(7,32,44,.52)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 24px 60px rgba(0,0,0,.45)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-body:not(.out) .card,body:not(.out) .g3-bloco,body:not(.out) section.card{background:rgba(10,42,56,.62)!important;border:1px solid rgba(255,255,255,.18)!important;color:#eef5f8!important}
-body:not(.out) .g3-bloco-head,body:not(.out) .g3-col-titulo{color:#fff!important}
-body:not(.out) .g3-vazio{color:#c6dbe6!important}
-/* alerta planilha compacto, nao gigante */
-#planilha-alerta{padding:9px 14px!important;margin:0 0 10px!important;border-radius:14px!important;font-size:13px!important;line-height:1.45!important;background:rgba(127,29,29,.55)!important;border:1px solid rgba(248,113,113,.7)!important;color:#fee2e2!important}
-#planilha-alerta b{color:#fff!important}
-#planilha-alerta button{margin:0 0 0 12px!important;padding:5px 12px!important;border-radius:999px!important;font-size:12.5px;vertical-align:1px}
-/* observacao: texto quebra inteiro, nunca cortado */
-.g3-bloco .feed-item{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
-.obs-texto,.feed-item .feed-desc{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:none!important;max-height:none!important;overflow-wrap:anywhere;word-break:break-word}
-/* flutuantes: metade inferior direita, afastados da borda */
-#fab-stack{right:30px!important;bottom:20vh!important}
-@media(min-width:1024px){
-  /* cabecalho previa: card giratorio esquerda, caixa+ocupacao direita.
-     Mora na .shell (fora do #app) p/ o render nao destruir o #motiva. */
-  body.desenho-chefe[data-view="painel"]:not(.out) main{padding-top:198px!important}
-  #topo-preview{position:absolute;top:14px;left:84px;right:16px;height:176px;z-index:30;
-    display:grid;grid-template-columns:minmax(0,1fr) 318px;gap:14px;align-items:stretch}
-  body.menu-expandido #topo-preview{left:256px}
-  #topo-preview #motiva.desenho-tempo{position:relative!important;top:auto!important;left:auto!important;
-    width:100%!important;max-width:100%!important;height:176px!important;min-height:176px!important;max-height:176px!important;
-    margin:0!important;border-radius:20px!important;overflow:hidden!important;display:flex!important;flex-direction:column;background:#1b1440}
-  #topo-preview #motiva .cv-palco{flex:1 1 auto;width:100%;height:100%!important;min-height:0!important;margin:0;padding:0;overflow:hidden}
-  #topo-lado{display:flex;flex-direction:column;gap:10px;min-width:0}
-  #topo-preview .g3-caixa.desenho-caixa{position:relative!important;top:auto!important;left:auto!important;
-    width:auto!important;height:auto!important;min-height:0!important;margin:0!important;flex:0 0 auto;
-    display:flex;flex-direction:column;justify-content:center;gap:1px;padding:10px 16px;border-radius:18px;
-    background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.24)!important;color:#c6dbe6!important;
-    font-size:11.5px;font-weight:800;letter-spacing:.07em;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  #topo-preview .g3-caixa b{font-size:27px!important;line-height:1.05;color:#fff!important}
-  #topo-preview .g3-caixa button{align-self:flex-start;padding:0;border:0;background:none;cursor:pointer;font-size:12.5px}
-  #topo-preview .desenho-rosca{display:block!important;flex:1 1 auto;min-height:0;overflow:hidden;
-    background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:18px;
-    padding:8px 14px;color:#eef5f8;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  #topo-preview .desenho-rosca h4{margin:0 0 2px;color:#a9c8d6}
-  #topo-preview .desenho-rosca .rosca-wrap{display:flex;align-items:center;gap:12px}
-  #topo-preview .desenho-rosca svg{width:52px;height:52px;flex:none}
-  #topo-preview .desenho-rosca .rosca-legenda{color:#e6f0f5;font-size:12px;line-height:1.55}
-  #topo-preview .desenho-rosca .rosca-legenda b{color:#fff}
-  #topo-preview .desenho-rosca .rosca-centro{fill:#fff}
-  #topo-preview .desenho-rosca .rosca-vazio{color:#c6dbe6}
-  #topo-preview .desenho-rosca .rosca-fonte{display:none}
-}
-@media(max-width:1023px){#topo-preview{display:none!important}}
-</style>
-<script id="topo-preview-js">
-/* Monta o cabecalho da previa no desktop: move (sem duplicar) o #motiva,
-   a caixa real e a rosca real. Guardas idempotentes + rAF: sem loop. */
-(function(){
-  'use strict';
-  var pendente=false;
-  function organizar(){
-    var painel=document.body.dataset.view==='painel'&&!document.body.classList.contains('out');
-    var shell=document.querySelector('.shell');
-    var topo=document.getElementById('topo-preview');
-    if(!painel||!shell){
-      if(topo){ /* resgata os nos reais antes de remover o cabecalho */
-        var m=topo.querySelector('#motiva'),c=topo.querySelector('.g3-caixa'),r=topo.querySelector('.desenho-rosca');
-        if(shell){ if(m) shell.appendChild(m); if(c) shell.appendChild(c); }
-        var aside=document.querySelector('.shell > aside');
-        if(r&&aside) aside.appendChild(r);
-        topo.remove();
-      }
-      return;
-    }
-    if(!topo){
-      topo=document.createElement('div'); topo.id='topo-preview';
-      topo.innerHTML='<div id="topo-lado"></div>';
-      shell.appendChild(topo);
-    }
-    var lado=document.getElementById('topo-lado');
-    var motiva=document.getElementById('motiva');
-    if(motiva&&motiva.parentElement!==topo) topo.insertBefore(motiva,lado);
-    var caixa=document.querySelector('.g3-top .g3-caixa')||lado.querySelector('.g3-caixa');
-    if(caixa&&caixa.parentElement!==lado) lado.appendChild(caixa);
-    var rosca=document.querySelector('aside .desenho-rosca')||lado.querySelector('.desenho-rosca');
-    if(rosca&&rosca.parentElement!==lado) lado.appendChild(rosca);
-  }
-  function agendar(){
-    if(pendente) return; pendente=true;
-    requestAnimationFrame(function(){ pendente=false; organizar(); });
-  }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',agendar);
-  else agendar();
-  new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true});
-  addEventListener('resize',agendar);
-})();
-</script>
-
-<!-- Fiel a previa 14/12 20:39: mesmos valores CSS do arquivo enviado
-     (sys/top-grid/rotator/glass/cols/cat-card/obs/rules/fabs), mapeados
-     nos nos reais. Dados e funcoes intactos. -->
-<style id="fiel-previa-css">
-/* fundo .sys da previa: foto opacidade .34 + veu */
-body:not(.out){padding:0!important;background:linear-gradient(150deg,#0a2e3a 0%,#0d3b4a 42%,#123a52 72%,#1b2f57 100%)!important}
+<!-- Transplante manual 14/12 noite: estrutura/CSS da previa Harmonizado
+     (sys/sys-inner/top-grid/rotator/top-side/glass/caixa/ocup/urg-pill/
+     cols/cat-card/obs/obs-head/avatar/who/uh/obs-text/act/bottom-grid/
+     rules-card) nos nos reais. Camadas desenho-chefe/fiel/colunas/topo/
+     respiro/tema removidas. Dados/handlers/performance intactos. -->
+<style id="preview-transplante-css">
+:root{--purple:#7b2ff7;--purple2:#9a4dff;--blue:#12a594;--ink:#eef5f8;--mut:#a9c2d0;
+--line:rgba(255,255,255,.2);--glass:rgba(255,255,255,.1);--fg-texto:#eef5f8;--fg-texto-suave:#c6dbe6}
+body{font-family:'Archivo',system-ui,sans-serif!important;color:#eef5f8!important}
+body:not(.out){padding:0!important;min-height:100dvh;
+ background:linear-gradient(150deg,#0a2e3a 0%,#0d3b4a 42%,#123a52 72%,#1b2f57 100%)!important}
 body:not(.out)::before{content:"";position:fixed;inset:0;z-index:0;opacity:.34;pointer-events:none;
-  background:var(--fundo) center 62%/cover no-repeat;filter:saturate(1.05)}
+ background:var(--fundo) center 62%/cover no-repeat;filter:saturate(1.05)}
 body:not(.out)::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(6,24,34,.42),rgba(6,24,34,.78) 58%,rgba(6,24,34,.9))}
-body:not(.out) .shell{position:relative;z-index:1;background:transparent!important;border:0!important;
-  box-shadow:none!important;border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
-  max-width:none!important;width:100%;height:100dvh;min-height:100dvh;overflow:hidden;
-  display:grid;grid-template-columns:44px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)}
-body:not(.out) .shell>aside{grid-column:1;grid-row:1/3;display:flex!important;flex-direction:column;
-  width:44px;min-width:44px;background:transparent!important;border:0!important;
-  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible;z-index:40}
-body:not(.out) main{grid-column:2;grid-row:2;min-width:0;overflow-y:auto;padding:14px 18px 20px 0!important}
-body[data-view="painel"]:not(.out) main{padding-top:12px!important}
-/* topo em fluxo (sem sobrepor): .top-grid da previa */
-#topo-preview{grid-column:2;grid-row:1;position:relative!important;top:auto!important;left:auto!important;right:auto!important;
-  height:auto!important;margin:18px 18px 0 0;z-index:30;display:grid!important;
-  grid-template-columns:46% minmax(0,1fr);gap:14px;align-items:stretch}
-#topo-preview #motiva.desenho-tempo{position:relative!important;top:auto!important;left:auto!important;
-  width:100%!important;max-width:100%!important;height:196px!important;min-height:196px!important;max-height:196px!important;
-  margin:0!important;border-radius:20px!important;overflow:hidden!important;display:flex!important;flex-direction:column;
-  box-shadow:0 16px 36px rgba(0,0,0,.38)!important}
-#topo-lado{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0;align-content:stretch}
-#topo-preview .g3-caixa.desenho-caixa,#topo-preview .desenho-rosca{position:relative!important;top:auto!important;left:auto!important;
-  width:auto!important;height:auto!important;min-height:0!important;margin:0!important;
-  background:rgba(255,255,255,.11)!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:20px!important;
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:16px!important;color:#eef5f8!important}
-#topo-preview .g3-caixa{display:flex;flex-direction:column;justify-content:flex-start;gap:0;
-  font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a9c8d6!important}
-#topo-preview .g3-caixa b{font-size:36px!important;font-weight:900;line-height:1;color:#fff!important;margin:6px 0 0;letter-spacing:0}
-#topo-preview .g3-caixa button{align-self:flex-start;margin-top:10px;padding:4px 11px;border:0;cursor:pointer;
-  background:#ffd166!important;color:#3a2a02!important;font-weight:800;font-size:12.5px;border-radius:999px;letter-spacing:0;text-transform:none}
-#topo-preview .desenho-rosca{display:block!important;overflow:hidden}
-#topo-preview .desenho-rosca h4{margin:0 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;
-  text-transform:uppercase;color:#a9c8d6!important}
-#topo-preview .desenho-rosca .rosca-wrap{display:flex;align-items:center;gap:14px}
-#topo-preview .desenho-rosca svg{width:74px;height:74px;flex:none}
-#topo-preview .desenho-rosca .rosca-legenda{color:#c6dbe6;font-size:13px;font-weight:600;line-height:1.5}
-#topo-preview .desenho-rosca .rosca-legenda b{color:#fff}
-#topo-preview .desenho-rosca .rosca-centro{fill:#fff}
-#topo-preview .desenho-rosca .rosca-vazio{color:#c6dbe6;font-size:13px}
-#topo-preview .desenho-rosca .rosca-fonte{display:none}
-#urg-pill{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
-  background:rgba(217,45,32,.2);border:1px solid rgba(255,120,110,.5);border-radius:14px;
-  padding:10px 14px;font-weight:800;font-size:14px;color:#fff}
-#urg-pill .dot{width:10px;height:10px;border-radius:50%;background:#ff5a4d;box-shadow:0 0 0 4px rgba(255,90,77,.3);flex:none}
-#urg-pill span{font-weight:600;color:#ffd9d4;font-size:13px}
-#urg-pill.calmo{background:rgba(47,208,140,.14);border-color:rgba(47,208,140,.45)}
-#urg-pill.calmo .dot{background:#2fd08c;box-shadow:0 0 0 4px rgba(47,208,140,.25)}
-#urg-pill.calmo span{color:#c9f5df}
-/* colunas .cols + .cat-card da previa */
-body[data-view="painel"] .feed-layout{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  gap:10px!important;margin-top:0;align-items:start}
-body[data-view="painel"] .g3-col{grid-row:auto!important;margin:0!important;min-width:0;
-  background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);border-radius:16px;padding:10px}
-body[data-view="painel"] .g3-col1{grid-column:1!important}
-body[data-view="painel"] .g3-col2{grid-column:2!important}
-body[data-view="painel"] .g3-col3{grid-column:3!important}
-.g3-col-titulo{margin:2px 4px 8px!important;font-size:12.5px!important;font-weight:900!important;
-  letter-spacing:.08em!important;text-transform:uppercase;display:flex;align-items:center;gap:8px;color:#fff!important}
-.g3-col-titulo .cont-previa{background:#fff;color:#0d2c3c;border-radius:999px;padding:1px 9px;
-  font-size:12px;letter-spacing:0;font-weight:900}
-body[data-view="painel"] .g3-bloco{background:transparent!important;border:0!important;backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;border-radius:0!important;padding:0!important;margin:0 0 10px}
-body[data-view="painel"] .g3-bloco:last-child{margin-bottom:2px}
-.g3-bloco-head{font-size:11px!important;font-weight:800!important;letter-spacing:.07em;text-transform:uppercase;
-  color:#a9c8d6!important;padding:4px 4px 7px!important;display:flex;align-items:center;gap:8px}
-.g3-bloco-head .cont{background:rgba(255,255,255,.16)!important;color:#fff!important;border-radius:999px;
-  padding:1px 8px;font-size:11px;font-weight:900}
+ background:linear-gradient(180deg,rgba(6,24,34,.42),rgba(6,24,34,.78) 58%,rgba(6,24,34,.9))}
+body:not(.out) .shell{position:relative;z-index:1;display:grid!important;
+ grid-template-columns:44px minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr);
+ width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh;
+ overflow:hidden;background:transparent!important;border:0!important;box-shadow:none!important;
+ border-radius:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:not(.out) main{grid-column:2;grid-row:2;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ color:#eef5f8!important;padding:12px 18px 20px 0!important}
+.sys-inner{padding:0!important}
+h2,h3,.brand{font-family:'Archivo',system-ui,sans-serif!important;color:#eef5f8!important;font-weight:900}
+.meta,.lbl,small{color:#a9c8d6}
+/* menu so na seta (.arrow-btn/.menu-panel da previa) */
+body:not(.out) .shell>aside{grid-column:1;grid-row:1/3;width:44px!important;min-width:44px!important;
+ display:flex!important;flex-direction:column;background:transparent!important;border:0!important;
+ box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ padding:0!important;overflow:visible!important;z-index:60;color:#eef5f8!important}
+body:not(.out):not(.menu-expandido) aside>*:not(.seta-menu){display:none!important}
+body:not(.out):not(.menu-expandido) aside .seta-menu{display:flex!important;align-items:center;justify-content:center;
+ width:30px!important;height:74px!important;min-height:74px!important;margin:120px 0 0!important;
+ border:0!important;border-radius:0 14px 14px 0!important;color:#fff!important;font-size:19px;
+ background:rgba(255,255,255,.16)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ box-shadow:4px 6px 18px rgba(0,0,0,.28)!important;animation:none!important;cursor:pointer}
+body:not(.out):not(.menu-expandido) aside .seta-menu:hover{background:rgba(255,255,255,.3)!important}
+body.menu-expandido:not(.out) .shell>aside{position:fixed;left:0;top:120px;width:196px!important;min-width:196px!important;
+ max-height:calc(100dvh - 140px);overflow-y:auto!important;padding:14px 12px!important;
+ background:rgba(10,30,42,.92)!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ border-radius:0 18px 18px 0;box-shadow:14px 18px 40px rgba(0,0,0,.4)}
+body.menu-expandido:not(.out) aside nav{display:flex;flex-direction:column;gap:2px}
+body.menu-expandido:not(.out) aside nav button{background:transparent!important;color:#e6f0f5!important;
+ border:0!important;border-radius:10px!important;font-weight:700!important;font-size:14.5px;
+ padding:9px 10px!important;justify-content:flex-start!important;text-align:left}
+body.menu-expandido:not(.out) aside nav button:hover,body.menu-expandido:not(.out) aside nav button.on{background:rgba(255,255,255,.14)!important;color:#fff!important}
+body.menu-expandido:not(.out) aside .side-user,body.menu-expandido:not(.out) aside .side-logo{color:#eef5f8!important;background:transparent!important;border:0!important;box-shadow:none!important}
+body.menu-expandido:not(.out) aside .desenho-menu-acoes{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+body.menu-expandido:not(.out) aside .desenho-menu-acoes button{width:100%;border:0;border-radius:10px;
+ padding:9px 10px;background:rgba(255,255,255,.12);color:#e6f0f5;font-weight:700;cursor:pointer;text-align:left}
+body.menu-expandido:not(.out) aside .desenho-rosca{display:none!important}
+/* topo .top-grid/.rotator/.top-side/.glass da previa */
+#topo-preview{grid-column:2;grid-row:1;margin:18px 18px 0 0;z-index:30}
+.top-grid{display:grid;grid-template-columns:46% minmax(0,1fr);gap:14px;align-items:stretch}
+#motiva.rotator{position:relative!important;top:auto!important;left:auto!important;width:100%!important;
+ max-width:100%!important;height:196px!important;min-height:196px!important;max-height:196px!important;
+ margin:0!important;border:0!important;border-radius:20px!important;overflow:hidden!important;
+ display:flex!important;flex-direction:column;background:#1b1440;box-shadow:0 16px 36px rgba(0,0,0,.38)!important}
+#motiva.rotator .cv-palco{flex:1 1 auto;width:100%;height:100%!important;min-height:0!important;margin:0;padding:0;overflow:hidden}
+#motiva.rotator .cv-slide{inset:0;margin:0;border-radius:inherit}
+#motiva.rotator .cv-dots{position:absolute;left:auto;right:14px;bottom:12px;transform:none;margin:0;width:max-content;z-index:8;
+ background:rgba(255,255,255,.9);border:0;border-radius:99px;padding:5px 8px;box-shadow:0 6px 16px rgba(15,37,55,.28)}
+#motiva.rotator .cv-motiva-conteudo{bottom:48px;padding:0 24px}
+#motiva.rotator .cv-motiva-conteudo b{font-size:34px;font-weight:900;line-height:1.08}
+#motiva.rotator .cv-motiva-conteudo p{font-size:14.5px;font-weight:600;color:#dcebf2}
+#motiva.rotator .cv-tempo-conteudo{padding:22px 24px 54px}
+#motiva.rotator .cv-tempo-conteudo .temp{font-size:56px}
+#motiva.rotator .cv-spotify{padding:0!important;background:#121212}
+#motiva.rotator #cv-spotify-box{height:100%;min-height:0}
+#motiva.rotator .cv-spotify iframe{width:100%;height:100%;min-height:0;border:0;display:block}
+.top-side{display:grid;grid-template-columns:1fr 1fr;gap:14px;min-width:0}
+.glass{background:rgba(255,255,255,.11)!important;border:1px solid rgba(255,255,255,.22)!important;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px!important;padding:16px!important;min-width:0}
+.glass small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a9c8d6;margin-bottom:6px}
+.top-side .caixa{position:relative!important;top:auto!important;left:auto!important;width:auto!important;height:auto!important;
+ min-height:0!important;margin:0!important;display:flex;flex-direction:column;align-items:flex-start;color:#eef5f8!important}
+.top-side .caixa b{font-size:36px!important;font-weight:900;line-height:1;white-space:nowrap;color:#fff!important;margin:0}
+.top-side .caixa button{margin-top:10px;background:#ffd166!important;color:#3a2a02!important;font-weight:800;
+ font-size:12.5px;border:0;border-radius:999px;padding:4px 11px;cursor:pointer}
+.top-side .caixa p{margin:8px 0 0;color:#c6dbe6;font-size:13px;font-weight:600}
+.top-side .desenho-rosca{position:relative!important;top:auto!important;left:auto!important;width:auto!important;
+ height:auto!important;min-height:0!important;margin:0!important;overflow:hidden;color:#eef5f8}
+.top-side .desenho-rosca h4{margin:0 0 6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a9c8d6}
+.top-side .rosca-wrap{display:flex;align-items:center;gap:14px}
+.top-side .rosca-svg{width:74px;height:74px;flex:none}
+.top-side .rosca-legenda{color:#c6dbe6;font-size:13px;font-weight:600;line-height:1.5}
+.top-side .rosca-legenda b{color:#fff}
+.top-side .rosca-centro{fill:#fff;font-weight:900}
+.top-side .rosca-vazio{color:#c6dbe6;font-size:13px;font-weight:600}
+.top-side .rosca-vazio b{color:#fff;font-size:15px}
+.top-side .rosca-fonte{display:none}
+.urg-pill{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+ background:rgba(217,45,32,.2);border:1px solid rgba(255,120,110,.5);border-radius:14px;
+ padding:10px 14px;font-weight:800;font-size:14px;color:#fff}
+.urg-pill .dot{width:10px;height:10px;border-radius:50%;background:#ff5a4d;box-shadow:0 0 0 4px rgba(255,90,77,.3);flex:none}
+.urg-pill span{font-weight:600;color:#ffd9d4;font-size:13px}
+.urg-pill.calmo{background:rgba(47,208,140,.14);border-color:rgba(47,208,140,.45)}
+.urg-pill.calmo .dot{background:#2fd08c;box-shadow:0 0 0 4px rgba(47,208,140,.25)}
+.urg-pill.calmo span{color:#c9f5df}
+/* cabecalho real escondido: caixa mora no top-side, acoes no menu */
+body[data-view="painel"]:not(.out) .g3-top{display:none!important}
+.fab-novo{display:none!important}
+/* colunas .cols/.cat-card da previa */
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;align-items:start}
+.cat-card{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:16px!important;
+ padding:10px!important;min-width:0;box-shadow:none!important;color:#eef5f8!important}
+.cat-card>h3{margin:2px 4px 8px;font-size:12.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+ display:flex;align-items:center;gap:8px;color:#fff!important}
+.cat-card>h3 .count{background:#fff;color:#0d2c3c;border-radius:999px;padding:1px 9px;font-size:12px;letter-spacing:0;font-weight:900}
+.cat-card .g3-bloco{background:transparent!important;border:0!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;
+ padding:0!important;margin:0 0 10px;max-height:none!important;overflow:visible!important}
+.cat-card .g3-bloco:last-child{margin-bottom:2px}
+.cat-card .g3-bloco-head{margin:0;font-size:11px!important;font-weight:800!important;letter-spacing:.07em;
+ text-transform:uppercase;color:#a9c8d6!important;padding:4px 4px 7px!important;display:flex;align-items:center;gap:8px}
+.cat-card .g3-bloco-head .count{background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px}
 .g3-vazio{color:#c6dbe6!important;font-size:13.5px;padding:2px 4px 6px;margin:0}
-/* busca/abas logistica no vidro, compactas */
-.g-busca{margin:0 0 8px}
-.g-busca input{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.3)!important;
-  color:#fff!important;border-radius:12px!important;padding:10px 12px 10px 36px!important;font-size:14px}
+/* busca/abas (funcao real) no vidro compacto */
+.g-busca{display:flex!important;align-items:center;gap:8px;width:100%!important;box-sizing:border-box;
+ background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:12px!important;
+ padding:0 12px!important;margin:0 0 8px!important;box-shadow:none!important;color:#a9c8d6}
+.g-busca svg{width:17px;height:17px;flex:none}
+.g-busca input{flex:1 1 auto!important;min-width:0!important;width:auto!important;background:transparent!important;
+ border:0!important;outline:0!important;color:#fff!important;padding:10px 0!important;font-size:14px!important;box-shadow:none!important}
+.g-busca input::placeholder{color:#a9c8d6!important}
 .g3-abas{display:flex;gap:6px;margin:0 0 9px}
-.g3-abas button{flex:1;border:0;background:transparent;color:#c6dbe6;font-weight:800;font-size:12.5px;
-  padding:8px 4px;border-bottom:2px solid rgba(255,255,255,.18);cursor:pointer;border-radius:0}
+.g3-abas button{flex:1;border:0;background:transparent;color:#a9c8d6;font-weight:800;font-size:12.5px;
+ padding:8px 4px;border-bottom:2px solid rgba(255,255,255,.18);cursor:pointer;border-radius:0}
 .g3-abas button.on{color:#fff;border-bottom-color:#2fd08c}
 /* observacao .obs da previa */
-.g3-bloco .feed-item{margin-bottom:7px!important}
-.g3-bloco .feed-item:last-child{margin-bottom:2px!important}
-.obs-cabeca{gap:7px;margin-bottom:2px}
-.obs-foto{width:27px;height:27px}
-.obs-nome{font-size:12.5px;font-weight:700}
-.uh-previa{font-size:12px;padding:2px 7px;border-radius:7px}
-.obs-texto{font-size:15px!important;line-height:1.24!important;letter-spacing:-.005em}
-/* ordens = .rules-card largura total abaixo das colunas */
-#regras-previa{margin-top:16px}
-#regras-previa .g3-bloco{background:rgba(255,214,102,.14)!important;border:1px solid rgba(255,214,102,.45)!important;
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px!important;padding:16px 18px!important;margin:0}
-#regras-previa .g3-bloco-head{font-size:16px!important;font-weight:900!important;letter-spacing:0;text-transform:none;
-  color:#fff!important;padding:0 0 2px!important}
-#regras-previa .g3-bloco-head .cont{display:none}
-#regras-previa .feed-item{background:transparent!important;color:#eef5f8!important;box-shadow:none!important;
-  border-top:1px solid rgba(255,255,255,.16)!important;border-radius:0!important;padding:10px 0!important;margin:0!important}
-#regras-previa .obs-texto{color:#fff!important;font-weight:750!important}
-#regras-previa .obs-nome{color:#c6dbe6!important}
-#regras-previa .uh-previa{display:none}
-#regras-previa .act-previa{display:none!important}
-#regras-previa .g3-vazio{color:#ffe1a1!important}
-/* flutuantes .nova-fab/.note-fab da previa: 80/56/56 */
-#fab-stack{right:16px!important;bottom:15vh!important;gap:12px!important}
-#fab-mais{width:80px!important;height:80px!important;font-size:52px!important;font-weight:900;
-  background:linear-gradient(140deg,#9a4dff,#5b21b6 55%,#0b6e63 130%)!important;
-  box-shadow:0 18px 38px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.92),inset 0 0 0 2px rgba(255,255,255,.35)!important;
-  animation:novaPulseFiel 2.2s ease-in-out infinite!important}
-@keyframes novaPulseFiel{0%,100%{box-shadow:0 18px 38px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.92),0 0 0 7px rgba(139,61,255,.35)}
-  50%{box-shadow:0 18px 38px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.97),0 0 0 16px rgba(139,61,255,.12)}}
-#fab-notas,#fab-msg{width:56px!important;height:56px!important;font-size:24px!important;
-  box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 0 0 2px rgba(255,255,255,.55)!important}
+.obs{position:relative;z-index:1;display:block!important;background:#fff!important;color:#15242f!important;
+ border:0!important;border-radius:12px!important;padding:7px 10px 8px!important;margin-bottom:7px!important;
+ box-shadow:0 5px 14px rgba(4,20,30,.24)!important;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;cursor:grab;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+.obs:last-child{margin-bottom:2px!important}
+.obs img{-webkit-user-drag:none;pointer-events:none}
+.obs:active{cursor:grabbing}
+.obs.urgente{box-shadow:0 0 0 2px #d92d20,0 7px 18px rgba(217,45,32,.3)!important}
+.obs.arrastando{z-index:30;cursor:grabbing;box-shadow:0 26px 50px rgba(4,32,42,.45),0 0 0 2px #12a594!important}
+@media(min-width:861px) and (hover:hover){.obs{touch-action:none}.obs:hover{box-shadow:0 0 0 2px #0b6e63,0 10px 24px rgba(4,20,30,.34)!important}
+ .obs.urgente:hover{box-shadow:0 0 0 2px #d92d20,0 10px 24px rgba(217,45,32,.4)!important}}
+.obs-head{display:flex;align-items:center;gap:7px;margin-bottom:2px;min-width:0}
+.avatar{position:relative;flex:none;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+ color:#fff;font-weight:900;font-size:11px;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 10px rgba(0,0,0,.3);overflow:visible}
+.avatar::after{content:"";position:absolute;right:-1px;bottom:-1px;width:8px;height:8px;border-radius:50%;
+ background:#2fbf71;box-shadow:0 0 0 2px #fff}
+.avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:50%}
+.avatar.obs-ini2{background:linear-gradient(140deg,#7b2ff7,#3a1c96)}
+.obs-head .who{min-width:0;overflow:hidden}
+.obs-head .who b{font-size:12.5px;line-height:1.1;white-space:nowrap;color:#51646f!important;letter-spacing:.01em;
+ overflow:hidden;text-overflow:ellipsis;display:block}
+.uh{margin-left:auto;flex:none;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:12px;
+ background:#e8f0f4!important;color:#0d2c3c!important;border-radius:7px;padding:2px 7px}
+.uh.urg{background:#d92d20!important;color:#fff!important}
+.uh.att{background:#fef3c7!important;color:#92400e!important}
+.obs-text{font-size:15px!important;font-weight:800!important;line-height:1.24!important;letter-spacing:-.005em;
+ color:#15242f!important;white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere;word-break:break-word}
+.g-selo{font-size:10px;border-radius:999px;padding:2px 8px;flex:none;font-weight:800}
+.g-selo.urgente{background:#d92d20;color:#fff}.g-selo.pendente{background:#fef3c7;color:#92400e}
+.act{position:absolute!important;right:8px!important;bottom:7px!important;top:auto!important;z-index:3;
+ flex:none;border:0;color:#fff!important;font-weight:850;font-size:12.5px;letter-spacing:.01em;
+ background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 22px rgba(4,40,34,.38),0 0 0 1.5px rgba(255,255,255,.92)!important;
+ border-radius:999px!important;padding:5px 14px!important;min-height:27px;opacity:0!important;visibility:hidden!important;
+ transform:translateY(3px) scale(.96)!important;transition:opacity .16s ease,transform .16s ease,filter .16s ease;
+ pointer-events:none!important;cursor:pointer}
+.obs:hover .act,.obs:focus-within .act,.obs.acao-visivel .act{opacity:1!important;visibility:visible!important;
+ transform:none!important;pointer-events:auto!important}
+@media(hover:none){.act{opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}}
+.g-contador{position:absolute;right:8px;top:6px;z-index:4;background:rgba(255,255,255,.94);border:1px solid rgba(15,37,55,.14);
+ border-radius:10px;padding:4px 7px;box-shadow:0 8px 20px rgba(15,37,55,.18)}
+/* regras .bottom-grid/.rules-card/.rule da previa */
+.bottom-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px;align-items:start}
+.rules-card{background:rgba(255,214,102,.14)!important;border:1px solid rgba(255,214,102,.45)!important;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px!important;padding:16px 18px!important;color:#eef5f8}
+.rules-card h3{margin:0 0 3px;font-size:16px;font-weight:900;color:#fff!important}
+.rules-card>p{margin:0 0 10px;color:#ffe1a1;font-size:13px;font-weight:600}
+.rules-card .obs{display:flex!important;align-items:flex-start;gap:10px;background:transparent!important;color:#eef5f8!important;
+ box-shadow:none!important;border:0!important;border-top:1px solid rgba(255,255,255,.16)!important;border-radius:0!important;
+ padding:10px 0!important;margin:0!important;cursor:default}
+.rules-card .obs-head{display:none!important}
+.rules-card .obs-text{flex:1;min-width:0;color:#fff!important;font-size:15px!important;font-weight:750!important;line-height:1.35!important}
+.rules-card .feed-resolver.g-x{position:static!important;flex:none;border:0!important;background:transparent!important;
+ color:#ffd9d4!important;font-size:13px;font-weight:800;border-radius:9px;padding:6px 10px;min-height:36px;
+ opacity:.85!important;visibility:visible!important;transform:none!important;pointer-events:auto!important;cursor:pointer;box-shadow:none!important}
+.rules-card .g3-vazio{color:#ffe1a1!important}
+/* extras reais no mesmo vidro: auditoria/mapa/notas fixo some (flutuante fica) */
+.cat-card .activity.note{display:none!important}
+.g3-audit-num{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.g3-audit-num span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:999px;
+ padding:4px 11px;font-size:12.5px;color:#c6dbe6}
+.g3-audit-num b{color:#fff;font-size:14px}
+#g3-ultima-auditoria{color:#c6dbe6;font-size:13px;margin:0 2px 8px}
+#g3-ultima-auditoria *{color:#c6dbe6!important}
+.feed-mapa{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 0 0!important;
+ margin:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.feed-mapa-head .lbl{color:#a9c8d6!important;font-size:11px;letter-spacing:.07em;text-transform:uppercase}
+.feed-mapa .fln{color:#a9c8d6!important}
+.feed-mapa .tile{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
+.feed-mapa .tile b,.feed-mapa .tile span{color:#fff!important}
+.feed-mapa .tile.ativo{background:rgba(47,208,140,.25)!important}
+.feed-mapa .meta{color:#a9c8d6!important}.feed-mapa .empty{color:#c6dbe6!important}
+/* alerta/card planilha: pilula vidro, sem faixa gigante */
+#planilha-alerta{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px 12px;
+ padding:8px 12px!important;margin:0 0 10px!important;border-radius:14px!important;font-size:12.5px!important;
+ line-height:1.4!important;background:rgba(217,45,32,.18)!important;border:1px solid rgba(255,120,110,.5)!important;
+ color:#ffd9d4!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#planilha-alerta .pa-txt{flex:1 1 320px;min-width:0}
+#planilha-alerta b{color:#fff!important}
+#planilha-alerta button{flex:none;margin:0!important;padding:5px 12px!important;border:0!important;border-radius:999px!important;
+ background:#d92d20!important;color:#fff!important;font-size:12px!important;font-weight:800;cursor:pointer}
+#planilha-card{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.22)!important;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px!important;color:#eef5f8!important}
+#planilha-card .pc-linha{border-top-color:rgba(255,255,255,.16)!important}
+/* flutuantes da previa: + 80 roxo, notas 56 ambar, mensagens 56 verde */
+#fab-stack{position:fixed;right:16px!important;bottom:15vh!important;z-index:9000;display:flex;
+ flex-direction:column;align-items:center;gap:12px!important}
+#fab-stack button{border:0;cursor:pointer;display:grid;place-items:center;position:relative;touch-action:none}
+#fab-mais{width:80px!important;height:80px!important;min-height:80px;border-radius:50%;color:#fff!important;
+ font-size:52px!important;font-weight:900;line-height:1;
+ background:linear-gradient(140deg,#9a4dff,#5b21b6 55%,#0b6e63 130%)!important;
+ box-shadow:0 18px 38px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.92),inset 0 0 0 2px rgba(255,255,255,.35)!important;
+ animation:novaPulse 2.2s ease-in-out infinite!important}
+@keyframes novaPulse{0%,100%{box-shadow:0 18px 38px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.92),0 0 0 7px rgba(139,61,255,.35)}
+ 50%{box-shadow:0 18px 38px rgba(0,0,0,.48),0 0 0 3px rgba(255,255,255,.97),0 0 0 16px rgba(139,61,255,.12)}}
+#fab-notas,#fab-msg{width:56px!important;height:56px!important;min-height:56px;border-radius:50%!important;font-size:24px!important;
+ box-shadow:0 14px 30px rgba(0,0,0,.42),inset 0 0 0 2px rgba(255,255,255,.55)!important}
 #fab-notas{background:linear-gradient(145deg,#ffd166,#f2a81d)!important;color:#2a1c02!important}
 #fab-msg{background:linear-gradient(145deg,#2fbf71,#0b6e63)!important;color:#fff!important}
-.fab-badge{background:#d92d20!important;min-width:22px;height:22px;font-size:12px}
-/* tablet deitado (1024) = mesma estrutura, titulos 32/34 */
-@media(min-width:901px) and (max-width:1100px){
-  #topo-preview .g3-caixa b{font-size:34px!important}
-  #motiva .cv-slide b{font-size:32px!important}
-}
-/* tablet em pe + celular: topo empilhado, 1 coluna (previa tabletv/mobile) */
+.fab-badge{position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;
+ background:#d92d20!important;color:#fff;font-size:12px;font-weight:900;display:none;place-items:center;
+ border:0;box-shadow:0 0 0 2px #fff}
+.fab-badge.on{display:grid}
+body.out #fab-stack{display:none!important}
+/* outras telas no vidro petroleo, sem quebrar funcao */
+.card,section.card,.au-hero,.au-card,.au-filecard{background:rgba(255,255,255,.1)!important;
+ border:1px solid rgba(255,255,255,.2)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+ border-radius:16px!important;box-shadow:none!important;color:#eef5f8!important}
+input,select,textarea{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.3)!important;
+ color:#fff!important;border-radius:12px!important}
+input::placeholder,textarea::placeholder{color:#a9c2d0!important}
+select option{color:#15242f}label{color:#e6f0f5}
+.btn{background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)!important;color:#fff!important;border:0!important;
+ border-radius:999px!important;font-weight:850!important}
+.btn.ghost{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.35)!important;color:#eef5f8!important}
+table{color:#eef5f8}th{color:#a9c8d6!important}td,th{border-color:rgba(255,255,255,.16)!important}
+.pp-modal{background:rgba(6,24,34,.62)!important}
+.pp-card{background:rgba(13,43,58,.96)!important;color:#eef5f8!important;border:1px solid rgba(255,255,255,.25);border-radius:20px!important}
+.pp-pessoa{background:rgba(255,255,255,.1)!important;color:#eef5f8!important;border-radius:16px!important}
+.pp-pessoa.sel{border-color:#2fd08c!important;background:rgba(47,208,140,.16)!important}
+.pp-check{background:rgba(255,255,255,.1)!important;color:#eef5f8!important}
+#plantonista-gerencia{background:rgba(47,208,140,.14)!important;border:1px solid rgba(47,208,140,.5);border-radius:20px!important}
+/* login vidro sobre foto */
+body.out{padding:0!important;background:linear-gradient(180deg,rgba(6,24,34,.25),rgba(6,24,34,.72)),var(--fundo-login) center/cover no-repeat fixed!important}
+body.out .login{background:rgba(10,30,42,.72)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ border:1px solid rgba(255,255,255,.25)!important;border-radius:24px!important;color:#eef5f8!important;
+ box-shadow:0 24px 60px rgba(0,0,0,.45)!important}
+body.out .login h2,body.out .login p{color:#eef5f8!important}
+body.out .login-sub{color:#a9c8d6!important}
+/* checklist primeiro login (modal real, CSS morava na camada removida) */
+#desenho-check-fundo{position:fixed;inset:0;z-index:9600;background:rgba(6,24,34,.62);
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:none;place-items:center;padding:16px}
+#desenho-check-fundo.on{display:grid}
+.desenho-check-modal{background:rgba(13,43,58,.96);color:#eef5f8;border:1px solid rgba(255,255,255,.25);
+ border-radius:20px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:22px;
+ box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.desenho-check-modal h2{margin:0 0 6px}
+.desenho-check-modal p{color:#c6dbe6}
+.desenho-check-itens .g3-checks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.g3-check{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#e6f0f5;
+ border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+.g3-check.on{background:#ffd166;color:#3a2a02;border-color:#ffd166}
+.desenho-check-ok{width:100%;border:0;border-radius:999px;padding:13px;font-weight:850;color:#fff;cursor:pointer;
+ background:linear-gradient(135deg,#12a594,#0b6e63 62%,#0d5c52)}
+/* tablet em pe + celular: topo empilhado, 1 coluna */
 @media(max-width:900px){
-  body:not(.out) .shell{grid-template-columns:38px minmax(0,1fr)}
-  #topo-preview{grid-template-columns:minmax(0,1fr);gap:10px;margin:14px 12px 0 0}
-  #topo-lado{gap:10px}
-  body:not(.out) main{padding:12px 12px 16px 0!important}
-  body[data-view="painel"] .feed-layout{grid-template-columns:minmax(0,1fr)!important}
-  body[data-view="painel"] .g3-col1,body[data-view="painel"] .g3-col2,body[data-view="painel"] .g3-col3{grid-column:1!important}
-  #topo-preview .g3-caixa b{font-size:32px!important}
-  /* Resolver visivel na linha da cabeca (toque) */
-  .act-previa{opacity:1!important;transform:none!important;pointer-events:auto!important;
-    position:absolute!important;top:6px;right:8px;bottom:auto!important;margin:0!important}
-  .obs-cabeca{padding-right:96px}
-  #regras-previa .obs-cabeca{padding-right:0}
+ body:not(.out) .shell{grid-template-columns:38px minmax(0,1fr)!important}
+ body:not(.out) .shell>aside{width:38px!important;min-width:38px!important}
+ #topo-preview{margin:14px 12px 0 0}
+ .top-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .top-side{gap:10px}
+ body:not(.out) main{padding:12px 12px 16px 0!important}
+ .cols{grid-template-columns:minmax(0,1fr)}
+ .top-side .caixa b{font-size:32px!important}
+ .act{opacity:1!important;visibility:visible!important;transform:none!important;pointer-events:auto!important}
 }
 @media(max-width:600px){
-  #topo-preview #motiva.desenho-tempo{height:172px!important;min-height:172px!important;max-height:172px!important}
-  #topo-preview .g3-caixa,#topo-preview .desenho-rosca{padding:12px!important}
-  #topo-preview .g3-caixa b{font-size:26px!important}
-  #topo-preview .desenho-rosca svg{width:54px;height:54px}
-  #topo-preview .desenho-rosca .rosca-wrap{gap:9px}
-  #fab-mais{width:72px!important;height:72px!important;font-size:46px!important}
-  #fab-stack{right:12px!important;bottom:13vh!important}
+ #motiva.rotator{height:172px!important;min-height:172px!important;max-height:172px!important}
+ #motiva.rotator .cv-motiva-conteudo b{font-size:25px}
+ .glass{padding:12px!important}
+ .top-side .caixa b{font-size:26px!important}
+ .top-side .rosca-svg{width:54px;height:54px}
+ .top-side .rosca-wrap{gap:9px}
+ #fab-mais{width:72px!important;height:72px!important;min-height:72px;font-size:46px!important}
+ #fab-stack{right:12px!important;bottom:13vh!important}
 }
-/* seta .arrow-btn da previa: 30x74 vidro, topo 120 */
-body:not(.out):not(.menu-expandido) .shell>aside{justify-content:flex-start!important;padding:0!important}
-body:not(.out):not(.menu-expandido) aside>*:not(.seta-menu){display:none!important}
-@media(max-width:900px){body:not(.out) .shell>aside{width:38px;min-width:38px}}
-body:not(.out):not(.menu-expandido) aside .seta-menu{display:flex!important;align-items:center;justify-content:center;
-  width:30px!important;height:74px!important;margin:120px 0 0!important;border:0!important;border-radius:0 14px 14px 0!important;
-  background:rgba(255,255,255,.16)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-  color:#fff!important;box-shadow:4px 6px 18px rgba(0,0,0,.28)!important;animation:none!important;cursor:pointer}
-body:not(.out):not(.menu-expandido) aside .seta-menu:hover{background:rgba(255,255,255,.3)!important}
-body.menu-expandido:not(.out) .shell>aside{width:226px;min-width:226px;background:rgba(10,30,42,.92)!important;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:0 18px 18px 0;
-  box-shadow:14px 18px 40px rgba(0,0,0,.4);padding:14px 12px!important;overflow-y:auto}
-@media(prefers-reduced-motion:reduce){#fab-mais{animation:none!important}}
+@media(prefers-reduced-motion:reduce){#fab-mais{animation:none!important}.act{transition:none}}
 </style>
-<script id="fiel-previa-js">
+<script id="preview-transplante-js">
+/* Monta .top-grid com os nos reais (motiva=rotator, caixa=glass caixa,
+   rosca=glass ocup, urg-pill) fora do #app: render nao destroi.
+   Guardas idempotentes + rAF coalescido: sem loop de observer. */
 (function(){
 'use strict';
 var pendente=false;
 function txt(el,t){if(el&&el.textContent!==t)el.textContent=t}
 function organizar(){
-  var painel=document.body.dataset.view==='painel'&&!document.body.classList.contains('out');
-  var topo=document.getElementById('topo-preview');
-  if(painel&&topo){
-    var lado=document.getElementById('topo-lado');
-    if(lado){
-      var pill=document.getElementById('urg-pill');
-      if(!pill){pill=document.createElement('div');pill.id='urg-pill';
-        pill.innerHTML='<i class="dot"></i><b></b><span></span>';lado.appendChild(pill);}
-      var n=document.querySelectorAll('.feed-layout .feed-item.faixa-vermelha').length;
-      var b=pill.querySelector('b'),s=pill.querySelector('span');
-      txt(b,n?n+(n===1?' urgente':' urgentes'):'Nenhum urgente agora');
-      txt(s,n?'— resolver antes do checkout das 12h':'— plantão sob controle');
-      var calmo=n===0;
-      if(pill.classList.contains('calmo')!==calmo)pill.classList.toggle('calmo',calmo);
-    }
+ var shell=document.querySelector('.shell'),aside=document.querySelector('.shell > aside');
+ var topo=document.getElementById('topo-preview');
+ var painel=document.body.dataset.view==='painel'&&!document.body.classList.contains('out');
+ if(!shell||!aside)return;
+ if(!painel){
+  if(topo){
+   var m=topo.querySelector('#motiva'),c=topo.querySelector('.g3-caixa'),r=topo.querySelector('.desenho-rosca');
+   if(m){m.classList.remove('rotator');var nav=aside.querySelector('nav');if(nav)aside.insertBefore(m,nav);else aside.appendChild(m);}
+   if(c)shell.appendChild(c);
+   if(r){r.classList.remove('glass','ocup');aside.appendChild(r);}
+   topo.remove();
   }
-  if(!painel)return;
-  /* contagem no titulo da coluna, igual .count da previa */
-  document.querySelectorAll('.g3-col').forEach(function(col){
-    var h=col.querySelector('.g3-col-titulo');if(!h)return;
-    var c=h.querySelector('.cont-previa');
-    if(!c){c=document.createElement('span');c.className='cont-previa';h.appendChild(c);}
-    txt(c,String(col.querySelectorAll('.feed-item').length));
-  });
-  /* ordens/regras: bloco real abaixo das colunas, largura total */
-  var layout=document.querySelector('.feed-layout');
-  if(!layout)return;
-  var caixa=document.getElementById('regras-previa');
-  var ordens=null;
-  layout.querySelectorAll('.g3-bloco').forEach(function(bl){
-    var h=bl.querySelector('.g3-bloco-head');
-    if(h&&/Ordens e regras fixas/i.test(h.textContent))ordens=bl;
-  });
-  if(ordens){
-    if(!caixa){caixa=document.createElement('div');caixa.id='regras-previa';}
-    if(caixa.parentElement!==layout.parentElement||caixa.previousElementSibling!==layout)
-      layout.after(caixa);
-    if(caixa.firstElementChild&&caixa.firstElementChild!==ordens)caixa.textContent='';
-    if(ordens.parentElement!==caixa)caixa.appendChild(ordens);
-  }else if(caixa&&caixa.parentElement){
-    caixa.remove();
-  }
+  return;
+ }
+ if(!topo){
+  topo=document.createElement('div');topo.id='topo-preview';topo.className='top-grid';
+  topo.innerHTML='<div class="top-side" id="topo-lado"></div>';
+  shell.appendChild(topo);
+ }
+ var lado=document.getElementById('topo-lado');
+ var motiva=document.getElementById('motiva');
+ if(motiva){motiva.classList.add('rotator');
+  if(motiva.parentElement!==topo)topo.insertBefore(motiva,lado);
+  if(!motiva.children.length&&typeof montarCardVivo==='function')montarCardVivo();}
+ var caixa=document.querySelector('.g3-top .g3-caixa')||lado.querySelector('.g3-caixa');
+ if(caixa){caixa.classList.add('glass','caixa');
+  if(caixa.parentElement!==lado)lado.appendChild(caixa);
+  var sub=document.querySelector('.g3-sub');
+  var info=caixa.querySelector('.caixa-info');
+  if(sub&&sub.textContent.trim()){
+   if(!info){info=document.createElement('p');info.className='caixa-info';caixa.appendChild(info);}
+   txt(info,sub.textContent.trim());
+  }}
+ var rosca=document.querySelector('aside .desenho-rosca')||lado.querySelector('.desenho-rosca');
+ if(rosca){rosca.classList.add('glass','ocup');
+  if(rosca.parentElement!==lado)lado.appendChild(rosca);}
+ var pill=document.getElementById('urg-pill');
+ if(!pill){pill=document.createElement('div');pill.id='urg-pill';pill.className='urg-pill';
+  pill.innerHTML='<i class="dot"></i><b></b><span></span>';lado.appendChild(pill);}
+ var n=document.querySelectorAll('.cols .obs.urgente').length;
+ txt(pill.querySelector('b'),n?n+(n===1?' urgente':' urgentes'):'Nenhum urgente agora');
+ txt(pill.querySelector('span'),n?'— resolver antes do checkout das 12h':'— plantão sob controle');
+ if(pill.classList.contains('calmo')!==(n===0))pill.classList.toggle('calmo',n===0);
 }
-function agendar(){
-  if(pendente)return;pendente=true;
-  requestAnimationFrame(function(){pendente=false;organizar();});
-}
+function agendar(){if(pendente)return;pendente=true;
+ requestAnimationFrame(function(){pendente=false;organizar();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',agendar);
 else agendar();
 new MutationObserver(agendar).observe(document.body,{childList:true,subtree:true});
 addEventListener('resize',agendar);
 })();
 </script>
-
-<!-- Respiro duplicado + alerta planilha 14/12 20:45: topo ja esta em fluxo
-     (grid row 1), entao o padding-top antigo de 198px/calc(28dvh) vira
-     area vazia entre topo e colunas. Alerta vira pilula compacta no
-     mesmo desenho do #urg-pill da previa. Dados/botao intactos. -->
-<style id="respiro-alerta-css">
-body.desenho-chefe[data-view="painel"]:not(.out) main{padding-top:12px!important}
-body.desenho-chefe[data-view="painel"] .g3-col3{padding-top:10px!important}
-#planilha-alerta{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px 12px;
-  padding:8px 12px!important;margin:0 0 10px!important;border-radius:14px!important;
-  font-size:12.5px!important;line-height:1.4!important;
-  background:rgba(217,45,32,.18)!important;border:1px solid rgba(255,120,110,.5)!important;
-  color:#ffd9d4!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#planilha-alerta .pa-txt{flex:1 1 320px;min-width:0}
-#planilha-alerta b{color:#fff!important}
-#planilha-alerta .pa-item::before{content:"· ";opacity:.7}
-#planilha-alerta .pa-nota{opacity:.85}
-#planilha-alerta button{flex:none;margin:0!important;padding:5px 12px!important;
-  border:0!important;border-radius:999px!important;background:#d92d20!important;
-  color:#fff!important;font-size:12px!important;font-weight:800;cursor:pointer}
-</style>
-
-<!-- Colunas vidro escuro 14/12 20:53: main tinha fundo branco .42 (linha 1040)
-     lavando as colunas rgba(.1). Preview PC: fundo foto escuro, coluna
-     vidro escuro, obs branca, Resolver verde sobreposto. Busca inteira,
-     notas so no flutuante (#pp-notas independente), auditoria/mapa no
-     mesmo vidro. Funcoes/dados intactos. -->
-<style id="colunas-vidro-css">
-body[data-view="painel"]:not(.out) main{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body[data-view="painel"] .g3-col{background:rgba(9,30,42,.58)!important;border:1px solid rgba(255,255,255,.18)!important;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:16px!important;padding:10px!important;
-  box-shadow:0 14px 34px rgba(0,0,0,.32)!important;color:#eef5f8!important}
-body[data-view="painel"] .g3-bloco{background:transparent!important;border:0!important;box-shadow:none!important;
-  max-height:none!important;overflow:visible!important}
-body[data-view="painel"] .g3-col .g3-bloco-head{color:#a9c8d6!important}
-body[data-view="painel"] .g3-vazio{color:#c6dbe6!important}
-/* observacao branca + Resolver verde sobreposto a direita (preview) */
-body[data-view="painel"] .g3-bloco .feed-item{background:#fff!important;color:#15242f!important;position:relative!important}
-body[data-view="painel"] .act-previa{background:linear-gradient(135deg,#12a594,#0b6e63)!important;color:#fff!important;
-  border-radius:999px!important;padding:5px 13px!important;box-shadow:0 6px 16px rgba(11,110,99,.45)!important}
-/* busca inteira, compacta no vidro */
-body[data-view="painel"] .g-busca{display:flex!important;align-items:center;gap:8px;width:100%!important;box-sizing:border-box;
-  background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.28)!important;border-radius:12px!important;
-  padding:0 12px!important;margin:0 0 8px!important;box-shadow:none!important;color:#a9c8d6}
-body[data-view="painel"] .g-busca svg{width:17px;height:17px;flex:none}
-body[data-view="painel"] .g-busca input{flex:1 1 auto!important;min-width:0!important;width:auto!important;
-  background:transparent!important;border:0!important;outline:0!important;color:#fff!important;
-  padding:10px 0!important;font-size:14px!important;box-shadow:none!important}
-body[data-view="painel"] .g-busca input::placeholder{color:#a9c8d6!important}
-body[data-view="painel"] .g3-abas button{color:#a9c8d6!important}
-body[data-view="painel"] .g3-abas button.on{color:#fff!important;border-bottom-color:#2fd08c!important}
-/* notas: so flutuante; bloco fixo da coluna some (pp-notas segue funcional) */
-body[data-view="painel"] .feed-layout .activity.note{display:none!important}
-/* auditoria estilo obs/vidro, sem bloco claro destoando */
-body[data-view="painel"] .g3-audit-num{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px!important}
-body[data-view="painel"] .g3-audit-num span{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.22)!important;
-  border-radius:999px!important;padding:4px 11px!important;font-size:12.5px!important;color:#c6dbe6!important}
-body[data-view="painel"] .g3-audit-num b{color:#fff!important;font-size:14px!important}
-body[data-view="painel"] #g3-ultima-auditoria{color:#c6dbe6!important;font-size:13px;margin:0 2px 8px}
-body[data-view="painel"] #g3-ultima-auditoria *{color:#c6dbe6!important}
-body[data-view="painel"] .g3-col3 .g3-bloco .btn{width:100%;padding:10px!important;font-size:14px!important}
-/* mapa no vidro escuro compacto */
-body[data-view="painel"] .feed-mapa{background:transparent!important;border:0!important;box-shadow:none!important;
-  padding:2px 0 0!important;margin:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-body[data-view="painel"] .feed-mapa-head .lbl{color:#a9c8d6!important;font-size:11px!important;letter-spacing:.07em;text-transform:uppercase}
-body[data-view="painel"] .feed-mapa .fln{color:#a9c8d6!important}
-body[data-view="painel"] .feed-mapa .tile{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
-body[data-view="painel"] .feed-mapa .tile b,body[data-view="painel"] .feed-mapa .tile span{color:#fff!important}
-body[data-view="painel"] .feed-mapa .tile.ativo{background:rgba(47,208,140,.25)!important;outline-color:#2fd08c!important}
-body[data-view="painel"] .feed-mapa .meta{color:#a9c8d6!important}
-body[data-view="painel"] .feed-mapa .empty{color:#c6dbe6!important}
-</style>
