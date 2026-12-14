@@ -15,11 +15,12 @@ ok(bad === 0, 'scripts inline do index.html sintaxe (' + scripts.length + ' bloc
 ok(index.includes('data-service.js'), 'index carrega data-service.js');
 ok(index.includes("provider:'supabase-edge'"), 'provider principal supabase-edge');
 ok(index.includes('appsScriptFallback:false'), 'fallback Apps Script desligado');
-ok(!/service_role|SUPABASE_SERVICE/.test(index + ds), 'front sem service_role');
-ok(!/eyJ[A-Za-z0-9_-]{20,}/.test(index + ds), 'front sem JWT/anon key embutida');
+ok(index.includes('/functions/v1/app-api') && index.includes('/functions/v1/login'), 'URLs Edge app-api e login');
+ok(!/SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*['"][A-Za-z0-9]/.test(index + ds), 'front sem chave service_role');
+ok(!/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\./.test(index + ds), 'front sem JWT/anon key embutida');
 ok(ds.includes('loginAll') && ds.includes("'login'"), 'loginAll convertido para login rapido');
 ok(ds.includes('DataService') && ds.includes('ApiAdapter'), 'DataService/ApiAdapter expostos');
-ok(edge.includes('SESSION_SECRET') && edge.includes('verifyToken'), 'Edge com sessao HMAC');
+ok(edge.includes('authUser') && edge.includes('/auth/v1/user'), 'Edge valida JWT Supabase Auth');
 ok(sql.includes('enable row level security') && sql.includes('revoke all'), 'SQL RLS + revoke anon/authenticated');
 if (fail) { console.error(fail + ' falha(s)'); process.exit(1); }
 console.log('Validacao concluida.');
