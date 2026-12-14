@@ -8709,16 +8709,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     {id:'azulcheckout',tipo:'Novo',cat:'pendencia',apto:'',rotulo:'Pendências',texto:'126-137-105-104-126-103 — já fez checkout, aguardando e-mail com cartão virtual empresa Azul Linhas Aéreas',inserivel:true},
     {id:'corolavaner',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'Sr. Vaner Mota Marinho deixou a chave do Corola — alguém da marcenaria vem buscar',inserivel:true},
     {id:'caixa810',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026: R$ 800,00 → R$ 810,00 (planilha)',inserivel:true},
-    {id:'saiu504',tipo:'Saiu',cat:'informacao',apto:'504',rotulo:'Informações importantes',texto:'504 — deixou uma bolsa térmica no freezer do restaurante',inserivel:false},
-    {id:'plantonista1412',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Plantonista',texto:'Plantonista na planilha: IGOR// ALESSANDRA · 12/14/2026 · DIURNO (antes IGOR · 12/13/2026)',inserivel:false},
-    {id:'azulavulsa',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Informações importantes',texto:'05 aptos Azul: acréscimo na planilha — APARTAMENTOS PARA AVULSA (mesmo item, não duplicar)',inserivel:false},
-    {id:'veleiros122ok',tipo:'Mudou',cat:'informacao',apto:'122',rotulo:'Informações importantes',texto:'122 — PAX transferido do Veleiros, faturado para o Veleiros: planilha agora marca (OK)',inserivel:false},
-    {id:'suannyencomendas',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'3 encomendas deixadas pela Suanny: 1 para Felipe (amigo da dona Ivanice), para Rayana e Richarlys — junto às 2 sacolas da Suany',inserivel:true},
-    {id:'saiucaixa810',tipo:'Saiu',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026 — R$ 810,00: texto saiu da planilha (linha do caixa agora é "0") — verificar baixa/exclusão, nada apagado',inserivel:false},
-    {id:'entregaviniciussw4',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'Entrega para Vinicius recepção — chave da SW4 do Sr. Sergio (Guerlain); se vier alguém que não seja ele, ligar e perguntar se pode entregar',inserivel:true},
-    {id:'plantonistaalessandra1412',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Plantonista',texto:'Plantonista na planilha: ALESSANDRA · 12/14/2026 · DIURNO (antes IGOR// ALESSANDRA)',inserivel:false},
-    {id:'caixa3001412',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 14/12/26: R$ 300,00 (planilha; antes linha do caixa era "0")',inserivel:true},
-    {id:'luminariafrancisca',tipo:'Novo',cat:'encomenda',apto:'',rotulo:'Encomendas',texto:'Luminaria para Francisca na recepção',inserivel:true}
+    {id:'saiu504',tipo:'Saiu',cat:'informacao',apto:'504',rotulo:'Informações importantes',texto:'504 — deixou uma bolsa térmica no freezer do restaurante',inserivel:false}
   ];
   var CHAVE='planilha_card_2026_12_13';
   function estado(){ try{ return JSON.parse(localStorage.getItem(CHAVE)||'{}'); }catch(e){ return {}; } }
@@ -8733,12 +8724,12 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
     if(!painel||!logado()){ if(card)card.remove(); if(alerta)alerta.remove(); return; }
     var e=estado();
     /* alerta de saída: todos os usuários + suporte/desenvolvedor; só verificar, nunca baixa automática */
-    if(!e.ciente302||!e.ciente504||!e.cienteCaixa810){
+    if(!e.ciente302||!e.ciente504){
       if(!alerta){
         alerta=document.createElement('div'); alerta.id='planilha-alerta';
-        alerta.innerHTML='⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?'<br>302 — pagar no checkout.':'')+(!e.ciente504?'<br>504 — deixou uma bolsa térmica no freezer do restaurante.':'')+(!e.cienteCaixa810?'<br>Caixa do dia 09/12/2026 — R$ 810,00 (linha do caixa agora é "0").':'')+'<br>Verificar se foi baixa/exclusão. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
+        alerta.innerHTML='⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?'<br>302 — pagar no checkout.':'')+(!e.ciente504?'<br>504 — deixou uma bolsa térmica no freezer do restaurante.':'')+'<br>Verificar se foi baixa/exclusão. Nada foi apagado ou resolvido automaticamente.<br><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
         painel.parentNode.insertBefore(alerta,painel);
-        alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; s.cienteCaixa810=true; salvar(s); alerta.remove(); };
+        alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; salvar(s); alerta.remove(); };
       }
     } else if(alerta) alerta.remove();
     /* card completo: só desenvolvedor/suporte (ehMestre) */
@@ -8752,7 +8743,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
         (d.inserivel?'':'<br><span style="opacity:.8">Só alerta de verificação — não insere nem apaga.</span>')+'</span></label>';
     }).join('');
     card.innerHTML='<h3>Atualizações da planilha <span class="pc-selo">Só desenvolvedor</span></h3>'+
-      '<p class="pc-sub">14/12/2026 · Alessandra diurno (12/14) · caixa R$ 300,00 · leitura estável confirmada (19:24 e 19:32). Selecione e insira no banco pelo sistema.</p>'+linhas+
+      '<p class="pc-sub">14/12/2026 · Igor diurno (12/13) · caixa R$ 810 · leitura estável confirmada (08:42, 08:52 e 09:02). Selecione e insira no banco pelo sistema.</p>'+linhas+
       '<button type="button" class="pc-btn" id="planilha-inserir">Inserir selecionados no banco</button>'+
       '<p class="pc-sub" id="planilha-msg"></p>';
     painel.parentNode.insertBefore(card,alerta?alerta.nextSibling:painel);
@@ -8978,46 +8969,13 @@ body.out #fab-stack{display:none!important}
 #plantonista-gerencia{display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#064e3b,#7c3aed);color:#fff;border-radius:20px;padding:16px;margin:0 0 16px}
 #plantonista-gerencia img,#plantonista-gerencia .obs-ini{width:56px;height:56px;border-radius:50%;object-fit:cover}
 #plantonista-gerencia .obs-ini{display:grid;place-items:center;background:#fff3;font-weight:900}
-
-/* auditoria especificação completa 14/12: menu sem Nova/Gerência/Mensagens (flutuantes/login direto) */
-aside nav button[data-v="nova"],aside nav button[data-v="gerencia"],aside nav button[data-v="mensagens"]{display:none!important}
-.fab-badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#dc2626;color:#fff;font-size:12px;font-weight:900;display:none;place-items:center;border:2px solid #fff}
-.fab-badge.on{display:grid}
-#resolver-veu{position:fixed;inset:0;background:rgba(3,20,28,.38);backdrop-filter:blur(2px);z-index:9350;opacity:0;pointer-events:none;transition:.25s}
-#resolver-veu.on{opacity:1}
-#resolver-trilha{position:fixed;inset:0;width:100%;height:100%;z-index:9360;pointer-events:none;opacity:0;transition:.2s}
-#resolver-trilha.on{opacity:1}
-#resolver-trilha path{fill:none;stroke:#2fd08c;stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round;animation:trilhaAnda .7s linear infinite}
-@keyframes trilhaAnda{to{stroke-dashoffset:-24}}
-#resolver-capsula{display:flex;align-items:center;gap:12px;text-align:left}
-#resolver-capsula .res-circulo{width:44px;height:44px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font-size:26px;flex:none;position:relative}
-#resolver-capsula .res-tampa{position:absolute;top:-13px;left:7px;width:28px;height:7px;border-radius:99px;background:#fff;transform-origin:left center;transition:.2s}
-#resolver-capsula.near{transform:scale(1.05)}
-#resolver-capsula.hot .res-tampa{transform:rotate(-38deg) translateY(-4px)}
-#resolver-capsula.hot .res-circulo{background:#fff;color:#047857}
-#resolver-capsula small{display:block;font-size:12px;font-weight:700;opacity:.9}
-#swipe-resolver{position:fixed;z-index:9340;background:linear-gradient(135deg,#12a594,#0b6e63);color:#fff;font-weight:900;border-radius:12px;display:none;align-items:center;justify-content:flex-end;padding-right:18px;pointer-events:none}
-#mouse-sim{position:fixed;z-index:9800;pointer-events:none;display:none;color:#fff;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5));font-size:26px;line-height:1}
-#mouse-sim small{display:block;background:#102a43;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:800;margin-left:14px;white-space:nowrap}
-#mouse-sim.direito{color:#ffd166}
-.faisca{position:fixed;z-index:9700;width:8px;height:8px;border-radius:50%;background:#2fd08c;pointer-events:none;animation:faisca .65s ease-out forwards}
-@keyframes faisca{to{transform:translate(var(--fx),var(--fy)) scale(.2);opacity:0}}
-.pp-pop{position:fixed;right:92px;bottom:16vh;z-index:9550;width:min(420px,calc(100vw - 110px));max-height:72vh;overflow:auto;background:rgba(13,43,58,.97);color:#eef5f8;border:1px solid rgba(255,255,255,.28);border-radius:20px;padding:16px;box-shadow:0 28px 70px rgba(0,0,0,.45)}
-.pp-pop h3{margin:0 0 10px}.pp-pop .linha{background:rgba(255,255,255,.1);border-radius:12px;padding:10px;margin:8px 0}
-.pp-pop textarea,.pp-pop select,.pp-pop input{width:100%;box-sizing:border-box;margin:6px 0;padding:11px;border-radius:12px}
-.faq-item{background:rgba(255,255,255,.1);border-radius:12px;padding:10px;margin:8px 0}
-@media(min-width:600px) and (max-width:900px) and (orientation:portrait){.feed-layout{grid-template-columns:1fr!important}.g3-col{grid-column:1!important}}
-@media(max-width:767px){.feed-lista{display:flex!important;flex-direction:column}.feed-item.faixa-vermelha{order:-2}.feed-item.faixa-amarela{order:-1}.pp-pop{right:12px;bottom:96px;width:calc(100vw - 24px)}}
 </style>
 <div id="fab-stack" aria-label="Ações rápidas">
 <button id="fab-mais" type="button" aria-label="Nova observação">+</button>
-<button id="fab-notas" type="button" aria-label="Bloco de notas">🗒️<span class="fab-badge" id="fab-notas-badge"></span></button>
-<button id="fab-msg" type="button" aria-label="Mensagens privadas">💬<span class="fab-badge" id="fab-msg-badge"></span></button>
+<button id="fab-notas" type="button" aria-label="Bloco de notas">🗒️</button>
+<button id="fab-msg" type="button" aria-label="Mensagens privadas">💬</button>
 </div>
-<div id="resolver-veu"></div><svg id="resolver-trilha" aria-hidden="true"><path id="resolver-trilha-path" d=""/></svg>
-<div id="swipe-resolver" aria-hidden="true">✓ Resolver</div>
-<div id="mouse-sim" aria-hidden="true">➤<small id="mouse-sim-label">Botão esquerdo</small></div>
-<div id="resolver-capsula" aria-hidden="true"><span class="res-circulo"><i class="res-tampa"></i><span id="res-check">✓</span></span><span><span id="res-titulo">Resolver</span><small id="res-sub">solte aqui para concluir</small></span></div>
+<div id="resolver-capsula" aria-hidden="true">✓ Resolver</div>
 <script>
 (function(){
 const $s=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -9038,61 +8996,16 @@ function enfeitar(){
   mk('Passar plantão',passarPlantao); mk('Histórico',()=>{try{S.tab='itens';S.f.st='resolvido'}catch(e){} go('consulta')});
   mk('Suporte / Ajuda',suporte);
  }
- // selos flutuantes: notas e mensagens não lidas do destinatário
- try{const nb=$s('#fab-notas-badge'),mb=$s('#fab-msg-badge');
-  const nn=(typeof notaEntradas==='function'?notaEntradas().length:0);
-  const nm=(S.itens||[]).filter(i=>i.categoria==='mensagem'&&i.nota===(S.eu&&S.eu.login)&&i.status==='aberto').length;
-  if(nb){nb.textContent=nn;nb.classList.toggle('on',nn>0)} if(mb){mb.textContent=nm;mb.classList.toggle('on',nm>0)}}catch(e){}
- // login: manter conectado + ajuda (sem aba separada)
- if(document.body.classList.contains('out')){const f=$s('.login-form');
-  if(f&&!f.querySelector('#login-extras')){const d=document.createElement('div');d.id='login-extras';
-   d.innerHTML='<label style="display:flex;gap:8px;align-items:center;justify-content:center;margin:10px 0"><input type="checkbox" id="manter-conectado" style="width:auto"> Manter conectado</label><button type="button" class="btn ghost" id="login-ajuda">Precisa de ajuda?</button><p class="meta">Acesso do desenvolvedor: digite <b>developer</b> no usuário.</p>';
-   f.appendChild(d);const mc=d.querySelector('#manter-conectado');try{mc.checked=localStorage.getItem('manter_conectado')==='1'}catch(e){}
-   mc.onchange=()=>{try{localStorage.setItem('manter_conectado',mc.checked?'1':'0')}catch(e){}};
-   d.querySelector('#login-ajuda').onclick=suporte;}
- }
- // Nova observação: texto primeiro, UH automática pelo texto
- const nm2=$s('#modal-novo');
- if(nm2&&!nm2.dataset.devOk){nm2.dataset.devOk=1;const h=nm2.querySelector('h3');if(h)h.textContent='Nova observação';
-  const ds=$s('#nr-ds',nm2),ap=$s('#nr-ap',nm2),grade=nm2.querySelector('.modal-grade');
-  if(ds&&grade){const lab=nm2.querySelector('label[for="nr-ds"]');grade.before(lab,ds);ds.placeholder='Digite só a observação — categoria e UH são detectadas pelas palavras';
-   ds.addEventListener('input',()=>{const m=ds.value.match(/\b(?:UH|apto\.?|apartamento)\s*(\d{2,4})\b/i);if(m&&ap)ap.value=m[1]});}
-  const sv=$s('#nr-salvar',nm2);if(sv)sv.textContent='Salvar observação';}
- // Gerência: categorias, checkout hoje, equipe e relatório (sem inventar receita)
- if((document.body.dataset.view==='gerencia')&&!document.querySelector('#ger-extra')){
-  const main=$s('#app'); if(main){const abertos=(S.itens||[]).filter(i=>i.status==='aberto');
-   const cats={};abertos.forEach(i=>cats[i.categoria]=(cats[i.categoria]||0)+1);
-   let alertas=[];try{const a=(gerenciaAuditorias||[])[0];alertas=(a&&a.alertas||[]).filter(x=>String(x.checkout||'').slice(0,10)===(typeof hoje==='function'?hoje():''))}catch(e){}
-   const d=document.createElement('section');d.id='ger-extra';d.className='card';
-   d.innerHTML='<h3>Alertas de pagamento — checkout hoje (cobrar antes das 12h)</h3>'+(alertas.length?alertas.map(x=>`<div class="linha">UH ${escT(x.apto||x.apt||'')} — ${escT(x.problema||x.descricao||'conferir pagamento')}</div>`).join(''):'<p>Nenhum alerta de checkout hoje na última auditoria carregada.</p>')+
-   '<h3>Pendências por categoria</h3>'+Object.entries(cats).map(([k,v])=>`<div class="linha"><b>${escT((typeof cat==='function'?cat(k)[0]:k))}</b>: ${v}</div>`).join('')+
-   '<h3>Equipe nos plantões</h3>'+(S.users||[]).map(u=>`<div class="linha">${avatar(u.nome)} <b>${escT(u.nome)}</b> <small>${escT(u.perfil||'')}</small></div>`).join('')+
-   '<h3>Receita por forma de pagamento</h3><p>Hoje/semana/mês: sem fonte de dados no sistema atual — não exibido para não inventar valor.</p>'+
-   '<button class="btn" id="ger-baixar">Baixar relatório gerencial</button>';
-   main.appendChild(d);
-   d.querySelector('#ger-baixar').onclick=()=>{const txt='Relatório gerencial\nData: '+new Date().toLocaleString('pt-BR')+'\nPendências abertas: '+abertos.length+'\n'+Object.entries(cats).map(([k,v])=>k+': '+v).join('\n');
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='relatorio-gerencial.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};}}
- // login gerencial cai direto na Gerência (Admin/mestre mantém painel)
- try{if(!document.body.classList.contains('out')&&/gerenc/i.test(String(S.eu&&S.eu.perfil||''))&&!sessionStorage.getItem('ger-direto')){sessionStorage.setItem('ger-direto','1');go('gerencia')}}catch(e){}
  // Gerência: plantonista do dia no topo
  if(document.body.dataset.view==='gerencia'||location.hash.includes('gerencia')){
-  const main=$s('#app'); if(main&&!$('#plantonista-gerencia')&&!/PLANTONISTA AGORA/.test(main.textContent||'')){
+  const main=$s('#app'); if(main&&!$('#plantonista-gerencia')){
    let nome='',turno=''; try{const t=[...(S.turnos||[])].sort((a,b)=>String(b.data+b.registrado_em).localeCompare(String(a.data+a.registrado_em)))[0]; nome=(t&&t.plantonista)||S.eu.nome; turno=(t&&t.turno)||''}catch(e){}
    const d=document.createElement('div');d.id='plantonista-gerencia';d.innerHTML=avatar(nome)+`<div><small>Plantonista do dia · no plantão agora</small><br><b style="font-size:22px">${escT(nome)}</b> ${escT(turno)}</div>`;
    const h=main.querySelector('h2'); if(h)h.after(d); else main.prepend(d);
   }
  }
 }
-function suporte(){const faqs=[['Esqueci a senha','Peça à supervisão/developer para redefinir. Nunca compartilhe sua senha.'],['Como resolver observação?','PC: arraste até Resolver no canto inferior direito. Tablet/celular: arraste para o lado. Excluir é Resolver, nada é apagado.'],['Bloco de notas × mensagens','Bloco é compartilhado e assinado. Mensagens são privadas: só quem manda e quem recebe visualiza.'],['Alerta da auditoria','Pagamento com checkout hoje: cobrar antes das 12h e conferir voucher se faturado.'],['Foto de perfil','Carregue em Cadastros/Minha senha; ela acompanha suas observações em todos os plantões.'],['Caixa','Confira o valor ao passar o plantão e informe se entrou dinheiro.']];
- const m=modal(`<h3>Suporte / Ajuda</h3><input id="sup-busca" type="search" placeholder="Buscar nas dúvidas…" style="width:100%;padding:12px;border-radius:12px">
- <div id="sup-faq">${faqs.map(f=>`<div class="faq-item"><b>${f[0]}</b><p>${f[1]}</p></div>`).join('')}</div>
- <h4>Abrir chamado</h4><label>Categoria</label><select id="sup-cat"><option>Login</option><option>Observações</option><option>Auditoria</option><option>Caixa</option><option>Outro</option></select>
- <label>Urgência</label><select id="sup-urg"><option>Normal</option><option>Urgente</option><option>Crítica</option></select>
- <label>Descreva</label><textarea id="sup-texto" rows="3" style="width:100%"></textarea>
- <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:12px"><button class="btn ghost" onclick="this.closest('.pp-modal').remove()">Fechar</button><button class="btn" id="sup-copiar">Copiar chamado</button></div>`);
- m.querySelector('#sup-busca').oninput=e=>{const q=e.target.value.toLowerCase();m.querySelectorAll('.faq-item').forEach(x=>x.style.display=x.textContent.toLowerCase().includes(q)?'':'none')};
- m.querySelector('#sup-copiar').onclick=async()=>{const t='Chamado suporte\nCategoria: '+m.querySelector('#sup-cat').value+'\nUrgência: '+m.querySelector('#sup-urg').value+'\n'+m.querySelector('#sup-texto').value;
-  try{await navigator.clipboard.writeText(t);if(typeof toast==='function')toast('Chamado copiado ✓ OK')}catch(e){prompt('Copie o chamado:',t)}}}
+function suporte(){modal(`<h3>Suporte / Ajuda</h3><p>Observações: toque em <b>+</b> para nova observação; a categoria é sugerida pelo texto.</p><p>Resolver: no PC arraste até <b>Resolver</b> no canto inferior direito; tablet/celular arraste para o lado.</p><p>Mensagens são privadas: só remetente e destinatário visualizam.</p><button class="btn" onclick="this.closest('.pp-modal').remove()">Fechar</button>`)}
 function modal(html){const m=document.createElement('div');m.className='pp-modal';m.innerHTML=`<div class="pp-card" role="dialog" aria-modal="true">${html}</div>`;m.addEventListener('mousedown',e=>{if(e.target===m)m.remove()});document.body.appendChild(m);return m}
 function passarPlantao(){
  let users=[];try{users=(S.users||[]).filter(u=>u.login!==S.eu.login)}catch(e){}
@@ -9102,49 +9015,22 @@ function passarPlantao(){
  <h4>Checklist do que está deixando</h4>
  ${urgentes.map(i=>`<label class="pp-check urgente"><input type="checkbox" class="pp-ok"> <span><b>${i.apto?'UH '+escT(i.apto)+' · ':''}</b>${escT(i.descricao)} <small>urgente — entendido?</small></span></label>`).join('')}
  ${['Rádios conferidos','Chaves conferidas','Maleiro conferido','Vouchers conferidos'].map(x=>`<label class="pp-check"><input type="checkbox" class="pp-ok"> ${x}</label>`).join('')}
- <fieldset style="border:0;padding:0;margin:10px 0"><legend>Caixa — entrou dinheiro?</legend><label><input type="radio" name="pp-dinheiro" value="sim"> Sim</label> <label><input type="radio" name="pp-dinheiro" value="nao" checked> Não</label></fieldset><label>Valor do caixa (R$)<input id="pp-caixa" type="number" step="0.01" min="0" placeholder="0,00" style="width:100%;padding:12px;border-radius:12px;border:1px solid #cbd5e1"></label>
+ <label>Caixa — entrou dinheiro? Valor (R$)<input id="pp-caixa" type="number" step="0.01" min="0" placeholder="0,00" style="width:100%;padding:12px;border-radius:12px;border:1px solid #cbd5e1"></label>
  <p class="meta" id="pp-aviso">Escolha a pessoa e marque o checklist.</p>
  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px"><button class="btn ghost" id="pp-cancelar">Cancelar</button><button class="btn" id="pp-confirmar">Passar plantão</button></div>`);
  let destino='';
  m.querySelectorAll('.pp-pessoa').forEach(b=>b.onclick=()=>{m.querySelectorAll('.pp-pessoa').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');destino=b.dataset.nome});
  m.querySelectorAll('.pp-check input').forEach(c=>c.onchange=()=>c.closest('.pp-check').classList.toggle('ok',c.checked));
  m.querySelector('#pp-cancelar').onclick=()=>m.remove();
- m.querySelector('#pp-confirmar').onclick=async()=>{
+ m.querySelector('#pp-confirmar').onclick=()=>{
   const faltam=[...m.querySelectorAll('.pp-ok')].filter(c=>!c.checked).length;
   if(!destino||faltam){m.querySelector('#pp-aviso').textContent=!destino?'Escolha para quem vai passar.':'Faltam '+faltam+' item(ns) do checklist.';return}
   const h=new Date().getHours(); const periodo=(h>=19||h<7)?'plantonista da noite (19h–07h)':'plantonista do dia (07h–19h)';
-  const entrou=(m.querySelector('input[name="pp-dinheiro"]:checked')||{}).value==='sim';
-  const valor=entrou?Number(m.querySelector('#pp-caixa').value||0):0;
-  const turno={id:(typeof uid==='function'?uid():'pp-'+Date.now()),data:(typeof hoje==='function'?hoje():new Date().toISOString().slice(0,10)),turno:periodo.includes('noite')?'Noturno':(new Date().getHours()<14?'Manhã':'Tarde'),plantonista:destino,caixa:valor,auditoria:'',equipamentos:'Checklist de passagem conferido (rádios, chaves, maleiro, vouchers)',registrado_em:new Date().toISOString()};
-  try{await api('saveTurno',{turno:turno,itens:[],resolver:[]});S.turnos.push(turno);if(typeof tocarCache==='function')tocarCache()}
-  catch(e){m.querySelector('#pp-aviso').textContent='Não foi possível gravar a passagem: '+e.message;return}
-  try{localStorage.setItem('pp_ultima_passagem',JSON.stringify({para:destino,caixa:valor,periodo,em:turno.registrado_em}))}catch(e){}
+  try{localStorage.setItem('pp_ultima_passagem',JSON.stringify({para:destino,caixa:m.querySelector('#pp-caixa').value,periodo,em:new Date().toISOString()}))}catch(e){}
   m.remove(); if(typeof toast==='function')toast('Plantão passado para '+destino+' — '+periodo+'.');
   setTimeout(()=>{if(typeof sair==='function')sair()},700);
  };
 }
-function fecharPop(id){const x=$s(id);if(x)x.remove()}
-function painelNotas(){if($s('#pp-notas'))return fecharPop('#pp-notas');fecharPop('#pp-msg');
- const entradas=(typeof notaEntradas==='function'?notaEntradas():[]);
- const d=document.createElement('section');d.className='pp-pop';d.id='pp-notas';
- d.innerHTML='<h3>Bloco de notas</h3>'+(entradas.length?entradas.map(e=>`<div class="linha">${avatar(e.nome||e.login)} <b>${escT(e.nome||e.login)}</b><br>${escT(e.t)}</div>`).join(''):'<p>Nenhuma nota ainda.</p>')+
- '<textarea id="pp-nota-texto" rows="2" placeholder="Escreva e aperte Enter"></textarea><button class="btn" id="pp-nota-add">Adicionar nota assinada</button>';
- document.body.appendChild(d);const tx=d.querySelector('#pp-nota-texto');tx.focus();
- const add=()=>{const t=tx.value.trim();if(!t)return;const lista=notaEntradas();lista.push({t:t,nome:S.eu.nome,login:S.eu.login});gravarEntradasNota(lista);fecharPop('#pp-notas');enfeitar();if(typeof toast==='function')toast('Nota salva ✓ OK')};
- d.querySelector('#pp-nota-add').onclick=add;tx.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();add()}}}
-function painelMensagens(){if($s('#pp-msg'))return fecharPop('#pp-msg');fecharPop('#pp-notas');
- const eu=S.eu||{};const todas=(S.itens||[]).filter(i=>i.categoria==='mensagem');
- const rec=todas.filter(i=>i.nota===eu.login),env=todas.filter(i=>i.plantonista===eu.nome);
- const outros=(S.users||[]).filter(u=>u.login!==eu.login);
- const linha=(i,r)=>`<div class="linha">${avatar(i.plantonista)} <b>${escT(r)}</b><br>${escT(String(i.descricao||'').replace(/^✉ Para [^:]+: /,''))}<br><small>${i.status==='aberto'?'não lida':'lida'}</small></div>`;
- const d=document.createElement('section');d.className='pp-pop';d.id='pp-msg';
- d.innerHTML='<h3>Mensagens privadas</h3><p><small>Só quem manda e quem recebe visualiza.</small></p><h4>Recebidas</h4>'+(rec.length?rec.map(i=>linha(i,'De '+i.plantonista)).join(''):'<p>Nenhuma.</p>')+
- '<h4>Enviadas por você</h4>'+(env.length?env.map(i=>linha(i,'Enviada')).join(''):'<p>Nenhuma.</p>')+
- '<label>Para quem</label><select id="pp-msg-para">'+outros.map(u=>`<option value="${escT(u.login)}">${escT(u.nome)}</option>`).join('')+'</select><textarea id="pp-msg-texto" rows="3" placeholder="Mensagem"></textarea><button class="btn" id="pp-msg-enviar">Enviar</button>';
- document.body.appendChild(d);
- d.querySelector('#pp-msg-enviar').onclick=async()=>{const para=d.querySelector('#pp-msg-para').value,texto=d.querySelector('#pp-msg-texto').value.trim();const dest=outros.find(u=>u.login===para);if(!texto||!dest)return;
-  const item={id:uid(),categoria:'mensagem',apto:'',descricao:'✉ Para '+dest.nome+': '+texto,status:'aberto',data:hoje(),turno:'',plantonista:S.eu.nome,criado_em:new Date().toISOString(),resolvido_em:'',resolvido_por:'',nota:para};
-  try{await api('addItem',{item});S.itens.push(item);if(typeof tocarCache==='function')tocarCache();fecharPop('#pp-msg');enfeitar();if(typeof toast==='function')toast('Mensagem enviada ✓ OK')}catch(e){if(typeof toast==='function')toast('Não foi possível enviar: '+e.message)}}}
 // flutuantes arrastáveis, posição inicial alinhada
 function arrastavel(el){let sx,sy,ox,oy,moved;el.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;const r=el.getBoundingClientRect();ox=r.left;oy=r.top;moved=false;el.setPointerCapture(e.pointerId)});
  el.addEventListener('pointermove',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>8){moved=true;el.style.position='fixed';el.style.left=(ox+dx)+'px';el.style.top=(oy+dy)+'px';el.style.right='auto';el.style.bottom='auto'}});
@@ -9152,30 +9038,21 @@ function arrastavel(el){let sx,sy,ox,oy,moved;el.addEventListener('pointerdown',
 const mais=$s('#fab-mais'),notas=$s('#fab-notas'),msg=$s('#fab-msg');
 [mais,notas,msg].forEach(arrastavel);
 mais.onclick=()=>{if(!mais.dataset.arrastou&&typeof abrirNovoRegistro==='function')abrirNovoRegistro()};
-notas.onclick=()=>{if(!notas.dataset.arrastou)painelNotas()};
-msg.onclick=()=>{if(!msg.dataset.arrastou)painelMensagens()};
+notas.onclick=()=>{if(notas.dataset.arrastou)return;go('painel');setTimeout(()=>{const n=$s('#nota-nova');if(n){n.scrollIntoView({behavior:'smooth',block:'center'});n.focus()}},350)};
+msg.onclick=()=>{if(!msg.dataset.arrastou)go('mensagens')};
 // Resolver: PC cápsula inferior direito só PC; tablet/celular swipe. Excluir=resolver.
 let drag=null;
 document.addEventListener('pointerdown',e=>{
  const el=e.target.closest('.feed-item[data-id]'); if(!el||e.target.closest('button'))return;
- drag={el,id:el.dataset.id,x:e.clientX,y:e.clientY,dx:0,dy:0,pc:innerWidth>=861&&(matchMedia('(hover:hover)').matches||e.pointerType==='touch')};
+ drag={el,id:el.dataset.id,x:e.clientX,y:e.clientY,dx:0,dy:0,pc:matchMedia('(min-width:1024px) and (hover:hover)').matches};
 });
 document.addEventListener('pointermove',e=>{
  if(!drag)return; drag.dx=e.clientX-drag.x; drag.dy=e.clientY-drag.y;
  if(Math.abs(drag.dx)+Math.abs(drag.dy)<14)return;
  drag.el.classList.add('arrastando');
  if(drag.pc){drag.el.style.transform=`translate(${drag.dx}px,${drag.dy}px)`;const c=$s('#resolver-capsula');c.classList.add('on');
-  $s('#resolver-veu').classList.add('on');const tr=$s('#resolver-trilha');tr.classList.add('on');
-  const r=c.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
-  $s('#resolver-trilha-path').setAttribute('d',`M ${e.clientX} ${e.clientY} Q ${(e.clientX+cx)/2} ${Math.min(e.clientY,cy)-70} ${cx} ${cy}`);
-  const dist=Math.hypot(e.clientX-cx,e.clientY-cy),hot=e.clientX>r.left-40&&e.clientY>r.top-40;
-  c.classList.toggle('hot',hot);c.classList.toggle('near',!hot&&dist<340);
-  $s('#res-titulo').textContent=hot?'Resolver agora':(dist<340?'Quase lá':'Resolver');
-  $s('#res-sub').textContent=hot?'solte e está concluído':(dist<340?'continue arrastando':'solte aqui para concluir');}
- else{const sw=$s('#swipe-resolver'),r0=drag.el.getBoundingClientRect();
-  sw.style.display='flex';sw.style.left=r0.left+'px';sw.style.top=r0.top+'px';sw.style.width=r0.width+'px';sw.style.height=r0.height+'px';
-  sw.style.opacity=Math.min(1,Math.abs(drag.dx)/90);sw.textContent=drag.dx>90?'✓ Resolver agora':'✓ Resolver';
-  drag.el.style.transform=`translateX(${drag.dx}px)`}
+  const r=c.getBoundingClientRect();c.classList.toggle('hot',e.clientX>r.left-40&&e.clientY>r.top-40);}
+ else{drag.el.style.transform=`translateX(${drag.dx}px)`;drag.el.style.background=drag.dx>70?'#d1fae5':''}
 });
 function encerrarArrasto(e,cancelou){
  if(!drag)return; const d=drag;drag=null;const c=$s('#resolver-capsula');
@@ -9183,17 +9060,12 @@ function encerrarArrasto(e,cancelou){
  const r=c.getBoundingClientRect();
  const resolveu=!cancelou&&arrastou&&(d.pc?(e.clientX>r.left-40&&e.clientY>r.top-40):d.dx>90);
  d.el.classList.remove('arrastando'); d.el.style.transform=''; d.el.style.background=''; d.el.style.opacity='';
- $s('#resolver-veu').classList.remove('on');$s('#resolver-trilha').classList.remove('on');$s('#swipe-resolver').style.display='none';
  if(d.pc&&arrastou){ /* soltar no mesmo card: volta normal, cápsula explode/afasta/some */
-  c.classList.remove('hot','near');
-  if(resolveu){$s('#res-titulo').textContent='Resolvido ✓';$s('#res-sub').textContent='concluído';c.classList.add('feito');
-   for(let k=0;k<24;k++){const f=document.createElement('i');f.className='faisca';const rr=c.getBoundingClientRect();
-    f.style.left=(rr.left+rr.width/2)+'px';f.style.top=(rr.top+rr.height/2)+'px';
-    f.style.setProperty('--fx',(Math.cos(k/24*6.283)*130)+'px');f.style.setProperty('--fy',(Math.sin(k/24*6.283)*130)+'px');
-    document.body.appendChild(f);setTimeout(()=>f.remove(),700)}}
+  c.classList.remove('hot');
+  if(resolveu){c.textContent='Resolvido ✓';c.classList.add('feito')}
   else c.classList.add('explode');
-  setTimeout(()=>{c.classList.remove('on','hot','near','explode','feito');$s('#res-titulo').textContent='Resolver';$s('#res-sub').textContent='solte aqui para concluir'},650);
- } else c.classList.remove('on','hot','near','explode','feito');
+  setTimeout(()=>{c.classList.remove('on','hot','explode','feito');c.textContent='✓ Resolver'},420);
+ } else c.classList.remove('on','hot','explode','feito');
  if(resolveu&&typeof alternar==='function')Promise.resolve(alternar(d.id)).then(()=>{
    try{const i=S.itens.find(x=>String(x.id)===String(d.id));
    if(i&&i.status==='resolvido'&&typeof toast==='function')
@@ -9202,18 +9074,7 @@ function encerrarArrasto(e,cancelou){
 }
 document.addEventListener('pointerup',e=>encerrarArrasto(e,false));
 document.addEventListener('pointercancel',e=>encerrarArrasto(e,true));
-let eraOut=document.body.classList.contains('out');
-new MutationObserver(()=>{const out=document.body.classList.contains('out');
- if(out!==eraOut){eraOut=out;[mais,notas,msg].forEach(el=>{el.style.position='';el.style.left='';el.style.top='';el.style.right='';el.style.bottom=''});fecharPop('#pp-notas');fecharPop('#pp-msg');try{sessionStorage.removeItem('ger-direto')}catch(e){}}
- enfeitar()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
-// toque simula mouse no layout PC/tablet largo: ponteiro, 1º esquerdo, 2º direito
-let toquesAtivos=0;
-document.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||innerWidth<861||document.body.classList.contains('out'))return;toquesAtivos++;
- const ms=$s('#mouse-sim');ms.style.display='block';ms.style.left=e.clientX+'px';ms.style.top=e.clientY+'px';
- ms.classList.toggle('direito',toquesAtivos>1);$s('#mouse-sim-label').textContent=toquesAtivos>1?'Botão direito':'Botão esquerdo';},true);
-document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')return;const ms=$s('#mouse-sim');if(ms.style.display==='block'){ms.style.left=e.clientX+'px';ms.style.top=e.clientY+'px'}},true);
-['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,e=>{if(e.pointerType!=='touch')return;toquesAtivos=Math.max(0,toquesAtivos-1);if(!toquesAtivos)$s('#mouse-sim').style.display='none'},true));
-document.addEventListener('contextmenu',e=>{if(innerWidth>=861)e.preventDefault()});
+new MutationObserver(()=>enfeitar()).observe(document.body,{childList:true,subtree:true});
 enfeitar();
 })();
 </script>
