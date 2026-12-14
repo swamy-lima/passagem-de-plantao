@@ -8694,6 +8694,8 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
 <script>
 (function(){
   var DADOS=[
+    {id:'veleiros122',tipo:'Novo',cat:'informacao',apto:'122',rotulo:'Informações importantes',texto:'122 — PAX DO 122 VEIO TRANSFERIDO DO VELEIROS, FATURADO PARA O VELEIROS.',inserivel:true},
+    {id:'azul05texto',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Informações importantes',texto:'05 aptos Azul Linhas Aéreas: texto da planilha atualizado (saiu a palavra EMPREASA) — mesmo item, não duplicar',inserivel:false},
     {id:'rodrigo',tipo:'Novo',cat:'maleiro',apto:'',rotulo:'Maleiro',texto:'Bolsa do segurança Rodrigo',inserivel:true},
     {id:'etiene113',tipo:'Novo',cat:'maleiro',apto:'113',rotulo:'Maleiro',texto:'113 — Etiene fez checkout às 13h, deixou uma mochila e volta para buscar ao meio-dia',inserivel:true},
     {id:'caixa800',tipo:'Mudou',cat:'informacao',apto:'',rotulo:'Caixa',texto:'Caixa do dia 09/12/2026: R$ 600,00 → R$ 800,00 (planilha)',inserivel:true},
@@ -8731,7 +8733,7 @@ body.dispositivo-movel.desenho-chefe aside .desenho-rosca svg{width:40px;height:
         (d.inserivel?'':'<br><span style="opacity:.8">Só alerta de verificação — não insere nem apaga.</span>')+'</span></label>';
     }).join('');
     card.innerHTML='<h3>Atualizações da planilha <span class="pc-selo">Só desenvolvedor</span></h3>'+
-      '<p class="pc-sub">13/12/2026 · Vinicius diurno · caixa R$ 800 · leitura estável em 2 conferências. Selecione e insira no banco pelo sistema.</p>'+linhas+
+      '<p class="pc-sub">13/12/2026 · Vinicius diurno · caixa R$ 800 · leitura estável em 2 conferências (última 20:43–20:51). Selecione e insira no banco pelo sistema.</p>'+linhas+
       '<button type="button" class="pc-btn" id="planilha-inserir">Inserir selecionados no banco</button>'+
       '<p class="pc-sub" id="planilha-msg"></p>';
     painel.parentNode.insertBefore(card,alerta?alerta.nextSibling:painel);
