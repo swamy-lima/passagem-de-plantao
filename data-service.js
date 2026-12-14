@@ -8,8 +8,8 @@
   var cfg = global.APP_DATA_CONFIG || {};
   var CONFIG = {
     provider: cfg.provider || 'supabase-edge',
-    edgeUrl: cfg.edgeUrl || '',
-    loginUrl: cfg.loginUrl || cfg.edgeUrl || '',
+        edgeUrl: cfg.edgeUrl || 'https://jubsvztslnsdkfgduotm.supabase.co/functions/v1/app-api',
+        loginUrl: cfg.loginUrl || 'https://jubsvztslnsdkfgduotm.supabase.co/functions/v1/login',
     firebaseUrl: cfg.firebaseUrl || '',
     appsScriptFallback: cfg.appsScriptFallback === true,
     timeoutMs: cfg.timeoutMs || 20000,
