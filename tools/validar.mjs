@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const read=(p)=>readFileSync(p,'utf8');
+const index=read('index.html'); const ds=read('data-service.js');
+const edge=read('supabase/functions/app-api/index.ts');
+const login=read('supabase/functions/login/index.ts');
+const sql=read('supabase/migrations/20261214120000_rls_edge_only.sql');
+let fail=0; const ok=(c,m)=>{console.log((c?'OK  ':'FALHA ')+m); if(!c)fail++;};
+try{new vm.Script(ds); ok(true,'data-service sintaxe');}catch(e){ok(false,'data-service '+e.message);}
+const scripts=[...index.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(s=>s.trim());
+let bad=0; scripts.forEach((s,i)=>{try{new vm.Script(s);}catch(e){bad++; console.log('AVISO bloco '+i+': '+e.message);}});
+ok(bad===0,'scripts inline index sintaxe ('+scripts.length+')');
+ok(index.includes('data-service.js'),'index carrega data-service');
+ok(ds.includes("'supabase-edge'"),'provider supabase-edge');
+ok(ds.includes('appsScriptFallback: cfg.appsScriptFallback === true'),'fallback desligado padrao');
+ok(ds.includes('ubdcwonaxtwlpdtdlrtd.supabase.co/functions/v1/app-api')&&ds.includes('ubdcwonaxtwlpdtdlrtd.supabase.co/functions/v1/login'),'URLs Edge producao sistema-recepcao');
+ok(!ds.includes('jubsvztslnsdkfgduotm'),'front sem homologacao');
+ok(!/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\./.test(index+ds),'front sem JWT/anon');
+ok(ds.includes('DataService')&&ds.includes('ApiAdapter'),'DataService/ApiAdapter');
+ok(edge.includes('authUser')&&edge.includes('HMAC'),'app-api sessao HMAC');
+ok(login.includes('PBKDF2')&&login.includes('credenciais_invalidas'),'login pbkdf2 producao');
+ok(sql.includes('enable row level security'),'SQL RLS');
+if(fail)process.exit(1);
+console.log('Validacao concluida.');
