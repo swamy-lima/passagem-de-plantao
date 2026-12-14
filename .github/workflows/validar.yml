@@ -1,0 +1,26 @@
+name: validar
+on:
+  push:
+    branches: [producao-supabase-2026-12-14]
+  pull_request:
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tools/validar.mjs
+      - name: Testes isolados Edges producao
+        run: |
+          set -e
+          B=https://ubdcwonaxtwlpdtdlrtd.supabase.co/functions/v1
+          curl -s -X POST $B/app-api -H 'Content-Type: application/json' -H 'Origin: https://swamy-lima.github.io' -d '{"action":"ping"}' | grep -q 'supabase-edge-producao'
+          curl -s -X POST $B/app-api -H 'Content-Type: application/json' -d '{"action":"getConfig"}' | grep -q '"ok":true'
+          code=$(curl -s -o /tmp/all.json -w '%{http_code}' -X POST $B/app-api -H 'Content-Type: application/json' -d '{"action":"all"}')
+          test "$code" = 401
+          code=$(curl -s -o /tmp/login.json -w '%{http_code}' -X POST $B/login -H 'Content-Type: application/json' -d '{"login":"swamy","senha":"senha-errada-teste-isolado"}')
+          test "$code" = 401
+          grep -q credenciais_invalidas /tmp/login.json
+          echo Edges producao isoladas OK
