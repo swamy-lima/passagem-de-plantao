@@ -8920,7 +8920,7 @@ new MutationObserver(aplicar).observe(document.body,{attributes:true,attributeFi
 </html>
 <style id="painel-dev-2026-12-14-css">
 #pdv-btn{position:fixed;left:14px;bottom:14px;z-index:1400;display:none;border:0;border-radius:999px;padding:11px 16px;background:#6d28d9;color:#fff;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer}
-body.role-developer #pdv-btn{display:block}
+body.pdv-dev #pdv-btn{display:block}
 #pdv{position:fixed;inset:0;z-index:1500;display:none;background:rgba(8,12,24,.72);padding:18px;box-sizing:border-box}
 #pdv.aberto{display:block}
 #pdv-caixa{background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:18px;height:calc(100vh - 36px);display:flex;flex-direction:column;overflow:hidden;font-family:Inter,system-ui,sans-serif}
@@ -8947,7 +8947,7 @@ body.role-developer #pdv-btn{display:block}
 (function(){'use strict';
 function $(s,r){return (r||document).querySelector(s)} function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function dev(){return document.body.classList.contains('role-developer')}
+function dev(){try{return document.body.classList.contains('role-developer')||!!document.getElementById('dev-banner')||(typeof S!=='undefined'&&(S.login==='developer'||S.perfil==='developer'))||sessionStorage.getItem('ss-role')==='developer'}catch(e){return false}}setInterval(function(){if(document.body)document.body.classList.toggle('pdv-dev',dev())},500);
 function token(){try{return (typeof S!=='undefined'&&S.token)||sessionStorage.getItem('ss-token')||''}catch(e){return ''}}
 async function direto(a,p){var r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action:a,token:token()},p||{}))});var j=await r.json();if(!j||j.ok===false)throw new Error((j&&(j.erro||j.error))||'Falha na chamada '+a);return j}
 var tempos={};try{tempos=JSON.parse(sessionStorage.getItem('pdv-tempos')||'{}')}catch(e){}
