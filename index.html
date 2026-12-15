@@ -9417,6 +9417,48 @@ body.out .login-sub{color:#cfe2ec!important}
 @media(prefers-reduced-motion:reduce){#fab-mais{animation:none!important}.act{transition:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .rules-card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+/* alvo4 14/12 noite: proporcao do alvo travada em tela larga (nao estica),
+   fundo foto visivel, colunas/mapa compactos, flutuantes na altura do alvo */
+@media(min-width:901px){
+ body:not(.out)::before{opacity:.52}
+ body:not(.out)::after{background:linear-gradient(180deg,rgba(6,24,34,.3),rgba(6,24,34,.62) 55%,rgba(6,24,34,.82))}
+ #topo-preview{width:min(1218px,calc(100% - 18px));justify-self:end;margin:18px 18px 0 0}
+ body:not(.out) main{width:min(1218px,calc(100% - 18px));justify-self:end;margin-right:18px;box-sizing:border-box;padding:12px 0 20px!important}
+ .glass{background:rgba(255,255,255,.16)!important}
+ .cat-card{background:rgba(255,255,255,.14)!important}
+ .top-side .caixa b{font-size:40px!important}
+ .top-side .caixa p{white-space:normal;max-width:250px;line-height:1.35}
+ .top-side .rosca-svg{width:72px;height:72px}
+ .top-side .rosca-legenda b{font-size:20px}
+ .cat-card>h3{font-size:12px;margin:2px 4px 6px}
+ .cat-card .g3-bloco{margin:0 0 6px}
+ .cat-card .g3-bloco-head{font-size:10px!important;padding:2px 4px 4px!important}
+ .g-busca input{padding:7px 0!important}
+ .g3-abas{margin:0 0 6px}.g3-abas button{padding:5px 4px}
+ .obs{padding:6px 10px 7px!important;margin-bottom:6px!important;border-radius:11px!important}
+ .obs:has(>.act){min-height:62px!important}
+ .obs:has(>.act) .obs-text{padding-right:96px}
+ .avatar{width:24px;height:24px;font-size:10px}
+ .obs-head .who b{font-size:12px}
+ .obs-text{font-size:14.5px!important;line-height:1.22!important}
+ .act{padding:4px 12px!important;font-size:12px;min-height:25px;bottom:6px!important}
+ body[data-view="painel"]:not(.out) .cols .obs .feed-resolver.act{bottom:6px!important}
+ .g3-audit-num{gap:4px;margin:0 0 5px}
+ .g3-audit-num span{padding:2px 8px;font-size:11.5px}
+ .g3-audit-num b{font-size:12.5px}
+ #g3-ultima-auditoria{font-size:12px;margin:0 2px 5px}
+ .g3-auditoria .btn{padding:7px 12px!important}
+ .feed-mapa .fl{grid-template-columns:40px minmax(0,1fr)!important;padding:3px 0!important}
+ .feed-mapa .tiles{gap:3px!important}
+ .feed-mapa .tile{min-height:32px!important;border-radius:8px!important}
+ .feed-mapa .tile b{font-size:12px!important}
+ .feed-mapa .tile span{font-size:9px!important}
+ .rules-card{padding:14px 18px!important}
+ .rules-card .obs{padding:8px 0!important}
+ #planilha-alerta{margin:0 0 0 auto!important;width:calc((100% - 14px)*676/1204)}
+ #fab-stack{top:49.8vh;bottom:auto!important;right:4px!important}
+}
+@media(min-width:1290px){#topo-preview{justify-self:center;margin-right:0}body:not(.out) main{justify-self:center;margin-right:0}}
 </style>
 <script id="preview-transplante-js">
 /* Monta .top-grid com os nos reais (motiva=rotator, caixa=glass caixa,
