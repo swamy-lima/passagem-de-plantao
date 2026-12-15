@@ -9159,10 +9159,17 @@ body[data-view="painel"]:not(.out) .g3-top{display:none!important}
    3 colunas com .feed-col/.feed-lista display:contents: .cols caia no
    terco esquerdo e .bottom-grid solto a direita. Aqui o feed vira bloco
    largura total e quem manda no grid e o .cols da previa. */
-.feed-layout{display:block!important;width:100%;min-width:0}
-.feed-col,.feed-lista{display:block!important;width:100%;min-width:0}
-.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px;align-items:start;width:100%}
-.cols>.cat-card{grid-column:auto!important;grid-row:auto!important;margin:0!important;width:auto;min-width:0}
+/* Especificidade alta + !important em tudo: regras antigas (.feed-layout
+   grid 3col display:contents, medias 1400/900, .g3-col grid-row:2) e
+   largura inline do editor nao podem encolher o painel. O JS do
+   transplante ainda remove inline width/flex/transform da cadeia. */
+body[data-view="painel"]:not(.out) main#app{display:block!important;width:100%!important;max-width:none!important;min-width:0!important}
+body[data-view="painel"]:not(.out) .painel.feed-painel{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;flex:none!important}
+body[data-view="painel"]:not(.out) .feed-layout{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;grid-template-columns:none!important;box-sizing:border-box!important}
+body[data-view="painel"]:not(.out) .feed-col,body[data-view="painel"]:not(.out) .feed-lista{display:block!important;width:100%!important;max-width:none!important;min-width:0!important;overflow:visible!important;box-sizing:border-box!important}
+body[data-view="painel"]:not(.out) .cols{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin:12px 0 0!important;align-items:start!important;width:100%!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important;grid-column:1/-1!important}
+body[data-view="painel"]:not(.out) .cols>.cat-card{grid-column:auto!important;grid-row:auto!important;margin:0!important;width:auto!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
+@media(max-width:900px){body[data-view="painel"]:not(.out) .cols{grid-template-columns:minmax(0,1fr)!important}}
 .cat-card{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.2)!important;
  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:16px!important;
  padding:10px!important;min-width:0;box-shadow:none!important;color:#eef5f8!important}
@@ -9209,9 +9216,9 @@ body[data-view="painel"]:not(.out) .g3-top{display:none!important}
  background:#2fbf71;box-shadow:0 0 0 2px #fff}
 .avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 18%;border-radius:50%}
 .avatar.obs-ini2{background:linear-gradient(140deg,#7b2ff7,#3a1c96)}
-.obs-head .who{flex:1 1 auto;min-width:max-content;overflow:visible}
-.obs-head .who b{font-size:12.5px;line-height:1.1;white-space:nowrap;color:#51646f!important;letter-spacing:.01em;
- overflow:visible;text-overflow:clip;display:block}
+.obs-head .who{flex:1 1 auto;min-width:0;overflow:visible}
+.obs-head .who b{font-size:12.5px;line-height:1.15;white-space:normal;color:#51646f!important;letter-spacing:.01em;
+ overflow:visible;text-overflow:clip;display:block;overflow-wrap:anywhere}
 .uh{margin-left:auto;flex:none;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:12px;
  background:#e8f0f4!important;color:#0d2c3c!important;border-radius:7px;padding:2px 7px}
 .uh.urg{background:#d92d20!important;color:#fff!important}
@@ -9233,8 +9240,8 @@ body[data-view="painel"]:not(.out) .g3-top{display:none!important}
 .g-contador{position:absolute;right:8px;top:6px;z-index:4;background:rgba(255,255,255,.94);border:1px solid rgba(15,37,55,.14);
  border-radius:10px;padding:4px 7px;box-shadow:0 8px 20px rgba(15,37,55,.18)}
 /* regras .bottom-grid/.rules-card/.rule da previa */
-.bottom-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:16px;align-items:start;width:100%}
-.bottom-grid>.rules-card{grid-column:1/-1!important;grid-row:auto!important;margin:0!important;width:auto;min-width:0}
+body[data-view="painel"]:not(.out) .bottom-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:14px!important;margin:16px 0 0!important;align-items:start!important;width:100%!important;max-width:none!important;min-width:0!important;clear:both!important;box-sizing:border-box!important}
+body[data-view="painel"]:not(.out) .bottom-grid>.rules-card{grid-column:1/-1!important;grid-row:auto!important;margin:0!important;width:auto!important;max-width:none!important;min-width:0!important;box-sizing:border-box!important}
 .rules-card{background:rgba(255,214,102,.14)!important;border:1px solid rgba(255,214,102,.45)!important;
  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px!important;padding:16px 18px!important;color:#eef5f8}
 .rules-card h3{margin:0 0 3px;font-size:16px;font-weight:900;color:#fff!important}
@@ -9368,6 +9375,15 @@ body.out .login-sub{color:#a9c8d6!important}
 'use strict';
 var pendente=false;
 function txt(el,t){if(el&&el.textContent!==t)el.textContent=t}
+/* Editor/Personalizar grava largura inline !important (aplicarEm) e ela
+   vence qualquer CSS. No painel, a cadeia do grid nao aceita inline de
+   largura/flex/transform: remove so se existir (sem mutacao = sem loop). */
+function limparInlineGrid(){
+ var props=['width','max-width','min-width','flex','flex-basis','align-self','transform','grid-template-columns','grid-column','grid-row','margin-left','margin-right'];
+ document.querySelectorAll('main#app,.painel.feed-painel,.feed-layout,.feed-col,.feed-lista,.cols,.cols>.cat-card,.bottom-grid,.bottom-grid>.rules-card')
+ .forEach(function(el){props.forEach(function(p){
+  if(el.style.getPropertyValue(p))el.style.removeProperty(p);});});
+}
 function organizar(){
  var shell=document.querySelector('.shell'),aside=document.querySelector('.shell > aside');
  var topo=document.getElementById('topo-preview');
@@ -9383,6 +9399,7 @@ function organizar(){
   }
   return;
  }
+ limparInlineGrid();
  if(!topo){
   topo=document.createElement('div');topo.id='topo-preview';topo.className='top-grid';
   topo.innerHTML='<div class="top-side" id="topo-lado"></div>';
