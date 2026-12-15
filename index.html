@@ -9459,6 +9459,56 @@ body.out .login-sub{color:#cfe2ec!important}
  #fab-stack{top:49.8vh;bottom:auto!important;right:4px!important}
 }
 @media(min-width:1290px){#topo-preview{justify-self:center;margin-right:0}body:not(.out) main{justify-self:center;margin-right:0}}
+/* alvo5 14/12 noite (loop automatico): sem vazio lateral em tela larga,
+   fundo petroleo escuro, faixas pilula, rosca visivel, mapa sem rolagem
+   interna, flutuantes com selo sem corte, seta/contraste. Foto 3840 intacta. */
+@media(min-width:901px){
+ body:not(.out){background:linear-gradient(150deg,#06222e 0%,#0a3140 45%,#0d3348 75%,#12294a 100%)!important}
+ body:not(.out)::before{opacity:.38}
+ body:not(.out)::after{background:linear-gradient(180deg,rgba(4,20,28,.52),rgba(4,20,28,.74) 55%,rgba(4,20,28,.9))}
+ #topo-preview{width:auto!important;max-width:none!important;justify-self:stretch!important;margin:18px 18px 0 0!important}
+ body:not(.out) main{width:auto!important;max-width:none!important;justify-self:stretch!important;margin-right:18px!important;padding:12px 0 20px!important}
+ .glass,.cat-card{background:rgba(13,43,58,.58)!important;border-color:rgba(255,255,255,.18)!important}
+ .rules-card{background:rgba(64,52,16,.5)!important}
+ .urg-pill{border-radius:999px!important;height:42px!important;min-height:42px!important;padding:0 16px!important;
+  background:rgba(96,20,17,.55)!important;border:1px solid rgba(255,130,118,.5)!important}
+ #planilha-alerta{border-radius:999px!important;height:42px!important;min-height:42px!important;padding:0 8px 0 16px!important;
+  background:rgba(96,20,17,.55)!important;border:1px solid rgba(255,130,118,.5)!important;font-size:12.5px!important}
+ .top-side .rosca-svg{width:72px!important;height:72px!important}
+ .top-side .rosca-svg circle:first-child{stroke:rgba(255,255,255,.34)!important;stroke-width:13}
+ .top-side .rosca-legenda,.top-side .rosca-vazio{font-size:12.5px!important;line-height:1.45!important}
+ .top-side .rosca-legenda b{font-size:14px!important}
+ .obs.urgente,.obs.faixa-vermelha{border:0!important;border-left:0!important;
+  box-shadow:inset 0 0 0 1.5px #e5484d,0 5px 14px rgba(217,45,32,.16)!important}
+ .obs.urgente:hover{box-shadow:inset 0 0 0 1.5px #e5484d,0 8px 20px rgba(217,45,32,.3)!important}
+ body[data-view="painel"]:not(.out) .cols .cat-card,
+ body[data-view="painel"]:not(.out) .cols .g3-bloco,
+ body[data-view="painel"]:not(.out) .cols .feed-lista,
+ body[data-view="painel"]:not(.out) .cols .feed-mapa,
+ body[data-view="painel"]:not(.out) .cols .feed-mapa .scroll{
+  height:auto!important;max-height:none!important;overflow:visible!important;scrollbar-width:none}
+ .feed-mapa .fl{grid-template-columns:38px minmax(0,1fr)!important;gap:5px!important;padding:3px 0!important;align-items:center!important}
+ .feed-mapa .tiles{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important}
+ .feed-mapa .tile{min-height:30px!important;border-radius:8px!important;padding:2px 1px!important}
+ .feed-mapa .fln{padding-top:0!important}
+ #fab-stack{top:49.8vh!important;bottom:auto!important;right:2px!important;padding:10px 10px 0 0!important;overflow:visible!important}
+ #fab-stack button{overflow:visible!important}
+ #fab-notas,#fab-msg{margin-right:12px!important}
+ .fab-badge{top:-4px!important;right:-4px!important;min-width:22px!important;height:22px!important;z-index:6!important}
+ .fab-badge.on{display:grid!important}
+ body:not(.out):not(.menu-expandido) aside .seta-menu{width:36px!important;height:84px!important;min-height:84px!important;
+  font-size:26px!important;color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.6);
+  background:rgba(6,30,42,.94)!important;border:1px solid rgba(255,255,255,.72)!important;border-left:0!important;
+  box-shadow:5px 8px 20px rgba(0,0,0,.42)!important}
+ .meta,.lbl,small,#g3-ultima-auditoria,.feed-mapa .meta{color:#d9eaf2!important}
+ input::placeholder,textarea::placeholder,.g-busca input::placeholder{color:#cfe2ec!important}
+}
+@media(min-width:1400px){
+ /* faixa dos flutuantes: conteudo nao fica embaixo do +/notas/mensagens */
+ #topo-preview{margin-right:104px!important}
+ body:not(.out) main{margin-right:104px!important}
+ #fab-stack{right:10px!important}
+}
 </style>
 <script id="preview-transplante-js">
 /* Monta .top-grid com os nos reais (motiva=rotator, caixa=glass caixa,
