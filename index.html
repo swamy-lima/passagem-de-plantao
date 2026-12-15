@@ -2966,7 +2966,7 @@ function montarFotosSlz() {
   const legenda = foto => {
     cvFotoUltima = foto;
     const nome = document.getElementById('cv-foto-nome');
-    if (nome) nome.textContent = foto.nome;
+    if (nome) { nome.textContent = foto.nome + ' · São Luís'; nome.title = foto.nome + ', São Luís'; }
   };
   const preparar = (img, foto) => { img.sizes = '(max-width:900px) 100vw, 528px'; img.srcset = foto.src + ' 3840w'; img.src = foto.src; img.alt = foto.nome + ', São Luís'; }; /* qualidade: fonte 3840 sempre, sem thumb pequeno; proxima lazy/low */
   let atual = cvFotoFila.shift();
@@ -3072,10 +3072,9 @@ async function buscarTempo() {
       try { localStorage.setItem('passagem_tempo', JSON.stringify({em:Date.now(), d})); } catch (e) {}
     }
     const c = d.current, dia = d.daily;
-    box.innerHTML = `<small style="margin:0 0 6px">São Luís · agora</small>
-      <div class="temp">${Math.round(c.temperature_2m)}°C</div>
-      <div class="cond">${esc(WMO[c.weather_code] || 'Tempo variável')}</div>
-      <div class="det">Hoje: ${Math.round(dia.temperature_2m_min[0])}° a ${Math.round(dia.temperature_2m_max[0])}°C · chuva ${dia.precipitation_probability_max[0]}%<br>Umidade ${c.relative_humidity_2m}% · vento ${Math.round(c.wind_speed_10m)} km/h</div>`;
+    box.innerHTML = `<small>✳ Previsão · São Luís</small>
+      <div class="cv-temp-linha"><span class="temp">${Math.round(c.temperature_2m)}°</span><span class="cond">· ${esc((WMO[c.weather_code] || 'tempo variável').toLowerCase())}</span></div>
+      <div class="det">Mínima ${Math.round(dia.temperature_2m_min[0])}° · máxima ${Math.round(dia.temperature_2m_max[0])}° · chuva ${dia.precipitation_probability_max[0]}% · umidade ${c.relative_humidity_2m}%</div>`;
   } catch (e) {
     box.innerHTML = '<b>São Luís</b><p>Previsão indisponível agora. Verifique a internet.</p>';
   }
@@ -8538,8 +8537,8 @@ body.out .err{margin:14px 0 0!important}
     if(!e.ciente302||!e.ciente504||!e.cienteCaixa810){
       if(!alerta){
         alerta=document.createElement('div'); alerta.id='planilha-alerta';
-        alerta.title='Verificar se foi baixa/exclusão — nada apagado/resolvido automaticamente.';
-        alerta.innerHTML='<span class="pa-txt">⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?' <span class="pa-item">302 — pagar no checkout.</span>':'')+(!e.ciente504?' <span class="pa-item">504 — bolsa térmica no freezer.</span>':'')+(!e.cienteCaixa810?' <span class="pa-item">Caixa 09/12/2026 — R$ 810,00 saiu.</span>':'')+' <span class="pa-nota">Verificar baixa/exclusão.</span></span><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
+        alerta.title='302 — pagar no checkout. 504 — deixou uma bolsa térmica no freezer do restaurante. Caixa do dia 09/12/2026 — R$ 810,00 (linha do caixa agora é "0"). Verificar se foi baixa/exclusão — nada apagado/resolvido automaticamente.';
+        alerta.innerHTML='<span class="pa-txt">⚠ <b>Saiu da planilha:</b>'+(!e.ciente302?' <span class="pa-item">302 checkout</span>':'')+(!e.ciente504?' <span class="pa-item">· 504 bolsa térmica</span>':'')+(!e.cienteCaixa810?' <span class="pa-item">· Caixa 09/12 R$ 810,00</span>':'')+'</span><button type="button" id="planilha-ciente">Ciente, vou verificar</button>';
         painel.parentNode.insertBefore(alerta,painel);
         alerta.querySelector('#planilha-ciente').onclick=function(){ var s=estado(); s.ciente302=true; s.ciente504=true; s.cienteCaixa810=true; salvar(s); alerta.remove(); };
       }
@@ -9113,7 +9112,7 @@ body.menu-expandido:not(.out) aside .desenho-menu-acoes button{width:100%;border
 body.menu-expandido:not(.out) aside .desenho-rosca{display:none!important}
 /* topo .top-grid/.rotator/.top-side/.glass da previa */
 #topo-preview{grid-column:2;grid-row:1;margin:18px 18px 0 0;z-index:30}
-.top-grid{display:grid;grid-template-columns:43.35% minmax(0,1fr);gap:14px;align-items:start}
+.top-grid{display:grid;grid-template-columns:minmax(0,528fr) minmax(0,676fr);gap:14px;align-items:start;width:100%;min-width:0;box-sizing:border-box}
 #motiva.rotator{position:relative!important;top:auto!important;left:auto!important;width:100%!important;
  max-width:100%!important;height:196px!important;min-height:196px!important;max-height:196px!important;
  margin:0!important;border:0!important;border-radius:20px!important;overflow:hidden!important;
@@ -9125,8 +9124,17 @@ body.menu-expandido:not(.out) aside .desenho-rosca{display:none!important}
 #motiva.rotator .cv-motiva-conteudo{bottom:40px;padding:0 112px 0 24px}
 #motiva.rotator .cv-motiva-conteudo b{font-size:34px;font-weight:900;line-height:1.08}
 #motiva.rotator .cv-motiva-conteudo p{font-size:14.5px;font-weight:600;color:#dcebf2}
-#motiva.rotator .cv-tempo-conteudo{padding:22px 112px 46px 24px}
-#motiva.rotator .cv-tempo-conteudo .temp{font-size:56px}
+#motiva.rotator .cv-foto-nome{position:absolute;top:14px;right:16px;left:auto;z-index:9;max-width:48%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ background:rgba(8,32,44,.52);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.28);
+ color:#fff;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:none;padding:5px 12px;border-radius:999px;text-shadow:0 1px 6px rgba(0,0,0,.55)}
+#motiva.rotator .cv-tempo-conteudo{position:absolute;left:0;right:0;bottom:0;z-index:8;padding:18px 118px 18px 24px;color:#fff}
+#motiva.rotator .cv-tempo-conteudo small{display:inline-flex;margin:0 0 7px!important;padding:4px 10px;border-radius:999px;
+ background:rgba(8,32,44,.42);border:1px solid rgba(255,255,255,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+ color:#fff!important;font-size:11px;font-weight:850;letter-spacing:.1em;text-transform:uppercase}
+#motiva.rotator .cv-temp-linha{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+#motiva.rotator .cv-tempo-conteudo .temp{font-size:38px;line-height:1;font-weight:900;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+#motiva.rotator .cv-tempo-conteudo .cond{margin:0;font-size:30px;line-height:1.05;font-weight:900;color:#fff;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+#motiva.rotator .cv-tempo-conteudo .det{margin-top:6px;font-size:13px;line-height:1.35;font-weight:650;color:#eef7fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.65)}
 #motiva.rotator .cv-spotify{padding:0!important;background:#121212}
 #motiva.rotator #cv-spotify-box{height:100%;min-height:0}
 #motiva.rotator .cv-spotify iframe{width:100%;height:100%;min-height:0;border:0;display:block}
@@ -9148,7 +9156,8 @@ body.menu-expandido:not(.out) aside .desenho-rosca{display:none!important}
  height:auto!important;min-height:0!important;margin:0!important;overflow:hidden;color:#eef5f8;display:flex;flex-direction:column;justify-content:center}
 .top-side .desenho-rosca h4{margin:0 0 4px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#cfe2ec}
 .top-side .rosca-wrap{display:flex;align-items:center;gap:12px;min-width:0}
-.top-side .rosca-svg{width:72px;height:72px;flex:none}
+.top-side .rosca-svg{width:64px;height:64px;flex:none}
+.top-side .rosca-svg circle:first-child{stroke:rgba(255,255,255,.2)}
 .top-side .rosca-legenda{color:#d7e7ef;font-size:12.5px;font-weight:600;line-height:1.45;min-width:0}
 .top-side .rosca-legenda b{color:#fff}
 .top-side .rosca-centro{fill:#fff;font-weight:900;font-size:30px}
@@ -9297,9 +9306,9 @@ body[data-view="painel"]:not(.out) .cat-card .g3-bloco,
 body[data-view="painel"]:not(.out) .feed-lista,
 body[data-view="painel"]:not(.out) .feed-mapa .scroll{
  flex:none!important;height:auto!important;max-height:none!important;overflow:visible!important;scrollbar-width:none}
-.feed-mapa .fl{display:grid!important;grid-template-columns:62px minmax(0,1fr)!important;gap:8px!important;align-items:start;padding:6px 0!important;border-bottom:1px dashed rgba(255,255,255,.18)!important}
-.feed-mapa .tiles{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:5px!important;min-width:0}
-.feed-mapa .tile{width:auto!important;min-width:0!important;min-height:44px!important;padding:4px 2px 3px!important;border-width:1px!important;border-radius:10px!important;background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
+.feed-mapa .fl{display:grid!important;grid-template-columns:48px minmax(0,1fr)!important;gap:6px!important;align-items:start;padding:5px 0!important;border-bottom:1px dashed rgba(255,255,255,.18)!important}
+.feed-mapa .tiles{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;min-width:0;align-items:stretch}
+.feed-mapa .tile{width:auto!important;min-width:0!important;min-height:38px!important;padding:3px 2px!important;border-width:1px!important;border-radius:10px!important;background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.3)!important;color:#fff!important}
 .feed-mapa .tile b{font-size:13px!important;line-height:1.12!important}
 .feed-mapa .tile span{font-size:10px!important;line-height:1.15!important}.feed-mapa .tile em{margin-top:2px!important;min-height:6px!important}.feed-mapa .fln{width:auto!important;min-width:0!important;padding-top:4px!important;font-size:11px!important;line-height:1.25!important}
 .feed-mapa .meta{font-size:11px!important;line-height:1.4!important}
@@ -9315,13 +9324,13 @@ body[data-view="painel"]:not(.out) .feed-mapa .scroll{
 #planilha-alerta b{color:#fff!important}
 #planilha-alerta button{flex:none;margin:0!important;padding:4px 10px!important;white-space:nowrap;border:0!important;border-radius:999px!important;
  background:#d92d20!important;color:#fff!important;font-size:12px!important;font-weight:800;cursor:pointer}
-@media(min-width:901px){#planilha-alerta{margin-left:calc(43.35% + 14px)!important;min-height:42px!important;box-sizing:border-box}}
+@media(min-width:901px){#planilha-alerta{margin-left:calc((100% - 14px)*528/1204 + 14px)!important;min-height:42px!important;box-sizing:border-box}}
 #planilha-card{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.22)!important;
  backdrop-filter:blur(8px) saturate(1.12);-webkit-backdrop-filter:blur(8px) saturate(1.12);border-radius:20px!important;color:#eef5f8!important}
 #planilha-card .pc-linha{border-top-color:rgba(255,255,255,.16)!important}
 /* flutuantes da previa: + 80 roxo, notas 56 ambar, mensagens 56 verde */
-#fab-stack{position:fixed;right:4px!important;bottom:27.5vh!important;z-index:9000;display:flex;
- flex-direction:column;align-items:flex-end;gap:8px!important}
+#fab-stack{position:fixed;right:8px!important;bottom:27.1vh!important;z-index:9000;display:flex;
+ flex-direction:column;align-items:flex-end;gap:8px!important;padding:8px 8px 0 0;overflow:visible!important}
 #fab-stack button{border:0;cursor:pointer;display:grid;place-items:center;position:relative;touch-action:none;overflow:visible!important}
 #fab-mais{width:80px!important;height:80px!important;min-height:80px;border-radius:50%;color:#fff!important;
  font-size:52px!important;font-weight:900;line-height:1;
@@ -9394,6 +9403,10 @@ body.out .login-sub{color:#cfe2ec!important}
 @media(max-width:600px){
  #motiva.rotator{height:172px!important;min-height:172px!important;max-height:172px!important}
  #motiva.rotator .cv-motiva-conteudo b{font-size:25px}
+ #motiva.rotator .cv-tempo-conteudo{padding:14px 86px 14px 18px}
+ #motiva.rotator .cv-tempo-conteudo .temp{font-size:30px}
+ #motiva.rotator .cv-tempo-conteudo .cond{font-size:21px}
+ #motiva.rotator .cv-foto-nome{max-width:58%;font-size:10px}
  .glass{padding:12px!important}
  .top-side .caixa b{font-size:26px!important}
  .top-side .rosca-svg{width:54px;height:54px}
@@ -9417,8 +9430,8 @@ function txt(el,t){if(el&&el.textContent!==t)el.textContent=t}
    vence qualquer CSS. No painel, a cadeia do grid nao aceita inline de
    largura/flex/transform: remove so se existir (sem mutacao = sem loop). */
 function limparInlineGrid(){
- var props=['width','max-width','min-width','flex','flex-basis','align-self','transform','grid-template-columns','grid-column','grid-row','margin-left','margin-right'];
- document.querySelectorAll('main#app,.painel.feed-painel,.feed-layout,.feed-col,.feed-lista,.cols,.cols>.cat-card,.bottom-grid,.bottom-grid>.rules-card')
+ var props=['width','max-width','min-width','height','max-height','min-height','overflow','overflow-y','flex','flex-basis','align-self','transform','grid-template-columns','grid-column','grid-row','margin-left','margin-right'];
+ document.querySelectorAll('#topo-preview,#topo-lado,#motiva.rotator,.top-side>.glass,main#app,.painel.feed-painel,.feed-layout,.feed-col,.feed-lista,.cols,.cols>.cat-card,.cols .g3-bloco,.cols .obs,.feed-mapa,.feed-mapa .scroll,.bottom-grid,.bottom-grid>.rules-card')
  .forEach(function(el){props.forEach(function(p){
   if(el.style.getPropertyValue(p))el.style.removeProperty(p);});});
 }
