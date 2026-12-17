@@ -5095,6 +5095,27 @@ body:not(.role-developer) #dev-banner,body:not(.role-developer) #nav-developer{d
 #pdv-vercomo{position:fixed;top:0;left:0;right:0;z-index:1700;display:none;background:#B45309;color:#fff;padding:10px 16px;font-weight:800;text-align:center;font-family:'Public Sans',sans-serif}
 #pdv-vercomo button{margin-left:12px;border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:800}
 @media(max-width:700px){#pdv{padding:0}#pdv-caixa{border-radius:0}#pdv-menu{flex-basis:132px;padding:8px}#pdv-centro{padding:14px}}
+/* --- Simulador de dispositivos (17/12 18:12): moldura no tamanho real do
+   aparelho, so diminuindo a escala p/ caber; o layout de dentro e o de verdade --- */
+#pdv-sim{position:fixed;inset:0;z-index:1650;display:none;flex-direction:column;background:#232946;color:#fff;font-family:'Public Sans',sans-serif}
+#pdv-sim.aberto{display:flex}
+#pdv-sim-barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:linear-gradient(140deg,var(--purple2),var(--purple))}
+#pdv-sim-barra b{font-size:14px;margin-right:4px}
+#pdv-sim-barra button{border:1px solid #ffffff99;background:transparent;color:#fff;border-radius:10px;padding:9px 13px;font:700 13.5px 'Public Sans',sans-serif;cursor:pointer}
+#pdv-sim-barra button.ativo{background:#fff;color:var(--purple);border-color:#fff}
+#pdv-sim-barra button:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+#pdv-sim-voltar{margin-left:auto;background:#fff!important;color:var(--purple)!important;border-color:#fff!important}
+#pdv-sim-info{padding:7px 14px;font-size:12.5px;color:#CFC6F5;text-align:center}
+#pdv-sim-palco{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px}
+#pdv-sim-moldura{position:relative;flex:none;background:#111;border-radius:22px;box-shadow:0 24px 70px #0009;overflow:hidden}
+#pdv-sim-moldura iframe{position:absolute;top:0;left:0;border:0;background:#fff;transform-origin:top left}
+.pdv-sim-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.pdv-sim-grade button{text-align:left;border:1px solid #EDE8FA;background:#FBFAFF;border-radius:16px;padding:16px;cursor:pointer;font-family:'Public Sans',sans-serif}
+.pdv-sim-grade button:hover{border-color:#CDBFFB}
+.pdv-sim-grade button b{display:block;font-size:17px;color:var(--purple);margin-bottom:4px}
+.pdv-sim-grade button span{font-size:12.5px;color:var(--mut)}
+/* dentro da moldura: sem faixa/painel developer e sem Sair (sessao e a mesma da tela de fora) */
+body.pdv-em-simulador #dev-banner,body.pdv-em-simulador #nav-developer,body.pdv-em-simulador #pdv,body.pdv-em-simulador #pdv-sim{display:none!important}
 </style>
 <script id="seta-developer-roxa-js">
 (function(){
@@ -5123,6 +5144,8 @@ if(aside&&!aside.querySelector('.seta-menu')){
 /* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
 var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,saveUser:1,updateUserPermissoes:1,deleteUser:1,resetPass:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1};
 var apiOriginal=api,liberandoLimpeza=false,tempos={},ultimoLogin=null,verComoAtivo=false;
+var emSimulador=false;try{emSimulador=window.top!==window.self;}catch(e){emSimulador=true;}
+if(emSimulador)document.body.classList.add('pdv-em-simulador');
 try{tempos=JSON.parse(sessionStorage.getItem('pdv-tempos')||'{}');}catch(e){}
 function ehDev(){return typeof S!=='undefined'&&!!S.eu&&!!S.eu.login&&!ehMestreUser(S.eu)&&String(S.eu.perfil||'').toLowerCase()==='developer';}
 function direto(a,p){return apiOriginal(a,p);} /* operações do painel: ping/logs/publicar/limpar testes */
@@ -5154,9 +5177,10 @@ function montarNavDev(){
 function aplicar(){
   var logado=typeof S!=='undefined'&&!!S.eu&&!!S.eu.login&&!document.body.classList.contains('out');
   var login=logado?S.eu.login:'';
-  if(login!==ultimoLogin){ultimoLogin=login;recolher();fecharPainel();sairVerComo();}
+  if(login!==ultimoLogin){ultimoLogin=login;recolher();fecharPainel();sairVerComo();fecharSimulador();}
   if(verComoAtivo)return; /* ver-como: render em 2º plano não traz as ferramentas de volta */
-  var dev=logado&&ehDev();
+  var dev=logado&&ehDev()&&!emSimulador;
+  if(emSimulador&&aside){var sb=aside.querySelector('nav button[onclick="sair()"]');if(sb)sb.hidden=true;}
   document.body.classList.toggle('role-developer',dev);
   montarNavDev();
   if(navDev)navDev.hidden=!dev;
@@ -5182,7 +5206,7 @@ var menuEl=caixa.querySelector('#pdv-menu'),centroEl=caixa.querySelector('#pdv-c
 menuEl.innerHTML=ITENS.map(function(i){return '<button type="button" data-pdv="'+i[0]+'">'+i[1]+'</button>';}).join('');
 menuEl.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){mostrar(b.dataset.pdv);});});
 caixa.querySelector('#pdv-fechar').addEventListener('click',function(){fecharPainel();});
-function abrirPainel(){if(!ehDev())return;caixa.classList.add('aberto');mostrar('status');}
+function abrirPainel(){if(!ehDev()||emSimulador)return;caixa.classList.add('aberto');mostrar('status');}
 function fecharPainel(){caixa.classList.remove('aberto');}
 function centro(html){centroEl.innerHTML=html;}
 function card(v,s){return '<div class="pdv-card"><b>'+esc(v)+'</b><span>'+esc(s)+'</span></div>';}
@@ -5272,10 +5296,11 @@ vercomo:async function(){
   centroEl.querySelectorAll('[data-ver]').forEach(function(b){b.addEventListener('click',function(){verComo(b.dataset.ver);});});
 },
 dispositivos:async function(){
-  centro('<h2>Simular dispositivos</h2><p class="meta">Encolhe a largura da tela para conferir o layout. Não altera dados.</p><div class="pdv-acoes"><button type="button" class="btn ghost" data-dev="390">📱 Celular 390px</button><button type="button" class="btn ghost" data-dev="768">Tablet 768px</button><button type="button" class="btn ghost" data-dev="">🖥 Desktop (normal)</button></div>');
-  centroEl.querySelectorAll('[data-dev]').forEach(function(b){b.addEventListener('click',function(){fecharPainel();
-    if(b.dataset.dev){document.body.style.maxWidth=b.dataset.dev+'px';document.body.style.margin='0 auto';document.body.style.boxShadow='0 0 0 2px #7C4DFF';}
-    else{document.body.style.maxWidth='';document.body.style.margin='';document.body.style.boxShadow='';}});});
+  centro('<h2>Simular dispositivos</h2><p class="meta">Mostra o <b>layout de verdade</b> de cada aparelho, na largura e altura reais dele — aqui na sua tela ele só <b>diminui de escala</b> para caber, sem virar outro layout. Dentro da moldura você já entra logado e continua no sandbox: nada grava no oficial.</p><div class="pdv-sim-grade">'
+    +DISPOSITIVOS.map(function(d){return '<button type="button" data-sim="'+d.id+'"><b>'+d.icone+' '+d.nome+'</b><span>'+d.w+' × '+d.h+' px · toque para ver</span></button>';}).join('')
+    +'</div><div class="pdv-acoes"><button type="button" class="btn" id="pdv-sim-normal">↩ Voltar ao normal</button></div><p class="meta" id="pdv-sim-msg"></p>');
+  centroEl.querySelectorAll('[data-sim]').forEach(function(b){b.addEventListener('click',function(){abrirSimulador(b.dataset.sim);});});
+  centroEl.querySelector('#pdv-sim-normal').addEventListener('click',function(){fecharSimulador();centroEl.querySelector('#pdv-sim-msg').textContent='Tela normal, sem simulação.';});
 },
 sandbox:async function(){
   centro('<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, usuários, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Publicar</b> suporte/configuração e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
@@ -5300,6 +5325,66 @@ function sairVerComo(){
   verComoAtivo=false;
   if(bloqueio){document.removeEventListener('click',bloqueio,true);bloqueio=null;}
   if(verBar)verBar.style.display='none';
+}
+/* ---------- simulador de dispositivos: moldura real, so escala ---------- */
+var DISPOSITIVOS=[
+ {id:'pc',nome:'PC',icone:'🖥️',w:1366,h:768},
+ {id:'tablet-deitado',nome:'Tablet deitado',icone:'▭',w:1280,h:800},
+ {id:'tablet-pe',nome:'Tablet em pé',icone:'▯',w:800,h:1280},
+ {id:'celular',nome:'Celular',icone:'📱',w:390,h:844}];
+var simEl=null,simAtual=null,simEscala=1;
+function montarSimulador(){
+  if(simEl)return;
+  simEl=document.createElement('div');simEl.id='pdv-sim';simEl.setAttribute('role','dialog');simEl.setAttribute('aria-label','Simulador de dispositivos');
+  simEl.innerHTML='<div id="pdv-sim-barra"><b>📱 Simular:</b>'
+    +DISPOSITIVOS.map(function(d){return '<button type="button" data-sim="'+d.id+'">'+d.icone+' '+d.nome+'</button>';}).join('')
+    +'<button type="button" id="pdv-sim-voltar">↩ Voltar ao normal</button></div>'
+    +'<div id="pdv-sim-info"></div><div id="pdv-sim-palco"><div id="pdv-sim-moldura"></div></div>';
+  document.body.appendChild(simEl);
+  simEl.querySelectorAll('[data-sim]').forEach(function(b){b.addEventListener('click',function(){mostrarDispositivo(b.dataset.sim);});});
+  simEl.querySelector('#pdv-sim-voltar').addEventListener('click',function(){fecharSimulador();});
+}
+function simTecla(e){if(e.key==='Escape')fecharSimulador();}
+function abrirSimulador(id){
+  if(!ehDev()||emSimulador)return;
+  document.body.style.maxWidth='';document.body.style.margin='';document.body.style.boxShadow=''; /* limpa o encolhimento antigo */
+  montarSimulador();fecharPainel();
+  var moldura=simEl.querySelector('#pdv-sim-moldura');
+  if(!moldura.querySelector('iframe')){
+    var f=document.createElement('iframe');f.title='Prévia roxa no aparelho simulado';
+    f.src=location.href; /* mesma URL: mantem a sessao (tk_url) e entra logado */
+    moldura.appendChild(f);
+  }
+  simEl.classList.add('aberto');
+  window.addEventListener('resize',ajustarEscalaSim);
+  document.addEventListener('keydown',simTecla);
+  mostrarDispositivo(id||'pc');
+}
+function mostrarDispositivo(id){
+  var d=DISPOSITIVOS.filter(function(x){return x.id===id;})[0]||DISPOSITIVOS[0];
+  simAtual=d;
+  var f=simEl.querySelector('iframe');f.style.width=d.w+'px';f.style.height=d.h+'px';
+  simEl.querySelectorAll('[data-sim]').forEach(function(b){b.classList.toggle('ativo',b.dataset.sim===d.id);});
+  ajustarEscalaSim();
+}
+function ajustarEscalaSim(){
+  if(!simEl||!simAtual||!simEl.classList.contains('aberto'))return;
+  var palco=simEl.querySelector('#pdv-sim-palco'),moldura=simEl.querySelector('#pdv-sim-moldura'),f=simEl.querySelector('iframe');
+  var dispW=Math.max(200,palco.clientWidth-20),dispH=Math.max(200,palco.clientHeight-20);
+  simEscala=Math.min(1,dispW/simAtual.w,dispH/simAtual.h); /* so diminui, nunca aumenta nem muda o layout */
+  moldura.style.width=Math.round(simAtual.w*simEscala)+'px';
+  moldura.style.height=Math.round(simAtual.h*simEscala)+'px';
+  f.style.transform='scale('+simEscala+')';
+  simEl.querySelector('#pdv-sim-info').textContent=simAtual.icone+' '+simAtual.nome+' · '+simAtual.w+' × '+simAtual.h+' px · escala '+Math.round(simEscala*100)+'% nesta tela (layout real do aparelho, só encolhido) · sandbox: nada grava no oficial';
+}
+function fecharSimulador(){
+  if(!simEl)return;
+  simEl.classList.remove('aberto');
+  window.removeEventListener('resize',ajustarEscalaSim);
+  document.removeEventListener('keydown',simTecla);
+  var moldura=simEl.querySelector('#pdv-sim-moldura');if(moldura)moldura.innerHTML=''; /* encerra a tela de dentro */
+  simAtual=null;
+  document.body.style.maxWidth='';document.body.style.margin='';document.body.style.boxShadow='';
 }
 aplicar();
 })();
