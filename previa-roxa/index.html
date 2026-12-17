@@ -5044,5 +5044,265 @@ function pedirTexto(msg) {
   });
 }
 </script>
+<!-- ===== 17/12/2026 (ordem 16:39): menu em seta p/ todos os logins + Painel Developer (só perfil developer) ===== -->
+<style id="seta-developer-roxa">
+/* botão com hidden tem de sumir de verdade (nav button é display:flex) */
+nav button[hidden]{display:none!important}
+/* --- menu em seta, igual ao oficial: recolhido só a seta; hover/foco/toque na seta expande --- */
+.seta-menu{display:none}
+@media(min-width:861px),(min-width:641px) and (max-width:1180px) and (orientation:portrait){
+ body:not(.out) .shell{grid-template-columns:44px minmax(0,1fr);transition:grid-template-columns .3s ease-out}
+ body.menu-expandido:not(.out) .shell{grid-template-columns:252px minmax(0,1fr)}
+ body:not(.out) aside{overflow:hidden}
+ body.menu-expandido:not(.out) aside{overflow-y:auto;scrollbar-width:thin}
+ body:not(.out):not(.menu-expandido) aside{padding:12px 5px;align-items:center;justify-content:center}
+ body:not(.out):not(.menu-expandido) aside>*:not(.seta-menu){display:none!important}
+ body:not(.out):not(.menu-expandido) aside .seta-menu{display:flex;align-items:center;justify-content:center;width:34px;height:84px;margin:auto;border-radius:14px;border:1px solid #CDBFFB;background:linear-gradient(160deg,var(--purple2),var(--purple));color:#fff;cursor:pointer;box-shadow:0 10px 24px #7C4DFF45;animation:seta-pulso 2.4s ease-in-out infinite}
+ .seta-menu svg{width:22px;height:22px;flex:none}
+ @keyframes seta-pulso{0%,100%{transform:translateX(0)}50%{transform:translateX(3px);box-shadow:0 8px 26px #7C4DFF66}}
+}
+@media(min-width:641px) and (max-width:1180px) and (orientation:portrait){
+ body.menu-expandido:not(.out) .shell{grid-template-columns:218px minmax(0,1fr)}
+}
+@media(min-width:641px) and (max-width:860px) and (orientation:portrait){
+ body.menu-expandido:not(.out) .shell{grid-template-columns:196px minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){.seta-menu{animation:none!important}body:not(.out) .shell{transition:none}}
+/* --- Developer: faixa sandbox + painel (só perfil developer; Admin não vê nada disso) --- */
+#dev-banner{position:sticky;top:0;z-index:1300;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 14px;margin:0 0 12px;border-radius:16px;background:linear-gradient(140deg,var(--purple2),var(--purple));color:#fff;font:700 13px 'Public Sans',sans-serif;box-shadow:0 10px 24px #7C4DFF45}
+#dev-banner button{border:1px solid #ffffff99;background:transparent;color:#fff;border-radius:9px;padding:7px 11px;font-weight:700;cursor:pointer}
+body:not(.role-developer) #dev-banner,body:not(.role-developer) #nav-developer{display:none!important}
+#pdv{position:fixed;inset:0;z-index:1600;display:none;background:#23294673;backdrop-filter:blur(6px);padding:22px}
+#pdv.aberto{display:block}
+#pdv-caixa{height:100%;display:flex;flex-direction:column;background:#fff;border-radius:26px;overflow:hidden;box-shadow:0 30px 80px #23294659}
+#pdv-faixa{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;background:linear-gradient(140deg,var(--purple2),var(--purple));color:#fff;font:700 13.5px 'Public Sans',sans-serif}
+#pdv-corpo{flex:1;min-height:0;display:flex}
+#pdv-menu{flex:0 0 210px;padding:14px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line);overflow-y:auto}
+#pdv-menu button{text-align:left;border:1px solid transparent;background:none;border-radius:12px;padding:11px 12px;font:600 14px 'Public Sans',sans-serif;color:var(--ink);cursor:pointer}
+#pdv-menu button:hover{border-color:#CDBFFB;color:var(--purple)}
+#pdv-menu button.ativo{background:linear-gradient(150deg,var(--purple2),var(--purple));color:#fff}
+#pdv-centro{flex:1;min-width:0;padding:20px 22px;overflow-y:auto}
+#pdv-centro h2{font-size:24px;margin-bottom:8px}
+.pdv-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+.pdv-card{background:#FBFAFF;border:1px solid #EDE8FA;border-radius:16px;padding:14px}
+.pdv-card b{display:block;font-size:20px;color:var(--purple)}
+.pdv-card span{font-size:12.5px;color:var(--mut)}
+.pdv-lista{display:grid;gap:8px;margin:12px 0}
+.pdv-item{background:#FBFAFF;border:1px solid #EDE8FA;border-radius:12px;padding:10px 12px;font-size:14px}
+.pdv-item small{color:var(--mut)}
+.pdv-acoes{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.pdv-btn2{border:1px solid #ffffff99;background:transparent;color:#fff;border-radius:9px;padding:7px 11px;font-weight:700;cursor:pointer}
+#pdv-vercomo{position:fixed;top:0;left:0;right:0;z-index:1700;display:none;background:#B45309;color:#fff;padding:10px 16px;font-weight:800;text-align:center;font-family:'Public Sans',sans-serif}
+#pdv-vercomo button{margin-left:12px;border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:5px 10px;cursor:pointer;font-weight:800}
+@media(max-width:700px){#pdv{padding:0}#pdv-caixa{border-radius:0}#pdv-menu{flex-basis:132px;padding:8px}#pdv-centro{padding:14px}}
+</style>
+<script id="seta-developer-roxa-js">
+(function(){
+'use strict';
+/* ---------- menu em seta (todos os logins) ---------- */
+var aside=document.querySelector('.shell > aside');
+function recolher(){document.body.classList.remove('menu-expandido');}
+function expandir(){if(!document.body.classList.contains('out'))document.body.classList.add('menu-expandido');}
+if(aside&&!aside.querySelector('.seta-menu')){
+  var seta=document.createElement('button');seta.type='button';seta.className='seta-menu';
+  seta.setAttribute('aria-label','Abrir menu: passe o mouse ou toque para ver os ícones');
+  seta.title='Passe o mouse para ver os ícones';
+  seta.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
+  aside.insertBefore(seta,aside.firstChild);
+  var expansaoPorToque=false;
+  seta.addEventListener('mouseenter',function(){expansaoPorToque=false;expandir();});
+  seta.addEventListener('pointerdown',function(e){expansaoPorToque=e.pointerType!=='mouse';expandir();}); /* toque expande na hora, sem depender do clique */
+  aside.addEventListener('pointermove',function(e){if(e.pointerType==='mouse')expansaoPorToque=false;});
+  seta.addEventListener('click',function(e){e.stopPropagation();expandir();});
+  seta.addEventListener('focus',function(){expandir();var b=aside.querySelector('nav button:not([hidden])');if(b)b.focus({preventScroll:true});});
+  aside.addEventListener('mouseleave',function(){if(!expansaoPorToque&&!aside.contains(document.activeElement))recolher();}); /* mouse estacionado nao recolhe menu aberto por toque */
+  aside.addEventListener('focusout',function(e){if(e.relatedTarget&&!aside.contains(e.relatedTarget)&&!aside.matches(':hover'))recolher();});
+  document.addEventListener('pointerdown',function(e){
+    if(document.body.classList.contains('menu-expandido')&&!aside.contains(e.target)&&e.pointerType!=='mouse')recolher();});
+}
+/* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
+var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,saveUser:1,updateUserPermissoes:1,deleteUser:1,resetPass:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1};
+var apiOriginal=api,liberandoLimpeza=false,tempos={},ultimoLogin=null,verComoAtivo=false;
+try{tempos=JSON.parse(sessionStorage.getItem('pdv-tempos')||'{}');}catch(e){}
+function ehDev(){return typeof S!=='undefined'&&!!S.eu&&!!S.eu.login&&!ehMestreUser(S.eu)&&String(S.eu.perfil||'').toLowerCase()==='developer';}
+function direto(a,p){return apiOriginal(a,p);} /* operações do painel: ping/logs/publicar/limpar testes */
+api=async function(a,p){
+  var t0=performance.now();
+  if(ehDev()&&MUTANTES[a]&&!liberandoLimpeza){
+    return {ok:true,sandbox:true,jaExistia:false,atualizado_em:new Date().toISOString()};
+  }
+  var r=await apiOriginal(a,p);
+  if(a==='login'||a==='all'){tempos[a]=Math.round(performance.now()-t0);tempos.em=new Date().toISOString();
+    try{sessionStorage.setItem('pdv-tempos',JSON.stringify(tempos));}catch(e){}}
+  if(a==='login')aplicar();
+  return r;
+};
+window.ehDesenvolvedor=ehDev;
+/* botão Developer no menu (sem data-v: não é tela do plantão, abre o painel) */
+var navDev=null;
+function montarNavDev(){
+  var nav=aside&&aside.querySelector('nav');if(!nav)return;
+  navDev=document.getElementById('nav-developer');
+  if(!navDev){
+    navDev=document.createElement('button');navDev.type='button';navDev.id='nav-developer';navDev.hidden=true;
+    navDev.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg><span>Developer</span>';
+    var sairBtn=nav.querySelector('button[onclick="sair()"]');
+    nav.insertBefore(navDev,sairBtn||null);
+    navDev.addEventListener('click',function(){abrirPainel();});
+  }
+}
+function aplicar(){
+  var logado=typeof S!=='undefined'&&!!S.eu&&!!S.eu.login&&!document.body.classList.contains('out');
+  var login=logado?S.eu.login:'';
+  if(login!==ultimoLogin){ultimoLogin=login;recolher();fecharPainel();sairVerComo();}
+  if(verComoAtivo)return; /* ver-como: render em 2º plano não traz as ferramentas de volta */
+  var dev=logado&&ehDev();
+  document.body.classList.toggle('role-developer',dev);
+  montarNavDev();
+  if(navDev)navDev.hidden=!dev;
+  var banner=document.getElementById('dev-banner');
+  if(dev&&!banner){
+    banner=document.createElement('div');banner.id='dev-banner';
+    banner.innerHTML='<span>🛠️ MODO DESENVOLVEDOR — sandbox: nenhuma ação do plantão grava no oficial · só vale para todos após Publicar</span><button type="button" id="dev-abrir">🛠 Painel Developer</button>';
+    var shell=document.querySelector('.shell');
+    shell.parentNode.insertBefore(banner,shell);
+    banner.querySelector('#dev-abrir').addEventListener('click',function(){abrirPainel();});
+  }else if(!dev&&banner){banner.remove();}
+  if(!dev)fecharPainel();
+}
+/* setMe roda a cada tela/login/sair: é o gancho, sem timer novo */
+var setMeOriginal=setMe;
+setMe=function(){setMeOriginal();aplicar();};
+/* ---------- painel ---------- */
+var caixa=document.createElement('div');caixa.id='pdv';
+caixa.innerHTML='<div id="pdv-caixa"><div id="pdv-faixa"><span>🛠️ SANDBOX DEVELOPER — dados do plantão não gravam no oficial · alterações só valem para todos após Publicar</span><button type="button" id="pdv-fechar" class="pdv-btn2">Fechar ✕</button></div><div id="pdv-corpo"><nav id="pdv-menu"></nav><main id="pdv-centro"></main></div></div>';
+document.body.appendChild(caixa);
+var ITENS=[['status','📊 Status'],['suporte','🆘 Suporte / Publicar'],['cadastros','👥 Cadastros / perfis'],['logs','🧾 Logs / erros'],['testes','🧪 Limpar testes'],['vercomo','👁 Ver como (leitura)'],['dispositivos','📱 Simular dispositivos'],['sandbox','🛡 Sandbox']];
+var menuEl=caixa.querySelector('#pdv-menu'),centroEl=caixa.querySelector('#pdv-centro');
+menuEl.innerHTML=ITENS.map(function(i){return '<button type="button" data-pdv="'+i[0]+'">'+i[1]+'</button>';}).join('');
+menuEl.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){mostrar(b.dataset.pdv);});});
+caixa.querySelector('#pdv-fechar').addEventListener('click',function(){fecharPainel();});
+function abrirPainel(){if(!ehDev())return;caixa.classList.add('aberto');mostrar('status');}
+function fecharPainel(){caixa.classList.remove('aberto');}
+function centro(html){centroEl.innerHTML=html;}
+function card(v,s){return '<div class="pdv-card"><b>'+esc(v)+'</b><span>'+esc(s)+'</span></div>';}
+async function mostrar(sec){
+  if(!ehDev())return;
+  menuEl.querySelectorAll('button').forEach(function(b){b.classList.toggle('ativo',b.dataset.pdv===sec);});
+  centro('<p>Carregando…</p>');
+  try{await secoes[sec]();}catch(e){centro('<h2>Erro</h2><p>'+esc(e.message||e)+'</p>');}
+}
+async function configPublicada(){var r=await direto('getConfig',{});return r.config||null;}
+var secoes={
+status:async function(){
+  var ping=null,erros=null,publicado=null;
+  try{ping=await direto('ping',{});}catch(e){}
+  try{erros=await direto('listErros',{});}catch(e){}
+  try{publicado=await configPublicada();}catch(e){}
+  var online=(ping&&ping.online)||[];
+  centro('<h2>Status do sistema</h2><p class="meta">Prévia roxa · API Supabase Edge (homologação), 0 Apps Script. Tempos medidos nesta tela (clique → resposta).</p><div class="pdv-cards">'
+    +card('prévia roxa','versão desta tela')+card(online.length,'online agora')
+    +card(erros&&erros.erros?erros.erros.length:'—','erros recentes')
+    +card(tempos.login!=null?tempos.login+' ms':'—','login (auth)')
+    +card(tempos.all!=null?tempos.all+' ms':'—','pós-login (all)')
+    +card(publicado&&publicado.publicadoEm?new Date(publicado.publicadoEm).toLocaleString('pt-BR'):'nunca','última publicação')
+    +'</div><h3>Online agora</h3><div class="pdv-lista">'
+    +(online.length?online.map(function(o){return '<div class="pdv-item">● '+esc(o.nome||o.login)+' <small>'+esc(o.login)+'</small></div>';}).join(''):'<div class="pdv-item">Ninguém detectado agora.</div>')
+    +'</div>');
+},
+suporte:async function(){
+  var publicado=null;try{publicado=await configPublicada();}catch(e){}
+  var s={};try{s=JSON.parse(localStorage.getItem('pdv-suporte-rascunho')||'null')||(publicado&&publicado.suporte)||{};}catch(e){s=(publicado&&publicado.suporte)||{};}
+  function campo(id,rot,val){return '<label style="display:block;margin:10px 0">'+rot+'<input id="'+id+'" value="'+esc(val||'')+'" style="width:100%;box-sizing:border-box;margin-top:4px"></label>';}
+  centro('<h2>Suporte / contatos — rascunho → Publicar</h2><p class="meta">Salvar guarda <b>rascunho local</b> neste aparelho. <b>Publicar</b> vale para todo o sistema (preserva tema/editor já publicados). Não coloque senhas ou segredos aqui.</p>'
+    +campo('sup-nome','Nome do suporte',s.nome)+campo('sup-tel','Telefone',s.telefone)
+    +campo('sup-whats','WhatsApp (com DDI/DDD)',s.whatsapp)+campo('sup-email','E-mail',s.email)+campo('sup-msg','Mensagem',s.mensagem)
+    +'<div class="pdv-acoes"><button type="button" class="btn ghost" id="sup-salvar">Salvar rascunho</button><button type="button" class="btn" id="sup-publicar">🚀 Publicar suporte para todos</button></div><p id="sup-msg2" class="meta"></p>');
+  function ler(){return{nome:centroEl.querySelector('#sup-nome').value.trim(),telefone:centroEl.querySelector('#sup-tel').value.trim(),whatsapp:centroEl.querySelector('#sup-whats').value.trim(),email:centroEl.querySelector('#sup-email').value.trim(),mensagem:centroEl.querySelector('#sup-msg').value.trim()};}
+  centroEl.querySelector('#sup-salvar').addEventListener('click',function(){localStorage.setItem('pdv-suporte-rascunho',JSON.stringify(ler()));centroEl.querySelector('#sup-msg2').textContent='Rascunho salvo neste aparelho. Ainda não vale para todos.';});
+  centroEl.querySelector('#sup-publicar').addEventListener('click',async function(){
+    if(!await confirmar('Publicar suporte/contatos para todo o sistema?'))return;
+    var m=centroEl.querySelector('#sup-msg2');m.textContent='Publicando…';
+    try{var atual=await configPublicada()||{};
+      var cfg={tema:atual.tema||null,editor:atual.editor||null,suporte:ler()};
+      var res=await direto('saveConfig',{config:cfg});
+      localStorage.setItem('pdv-suporte-rascunho',JSON.stringify(cfg.suporte));
+      m.textContent='✅ Suporte publicado em '+new Date(res.publicadoEm).toLocaleString('pt-BR')+'.';
+    }catch(e){m.textContent='❌ Não publicou: '+(e.message||e);}
+  });
+},
+cadastros:async function(){
+  var ping=await direto('ping',{});var perfis=ping.perfis||null;
+  centro('<h2>Cadastros / perfis</h2><p class="meta">Perfis reais e presença. Editar cadastros continua na tela de Cadastros (developer não altera usuários).</p><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-ir-cad">Abrir Cadastros / perfis</button></div><div class="pdv-lista">'
+    +(perfis?perfis.map(function(p){return '<div class="pdv-item">'+(p.online?'● ':'○ ')+esc(p.nome||p.login)+' <small>'+esc(p.login)+' · '+esc(p.perfil||'plantonista')+(p.ultimo_em?' · último acesso '+esc(fmt(p.ultimo_em)):'')+'</small></div>';}).join(''):'<div class="pdv-item">Sem perfis retornados (este login não tem Cadastros marcado).</div>')
+    +'</div>');
+  centroEl.querySelector('#pdv-ir-cad').addEventListener('click',function(){fecharPainel();go('tipos');});
+},
+logs:async function(){
+  var r=await direto('listErros',{});var erros=r.erros||[];
+  centro('<h2>Logs / erros</h2><input type="search" id="pdv-log-filtro" placeholder="Filtrar erros…" style="width:100%;box-sizing:border-box"><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-log-limpar">Limpar erros</button></div><p class="meta" id="pdv-log-msg"></p><div class="pdv-lista" id="pdv-log-lista"></div>');
+  function desenhar(f){var lista=erros.filter(function(e){return !f||JSON.stringify(e).toLowerCase().indexOf(f.toLowerCase())>=0;});
+    centroEl.querySelector('#pdv-log-lista').innerHTML=lista.length?lista.map(function(e){return '<div class="pdv-item">'+esc(e.mensagem||e.msg||e.erro||JSON.stringify(e))+'<br><small>'+esc(e.codigo||'')+' '+esc(e.quando||e.data||'')+' '+esc(e.login||e.usuario||'')+' '+esc(e.tela||e.view||e.arquivo||'')+'</small></div>';}).join(''):'<div class="pdv-item">Nenhum erro encontrado.</div>';}
+  desenhar('');
+  centroEl.querySelector('#pdv-log-filtro').addEventListener('input',function(){desenhar(this.value);});
+  centroEl.querySelector('#pdv-log-limpar').addEventListener('click',async function(){
+    if(!await confirmar('Limpar todos os erros registrados?'))return;
+    var res=await direto('clearErros',{});
+    centroEl.querySelector('#pdv-log-msg').textContent=res&&res.sandbox?'Servidor devolveu sandbox: como developer, os erros não foram apagados.':'Erros limpos.';
+    if(!(res&&res.sandbox))mostrar('logs');
+  });
+},
+testes:async function(){
+  var testes=(S.itens||[]).filter(function(i){return /\[DEV TESTE\]/i.test(String(i.nota||'')+' '+String(i.descricao||''));});
+  centro('<h2>Limpar testes</h2><p class="meta">Exclui <b>somente</b> registros marcados [DEV TESTE]. Nada da operação é tocado.</p><div class="pdv-cards">'+card(testes.length,'registros [DEV TESTE]')+'</div><div class="pdv-acoes"><button type="button" class="btn" id="pdv-limpar">Limpar meus testes marcados</button></div><p class="meta" id="pdv-testes-msg"></p>');
+  centroEl.querySelector('#pdv-limpar').addEventListener('click',async function(){
+    if(!testes.length){centroEl.querySelector('#pdv-testes-msg').textContent='Nenhum registro marcado [DEV TESTE] encontrado.';return;}
+    if(!await confirmar('Excluir somente '+testes.length+' registro(s) marcado(s) [DEV TESTE]?'))return;
+    liberandoLimpeza=true;
+    try{for(var k=0;k<testes.length;k++)await direto('deleteItem',{id:testes[k].id});
+      S.itens=S.itens.filter(function(i){return testes.indexOf(i)<0;});tocarCache();
+      centroEl.querySelector('#pdv-testes-msg').textContent='Testes marcados excluídos.';
+      mostrar('testes');
+    }catch(e){centroEl.querySelector('#pdv-testes-msg').textContent='Não limpou: '+(e.message||e);}
+    finally{liberandoLimpeza=false;}
+  });
+},
+vercomo:async function(){
+  centro('<h2>Ver como — somente leitura</h2><p class="meta">Esconde as ferramentas de developer nesta tela e bloqueia cliques na operação até sair. Nada é gravado.</p><div class="pdv-acoes"><button type="button" class="btn ghost" data-ver="Admin">Ver como Admin</button><button type="button" class="btn ghost" data-ver="Plantonista">Ver como Plantonista</button></div>');
+  centroEl.querySelectorAll('[data-ver]').forEach(function(b){b.addEventListener('click',function(){verComo(b.dataset.ver);});});
+},
+dispositivos:async function(){
+  centro('<h2>Simular dispositivos</h2><p class="meta">Encolhe a largura da tela para conferir o layout. Não altera dados.</p><div class="pdv-acoes"><button type="button" class="btn ghost" data-dev="390">📱 Celular 390px</button><button type="button" class="btn ghost" data-dev="768">Tablet 768px</button><button type="button" class="btn ghost" data-dev="">🖥 Desktop (normal)</button></div>');
+  centroEl.querySelectorAll('[data-dev]').forEach(function(b){b.addEventListener('click',function(){fecharPainel();
+    if(b.dataset.dev){document.body.style.maxWidth=b.dataset.dev+'px';document.body.style.margin='0 auto';document.body.style.boxShadow='0 0 0 2px #7C4DFF';}
+    else{document.body.style.maxWidth='';document.body.style.margin='';document.body.style.boxShadow='';}});});
+},
+sandbox:async function(){
+  centro('<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, usuários, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Publicar</b> suporte/configuração e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
+    +card('ativo','sandbox do plantão')
+    +card(tempos.login!=null?tempos.login+' ms':'—','login medido')
+    +card(tempos.all!=null?tempos.all+' ms':'—','pós-login medido')+'</div>');
+}
+};
+var verBar=null,bloqueio=null;
+function verComo(role){
+  fecharPainel();verComoAtivo=true;document.body.classList.remove('role-developer');
+  var banner=document.getElementById('dev-banner');if(banner)banner.remove();
+  if(navDev)navDev.hidden=true;
+  if(!verBar){verBar=document.createElement('div');verBar.id='pdv-vercomo';document.body.appendChild(verBar);}
+  verBar.style.display='block';
+  verBar.innerHTML='👁 Vendo como '+esc(role)+' — somente leitura<button type="button" id="pdv-ver-sair">Sair</button>';
+  bloqueio=function(e){if(e.target.closest&&e.target.closest('#pdv-vercomo'))return;e.preventDefault();e.stopPropagation();};
+  document.addEventListener('click',bloqueio,true);
+  verBar.querySelector('#pdv-ver-sair').addEventListener('click',function(){sairVerComo();aplicar();});
+}
+function sairVerComo(){
+  verComoAtivo=false;
+  if(bloqueio){document.removeEventListener('click',bloqueio,true);bloqueio=null;}
+  if(verBar)verBar.style.display='none';
+}
+aplicar();
+})();
+</script>
 </body>
 </html>
