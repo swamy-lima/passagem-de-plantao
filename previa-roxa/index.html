@@ -1452,6 +1452,13 @@ function lerNota() {
   const b = lerBackupNota();
   return b ? b.texto : '';
 }
+/* Bug antigo (aspas simples, linha do painel) gravou o literal abaixo como
+   texto da nota __recepcao__ em 13/12. Só a EXIBIÇÃO trata: mostra vazio,
+   sem apagar/alterar o dado guardado; texto real qualquer aparece normal. */
+function notaExibicao() {
+  const t = lerNota();
+  return /^\s*\$\{esc\(lerNota\(\)\)\}\s*$/.test(t) ? '' : t;
+}
 function agendarSyncNota(ms) {
   clearTimeout(notaTimer);
   notaTimer = setTimeout(sincronizarNota, ms == null ? 900 : ms);
@@ -2048,7 +2055,7 @@ function painel() {
     <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
   </div><aside class="feed-side" style="position:static;height:auto;padding:0;border:0;background:none">
-    ${pode('notas') ? `<section class="activity note"><div class="note-head"><p class="lbl">Bloco de notas</p><button type="button" class="note-clear" onclick="limparNota()">Limpar</button></div><textarea id="rascunho" placeholder="Escreva seu rascunho aqui…" aria-label="Bloco de notas para rascunho" oninput="salvarNota(this)">${esc(lerNota())}</textarea><div class="note-foot"><span>Acompanha seu login em qualquer computador. Só apaga ao apertar Limpar.</span><span id="nota-status">${esc(notaStatusTxt)}</span></div></section>` : ''}
+    ${pode('notas') ? `<section class="activity note"><div class="note-head"><p class="lbl">Bloco de notas</p><button type="button" class="note-clear" onclick="limparNota()">Limpar</button></div><textarea id="rascunho" placeholder="Escreva seu rascunho aqui…" aria-label="Bloco de notas para rascunho" oninput="salvarNota(this)">${esc(notaExibicao())}</textarea><div class="note-foot"><span>Acompanha seu login em qualquer computador. Só apaga ao apertar Limpar.</span><span id="nota-status">${esc(notaStatusTxt)}</span></div></section>` : ''}
     <section class="card feed-mapa"><div class="feed-mapa-head"><p class="lbl">Mapa do hotel</p>${S.feed.apto ? `<button type="button" class="btn ghost" onclick="feedApto('${esc(S.feed.apto)}')">Todos</button>` : ''}</div>
     <div class="scroll">${mapaFeed(ab)}</div></section>
   </aside></div>
@@ -5058,7 +5065,9 @@ nav button[hidden]{display:none!important}
  body:not(.out):not(.menu-expandido) aside{padding:12px 5px;align-items:center;justify-content:center}
  body:not(.out):not(.menu-expandido) aside>*:not(.seta-menu){display:none!important}
  body:not(.out):not(.menu-expandido) aside .seta-menu{display:flex;align-items:center;justify-content:center;width:34px;height:84px;margin:auto;border-radius:14px;border:1px solid #CDBFFB;background:linear-gradient(160deg,var(--purple2),var(--purple));color:#fff;cursor:pointer;box-shadow:0 10px 24px #7C4DFF45;animation:seta-pulso 2.4s ease-in-out infinite}
- .seta-menu svg{width:22px;height:22px;flex:none}
+ .seta-menu svg{width:22px;height:22px;flex:none;transition:transform .3s ease-out}
+ body.menu-expandido:not(.out) aside .seta-menu{display:flex;align-items:center;justify-content:center;width:100%;height:40px;margin:0;border-radius:12px;border:1px solid #CDBFFB;background:linear-gradient(160deg,var(--purple2),var(--purple));color:#fff;cursor:pointer;box-shadow:0 8px 20px #7C4DFF33}
+ body.menu-expandido:not(.out) aside .seta-menu svg{transform:rotate(180deg)} /* acionado: seta inverte, indica recolher */
  @keyframes seta-pulso{0%,100%{transform:translateX(0)}50%{transform:translateX(3px);box-shadow:0 8px 26px #7C4DFF66}}
 }
 @media(min-width:641px) and (max-width:1180px) and (orientation:portrait){
@@ -5130,16 +5139,36 @@ if(aside&&!aside.querySelector('.seta-menu')){
   seta.title='Passe o mouse para ver os ícones';
   seta.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
   aside.insertBefore(seta,aside.firstChild);
-  var expansaoPorToque=false;
-  seta.addEventListener('mouseenter',function(){expansaoPorToque=false;expandir();});
-  seta.addEventListener('pointerdown',function(e){expansaoPorToque=e.pointerType!=='mouse';expandir();}); /* toque expande na hora, sem depender do clique */
+  var expansaoPorToque=false,timerDescanso=null,ultimoToque=0;
+  function aberto(){return document.body.classList.contains('menu-expandido');}
+  function cancelarDescanso(){if(timerDescanso){clearTimeout(timerDescanso);timerDescanso=null;}}
+  function sincronizarSeta(){var a=aberto();
+    seta.setAttribute('aria-expanded',a?'true':'false');
+    seta.setAttribute('aria-label',a?'Recolher menu':'Abrir menu: descanse o mouse ou toque para ver os ícones');
+    seta.title=a?'Recolher menu':'Descanse o mouse para ver os ícones';}
+  function abrir(){expandir();sincronizarSeta();}
+  function fechar(){cancelarDescanso();recolher();sincronizarSeta();}
+  sincronizarSeta();
+  /* automatico sem clique: mouse descansou um pouquinho sobre a seta -> abre;
+     saiu antes do descanso -> nao abre; mouse no painel -> fica; saiu -> recolhe */
+  seta.addEventListener('mouseenter',function(){expansaoPorToque=false;if(aberto())return;
+    cancelarDescanso();timerDescanso=setTimeout(function(){timerDescanso=null;
+      if(aside.matches(':hover'))abrir();},350);});
+  seta.addEventListener('mouseleave',cancelarDescanso);
+  seta.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;
+    ultimoToque=Date.now();expansaoPorToque=true; /* toque: alterna na hora */
+    if(aberto())fechar();else abrir();});
   aside.addEventListener('pointermove',function(e){if(e.pointerType==='mouse')expansaoPorToque=false;});
-  seta.addEventListener('click',function(e){e.stopPropagation();expandir();});
-  seta.addEventListener('focus',function(){expandir();var b=aside.querySelector('nav button:not([hidden])');if(b)b.focus({preventScroll:true});});
-  aside.addEventListener('mouseleave',function(){if(!expansaoPorToque&&!aside.contains(document.activeElement))recolher();}); /* mouse estacionado nao recolhe menu aberto por toque */
-  aside.addEventListener('focusout',function(e){if(e.relatedTarget&&!aside.contains(e.relatedTarget)&&!aside.matches(':hover'))recolher();});
+  seta.addEventListener('click',function(e){e.stopPropagation();
+    if(Date.now()-ultimoToque<700)return; /* clique sintetico do toque ja tratou */
+    if(aberto())fechar();else abrir();});
+  seta.addEventListener('focus',function(){if(aberto())return;abrir();
+    var b=aside.querySelector('nav button:not([hidden])');if(b)b.focus({preventScroll:true});});
+  aside.addEventListener('mouseleave',function(){cancelarDescanso();
+    if(!expansaoPorToque&&!aside.contains(document.activeElement))fechar();}); /* mouse estacionado nao recolhe menu aberto por toque */
+  aside.addEventListener('focusout',function(e){if(e.relatedTarget&&!aside.contains(e.relatedTarget)&&!aside.matches(':hover'))fechar();});
   document.addEventListener('pointerdown',function(e){
-    if(document.body.classList.contains('menu-expandido')&&!aside.contains(e.target)&&e.pointerType!=='mouse')recolher();});
+    if(aberto()&&!aside.contains(e.target)&&e.pointerType!=='mouse')fechar();});
 }
 /* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
 var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,saveUser:1,updateUserPermissoes:1,deleteUser:1,resetPass:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1};
