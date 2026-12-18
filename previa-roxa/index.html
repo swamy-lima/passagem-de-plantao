@@ -2302,7 +2302,8 @@ async function excluir(id) {
   try { await api('deleteItem', {id}); S.itens = S.itens.filter(x => x.id !== id); tocarCache(); lista(); if (!S.itens.some(x => x.id === id)) confirmacao('Registro excluído e conferido.'); } catch (e) { erroConfirmacao('Não foi possível excluir: ' + e.message); }
 }
 /* ---------- tipos ---------- */
-const podeCadastros = () => pode('cadastros');
+const ehDeveloper = () => !ehMestre() && String(S.eu.perfil || '').toLowerCase() === 'developer';
+const podeCadastros = () => pode('cadastros') || ehDeveloper(); /* 17/12: só developer concede admin/gerencial/todas; servidor impõe */
 function tipos() {
   if (!podeCadastros()) return '<h2>Minha senha</h2><p class="meta" style="margin:-8px 0 16px">Aqui você troca só a sua senha e a sua foto. Cadastros só aparece para quem tem essa caixinha marcada.</p>' + cardFoto() + cardSenha();
   const usos = {}; for (const i of S.itens) usos[i.categoria] = (usos[i.categoria] || 0) + 1; const uso = k => usos[k] || 0;
@@ -2324,7 +2325,7 @@ function tipos() {
   <p class="meta">Bolinha verde: perfil com o sistema aberto agora, em qualquer computador. Atualiza sozinho a cada 30 segundos.</p></div>
   <div class="card"><h3>Usuários</h3>
   <div class="add" style="grid-template-columns:1fr 1fr 1fr auto"><div><label for="un">Nome</label><input id="un" maxlength="40" placeholder="Maria Silva"></div><div><label for="ul">Login</label><input id="ul" maxlength="20" autocapitalize="none" placeholder="maria"></div><div><label for="us">Senha</label><input id="us" type="password" autocomplete="new-password"></div><button class="btn" onclick="addUser()">Cadastrar</button></div>
-  <p class="meta" style="margin-top:12px"><b>O que este login pode acessar?</b> Marque as caixinhas. Já vêm marcadas as da recepção; ajuste para cada pessoa. Quem tiver <b>Cadastros</b> marcado gerencia usuários, mas nunca altera a conta do Swamy.</p>
+  <p class="meta" style="margin-top:12px"><b>O que este login pode acessar?</b> Marque as caixinhas. Já vêm marcadas as da recepção; ajuste para cada pessoa. Quem tiver <b>Cadastros</b> marcado cadastra a equipe comum. <b>Só o developer</b> concede <b>Gerência</b>, <b>Cadastros</b> ou todas as permissões e cria admin/gerencial — o servidor recusa o resto. Ninguém altera a conta do Swamy.</p>
   ${permsHtml('novo-perm', PERMS_PADRAO, false)}
   <div style="margin-top:10px">${S.users.map(linhaUser).join('')}</div>
   <p class="meta">Cada pessoa entra com o próprio login e a passagem fica no nome dela. A conta do Swamy é o administrador geral: pode tudo, limita todos e ninguém altera, limita, exclui ou troca a senha dela.</p></div>
@@ -2338,7 +2339,7 @@ function tipos() {
 }
 const cardSenha = () => `<div class="card"><h3>Alterar minha senha</h3><div class="add" style="grid-template-columns:1fr 1fr auto"><div><label for="sa">Senha atual</label><input id="sa" type="password" autocomplete="current-password"></div><div><label for="sn">Nova senha (mínimo 4)</label><input id="sn" type="password" autocomplete="new-password"></div><button class="btn" onclick="trocaSenha()">Salvar</button></div></div>`;
 async function addUser() {
-  if (!exigir('cadastros', 'Cadastros')) return;
+  if (!podeCadastros() && !exigir('cadastros', 'Cadastros')) return;
   const nome = $('#un').value.trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()), login = $('#ul').value.trim().toLowerCase(), senha = $('#us').value;
   if (!nome || !/^[a-z0-9._-]{3,20}$/.test(login)) { toast('Informe o nome e um login de 3 a 20 letras minúsculas ou números.'); return; }
   if (senha.length < 4) { toast('A senha precisa ter pelo menos 4 caracteres.'); return; }
@@ -2346,7 +2347,7 @@ async function addUser() {
   try { await api('saveUser', {user:{nome, login, senha, permissoes}}); S.users.push({id:'tmp-' + uid(), nome, login, perfil:'', permissoes}); tocarCache(); confirmacao('Usuário cadastrado com as permissões marcadas e conferido.'); render('tipos'); sincronizar('tipos'); } catch (e) { erroConfirmacao('Não foi possível cadastrar: ' + e.message); }
 }
 async function salvarPermissoes(id) {
-  if (!exigir('cadastros', 'Cadastros')) return;
+  if (!podeCadastros() && !exigir('cadastros', 'Cadastros')) return;
   const u = S.users.find(x => x.id === id);
   if (!u) return;
   if (ehMestreUser(u)) { erroConfirmacao('A conta do Swamy não pode ser alterada nem limitada.'); render('tipos'); return; }
@@ -5216,7 +5217,8 @@ if(aside&&!aside.querySelector('.seta-menu')){
     if(aberto()&&!aside.contains(e.target)&&e.pointerType!=='mouse')fechar();});
 }
 /* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
-var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,saveUser:1,updateUserPermissoes:1,deleteUser:1,resetPass:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1};
+/* Cadastros do developer grava de verdade (só ele concede admin/gerencial/todas); plantão segue sandbox */
+var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1};
 var apiOriginal=api,liberandoLimpeza=false,tempos={},ultimoLogin=null,verComoAtivo=false;
 var emSimulador=false;try{emSimulador=window.top!==window.self;}catch(e){emSimulador=true;}
 if(emSimulador)document.body.classList.add('pdv-em-simulador');
@@ -5331,7 +5333,7 @@ suporte:async function(){
 },
 cadastros:async function(){
   var ping=await direto('ping',{});var perfis=ping.perfis||null;
-  centro('<h2>Cadastros / perfis</h2><p class="meta">Perfis reais e presença. Editar cadastros continua na tela de Cadastros (developer não altera usuários).</p><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-ir-cad">Abrir Cadastros / perfis</button></div><div class="pdv-lista">'
+  centro('<h2>Cadastros / perfis</h2><p class="meta">Perfis reais e presença. Editar cadastros é na tela de Cadastros: como developer, criar/conceder admin, gerencial ou todas as permissões <b>grava de verdade</b> (só você pode); o plantão continua sandbox.</p><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-ir-cad">Abrir Cadastros / perfis</button></div><div class="pdv-lista">'
     +(perfis?perfis.map(function(p){return '<div class="pdv-item">'+(p.online?'● ':'○ ')+esc(p.nome||p.login)+' <small>'+esc(p.login)+' · '+esc(p.perfil||'plantonista')+(p.ultimo_em?' · último acesso '+esc(fmt(p.ultimo_em)):'')+'</small></div>';}).join(''):'<div class="pdv-item">Sem perfis retornados (este login não tem Cadastros marcado).</div>')
     +'</div>');
   centroEl.querySelector('#pdv-ir-cad').addEventListener('click',function(){fecharPainel();go('tipos');});
@@ -5377,7 +5379,7 @@ dispositivos:async function(){
   centroEl.querySelector('#pdv-sim-normal').addEventListener('click',function(){fecharSimulador();centroEl.querySelector('#pdv-sim-msg').textContent='Tela normal, sem simulação.';});
 },
 sandbox:async function(){
-  centro('<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, usuários, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Publicar</b> suporte/configuração e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
+  centro('<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Cadastros</b> (criar/conceder admin, gerencial ou todas — só o developer), <b>Publicar</b> suporte/configuração e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
     +card('ativo','sandbox do plantão')
     +card(tempos.login!=null?tempos.login+' ms':'—','login medido')
     +card(tempos.all!=null?tempos.all+' ms':'—','pós-login medido')+'</div>');
