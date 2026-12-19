@@ -1571,11 +1571,11 @@ function arco(per, pct, catPer) {
   const ks = Object.keys(CAT).map((k, i) => [k, catPer[k] || 0, cores[i % cores.length]]).filter(x => x[1]);
   const tot = Math.max(1, ks.reduce((s, x) => s + x[1], 0)), L = Math.PI * 90;
   let off = 0;
-  const segs = ks.length ? ks.map(([k, v, c]) => { const len = v / tot * L, s = `<path d="M 20 120 A 90 90 0 0 1 200 120" fill="none" stroke="${c}" stroke-width="17" stroke-linecap="round" stroke-dasharray="${Math.max(0, len - 5)} ${L}" stroke-dashoffset="${-off}"><title>${CAT[k][0]}: ${v}</title></path>`; off += len; return s; }).join('')
+  const segs = ks.length ? ks.map(([k, v, c]) => { const len = v / tot * L, s = `<path d="M 20 120 A 90 90 0 0 1 200 120" fill="none" stroke="${c}" stroke-width="17" stroke-linecap="round" stroke-dasharray="${Math.max(0, len - 5)} ${L}" stroke-dashoffset="${-off}"><title>${esc(CAT[k][0])}: ${v}</title></path>`; off += len; return s; }).join('')
     : `<path d="M 20 120 A 90 90 0 0 1 200 120" fill="none" stroke="#EDF0FA" stroke-width="17" stroke-linecap="round"/>`;
   return `<div class="arcwrap"><svg viewBox="0 0 220 132" width="100%" role="img" aria-label="Itens do período por categoria">${segs}</svg>
   <div class="arcpct"><b>${pct}%</b><span>resolvido</span></div></div>
-  <div class="legend arclegend">${ks.map(([k, v, c]) => `<button onclick="jump({cat:'${k}'})"><i style="background:${c}"></i>${CAT[k][0]} · ${v}</button>`).join('') || '<span class="meta">Sem registros no período.</span>'}</div>`;
+  <div class="legend arclegend">${ks.map(([k, v, c]) => `<button onclick="jump({cat:'${k}'})"><i style="background:${c}"></i>${esc(CAT[k][0])} · ${v}</button>`).join('') || '<span class="meta">Sem registros no período.</span>'}</div>`;
 }
 function mapa(ab) {
   if (!ab.length) return '<div class="empty">Nenhum item em aberto. Bom trabalho!</div>';
@@ -2146,7 +2146,7 @@ function abrirNovoRegistro() {
     <h3>Novo registro</h3>
     <p class="meta">Entra direto no feed, no seu nome (${esc(S.eu.nome)}), sem precisar fazer a passagem inteira.</p>
     <div class="modal-grade">
-      <div><label for="nr-ca">Categoria</label><select id="nr-ca" onchange="atualizarDicaNovo()">${Object.keys(CAT).map(k => `<option value="${k}">${CAT[k][0]}</option>`).join('')}</select></div>
+      <div><label for="nr-ca">Categoria</label><select id="nr-ca" onchange="atualizarDicaNovo()">${Object.keys(CAT).map(k => `<option value="${k}">${esc(CAT[k][0])}</option>`).join('')}</select></div>
       <div><label for="nr-ap">Apto (se houver)</label><input id="nr-ap" inputmode="numeric" maxlength="4" placeholder="212"></div>
     </div>
     <label for="nr-ds" style="margin-top:14px">Observação</label>
@@ -2210,9 +2210,9 @@ function nova() {
     <div><label for="dt">Data</label><input id="dt" type="date" name="data" required value="${hoje()}"></div>
     <div><label for="tu">Turno</label><select id="tu" name="turno">${TURNOS.map(t => `<option ${t === 'Noturno' ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div><label for="cx">Caixa do dia (R$)</label><input id="cx" name="caixa" type="number" step="0.01" min="0" placeholder="0,00"></div></div></div>
-  <div class="card"><h3>Itens em aberto de plantões anteriores</h3>${ab.length ? '<p class="meta" style="margin-top:-6px">Marque o que foi resolvido neste plantão. O restante segue para o próximo.</p>' + ab.map(i => `<label class="chk" style="font-weight:400;color:inherit;font-size:15px"><input class="res" type="checkbox" value="${i.id}"><span><span class="b" style="background:${cat(i.categoria)[1]}">${cat(i.categoria)[0]}</span> ${i.apto ? '<b>Apto ' + esc(i.apto) + '</b> — ' : ''}${esc(i.descricao)}<small class="meta" style="display:block">${fmt(i.data)} · ${esc(i.plantonista)}</small></span></label>`).join('') : '<div class="empty">Nenhum item em aberto.</div>'}</div>
+  <div class="card"><h3>Itens em aberto de plantões anteriores</h3>${ab.length ? '<p class="meta" style="margin-top:-6px">Marque o que foi resolvido neste plantão. O restante segue para o próximo.</p>' + ab.map(i => `<label class="chk" style="font-weight:400;color:inherit;font-size:15px"><input class="res" type="checkbox" value="${i.id}"><span><span class="b" style="background:${cat(i.categoria)[1]}">${esc(cat(i.categoria)[0])}</span> ${i.apto ? '<b>Apto ' + esc(i.apto) + '</b> — ' : ''}${esc(i.descricao)}<small class="meta" style="display:block">${fmt(i.data)} · ${esc(i.plantonista)}</small></span></label>`).join('') : '<div class="empty">Nenhum item em aberto.</div>'}</div>
   <div class="card"><h3>Novos registros</h3><div class="add">
-    <div><label for="ca">Categoria</label><select id="ca" onchange="atualizarDicaStage()">${Object.keys(CAT).map(k => `<option value="${k}">${CAT[k][0]}</option>`).join('')}</select></div>
+    <div><label for="ca">Categoria</label><select id="ca" onchange="atualizarDicaStage()">${Object.keys(CAT).map(k => `<option value="${k}">${esc(CAT[k][0])}</option>`).join('')}</select></div>
     <div><label for="ap">Apto</label><input id="ap" inputmode="numeric" maxlength="4" placeholder="212"></div>
     <div class="d"><label for="ds">Descrição</label><input id="ds" placeholder="O que o próximo plantão precisa saber?" oninput="atualizarDicaStage()" onkeydown="if(event.key==='Enter'){event.preventDefault();addStage()}"></div>
     <button type="button" class="btn" onclick="addStage()">Adicionar</button></div><div class="dica" id="ds-dica" role="status"></div><div id="stage" style="margin-top:12px"></div></div>
@@ -2230,7 +2230,7 @@ function addStage() {
   S.stage.push({categoria:ca, apto:ap, descricao:ds}); $('#ds').value = ''; $('#ap').value = ''; stage(); $('#ds').focus(); confirmacao('Registro adicionado à passagem. Salve a passagem para gravar.');
 }
 function stage() {
-  $('#stage').innerHTML = S.stage.length ? S.stage.map((s, i) => `<div class="chk"><span class="b" style="background:${cat(s.categoria)[1]}">${cat(s.categoria)[0]}</span><div style="flex:1">${s.apto ? '<b>Apto ' + esc(s.apto) + '</b> — ' : ''}${esc(s.descricao)}</div><button type="button" class="btn ghost del" onclick="S.stage.splice(${i},1);stage()">Remover</button></div>`).join('') : '<div class="meta">Nenhum registro novo ainda.</div>';
+  $('#stage').innerHTML = S.stage.length ? S.stage.map((s, i) => `<div class="chk"><span class="b" style="background:${cat(s.categoria)[1]}">${esc(cat(s.categoria)[0])}</span><div style="flex:1">${s.apto ? '<b>Apto ' + esc(s.apto) + '</b> — ' : ''}${esc(s.descricao)}</div><button type="button" class="btn ghost del" onclick="S.stage.splice(${i},1);stage()">Remover</button></div>`).join('') : '<div class="meta">Nenhum registro novo ainda.</div>';
 }
 async function enviar(e) {
   e.preventDefault(); const f = e.target, now = new Date().toISOString(), btn = f.querySelector('.big'); btn.disabled = true;
@@ -2256,7 +2256,7 @@ function consulta() {
   return `<h2>Consulta</h2><div class="seg"><button class="${S.tab === 'itens' ? 'on' : ''}" onclick="S.tab='itens';go('consulta')">Itens</button><button class="${S.tab === 'turnos' ? 'on' : ''}" onclick="S.tab='turnos';go('consulta')">Plantões</button></div>
   ${S.tab === 'itens' ? `<div class="card"><div class="fr">
     <div><label>Buscar (texto, apto, nome)</label>${inp('q', 'search')}</div>
-    <div><label>Categoria</label><select onchange="S.f.cat=this.value;S.limite=100;lista()"><option value="">Todas</option>${Object.keys(CAT).map(k => `<option value="${k}" ${F.cat === k ? 'selected' : ''}>${CAT[k][0]}</option>`).join('')}</select></div>
+    <div><label>Categoria</label><select onchange="S.f.cat=this.value;S.limite=100;lista()"><option value="">Todas</option>${Object.keys(CAT).map(k => `<option value="${k}" ${F.cat === k ? 'selected' : ''}>${esc(CAT[k][0])}</option>`).join('')}</select></div>
     <div><label>Situação</label><select onchange="S.f.st=this.value;S.limite=100;lista()">${[['', 'Todas'], ['aberto', 'Em aberto'], ['resolvido', 'Resolvidas']].map(o => `<option value="${o[0]}" ${F.st === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
     <div><label>De</label>${inp('de', 'date')}</div><div><label>Até</label>${inp('ate', 'date')}</div></div></div>` : ''}
   <div class="card" id="lista"></div>`;
@@ -2276,7 +2276,7 @@ function lista() {
   }
   const q = F.q.toLowerCase(), r = S.itens.filter(i => (!F.cat || i.categoria === F.cat) && (!F.st || i.status === F.st) && (!F.de || String(i.data).slice(0, 10) >= F.de) && (!F.ate || String(i.data).slice(0, 10) <= F.ate) && (!q || [i.descricao, i.apto, i.plantonista].join(' ').toLowerCase().includes(q))).sort((a, b) => String(b.data + b.criado_em).localeCompare(String(a.data + a.criado_em)));
   const vis = r.slice(0, S.limite);
-  el.innerHTML = `<div class="meta" style="margin-bottom:6px">${r.length} resultado(s)${r.length > vis.length ? ' · mostrando ' + vis.length : ''}</div>` + (r.length ? vis.map(i => `<div class="row ${i.status}"><div><span class="b" style="background:${cat(i.categoria)[1]}">${cat(i.categoria)[0]}</span>${i.apto ? `<span class="apto">Apto ${esc(i.apto)}</span>` : ''}</div>
+  el.innerHTML = `<div class="meta" style="margin-bottom:6px">${r.length} resultado(s)${r.length > vis.length ? ' · mostrando ' + vis.length : ''}</div>` + (r.length ? vis.map(i => `<div class="row ${i.status}"><div><span class="b" style="background:${cat(i.categoria)[1]}">${esc(cat(i.categoria)[0])}</span>${i.apto ? `<span class="apto">Apto ${esc(i.apto)}</span>` : ''}</div>
     <div class="desc">${esc(i.descricao)}${i.status === 'resolvido' ? `<small>Resolvido em ${fmt(i.resolvido_em)} por ${esc(i.resolvido_por)}</small>` : ''}</div>
     <div class="meta">${fmt(i.data)} · ${esc(i.turno)}<br>${esc(i.plantonista)}</div>
     <div class="act">${pode('resolver') ? `<button class="btn ghost" onclick="alternar('${i.id}')">${i.status === 'aberto' ? 'Resolver' : 'Reabrir'}</button>` : ''}${pode('cadastros') ? `<button class="btn ghost del" onclick="excluir('${i.id}')">Excluir</button>` : ''}</div></div>`).join('') + (r.length > vis.length ? `<button class="btn ghost more" onclick="S.limite+=100;lista()">Mostrar mais (${r.length - vis.length} restantes)</button>` : '') : '<div class="empty">Nada encontrado com esses filtros.</div>');
