@@ -272,7 +272,7 @@ aside{height:calc(100dvh - 36px)}
    Cada .pcard é contêiner de consulta e recebe data-w/data-h do ResizeObserver
    conforme largura/altura reais. O conteúdo interno reflui sem esmagar:
    fonte de conteúdo nunca abaixo de 12px; descrição longa usa reticências + title;
-   rolagem interna só como reserva em listas/mapa. Sem transição de fonte/padding
+   rolagem interna só como reserva em listas. Sem transição de fonte/padding
    para não tremer durante o arrasto (prefers-reduced-motion já respeitado acima). */
 .pcard{container-type:inline-size;--cfs:clamp(12px,3.4cqi,var(--fs,15px));--cpad:clamp(10px,4cqi,var(--pad,20px));--cgap:clamp(8px,3cqi,var(--gap,26px))}
 .pcard>.card-inner{font-size:var(--cfs);min-width:0}
@@ -334,17 +334,6 @@ aside{height:calc(100dvh - 36px)}
 .pcard[data-card="recentes"][data-w="g"] .recent .rd b,.pcard[data-card="recentes"][data-h="alto"] .recent .rd b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .pcard[data-card="recentes"][data-h="baixo"] .recent{margin-bottom:4px}
 
-/* Prévia/mapa: tiles reflui, andar quebra em estreito, legenda legível */
-.pcard[data-card="previa"]{--tilew:clamp(54px,17cqi,92px)}
-.pcard[data-card="previa"] .tiles{grid-template-columns:repeat(auto-fill,minmax(min(var(--tilew),100%),1fr));gap:clamp(5px,2cqi,8px)}
-.pcard[data-card="previa"] .tile b{font-size:clamp(15px,5.5cqi,21px)}
-.pcard[data-card="previa"] .tile span{font-size:12px}
-.pcard[data-card="previa"][data-w="p"] .fl{flex-direction:column;gap:4px}
-.pcard[data-card="previa"][data-w="p"] .fln{width:auto;padding:0;font-size:13px}
-.pcard[data-card="previa"][data-h="baixo"] .fl{padding:6px 0}
-.pcard[data-card="previa"][data-h="baixo"] .tile{padding:4px 3px}
-.pcard[data-card="previa"][data-h="baixo"] .tile em{min-height:6px;margin-top:2px}
-.pcard[data-card="previa"][data-h="baixo"] .tile i{width:6px;height:6px}
 
 /* Mais antigos: selo vira ponto em estreito, "há X d" sempre visível */
 .pcard[data-card="antigos"] .chk{gap:clamp(7px,3cqi,10px);padding:clamp(6px,2.4cqi,9px) 0;font-size:clamp(13px,4cqi,15px)}
@@ -407,11 +396,6 @@ aside{height:calc(100dvh - 36px)}
 .feed-vazio b{display:block;color:var(--ink);font:700 19px 'Bricolage Grotesque',sans-serif;margin-bottom:6px}
 .feed-side{display:flex;flex-direction:column;gap:var(--gap);min-height:0;min-width:0}
 .feed-side .activity.note{flex:1.15;min-height:270px}
-.feed-mapa{flex:1;min-height:0;display:flex;flex-direction:column;margin-bottom:0;overflow:hidden}
-.feed-mapa .scroll{flex:1;min-height:0}
-.feed-mapa .tile.ativo{outline:3px solid var(--purple);outline-offset:1px;background:#F1EBFF}
-.feed-mapa-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.feed-mapa-head .lbl{margin:0}
 @media(max-width:1180px) and (min-width:861px){
  .feed-layout{grid-template-columns:minmax(0,1fr) 290px}
  .feed-lista{overflow:visible}
@@ -523,8 +507,6 @@ aside{height:calc(100dvh - 36px)}
 .feed-side #rascunho{background:#FBFAFF;border:1px solid #EDE8FA;border-radius:14px;padding:13px 15px;font-size:14.5px;line-height:1.65}
 .feed-side #rascunho:focus{background:#fff;border-color:#CDBFFB}
 .feed-side .note-foot{color:#9A93B8;font-size:11px;line-height:1.5}
-.feed-mapa{border:1px solid #E9E2F9;border-radius:20px;padding:18px;box-shadow:0 10px 26px #4A3A8A14}
-.feed-mapa-head .lbl{color:#8B7BC7;font-size:11px;letter-spacing:.14em}
 /* Ocupação do hotel (19/12): card na lateral do painel, dados da última auditoria */
 .feed-ocupacao{border:1px solid #E9E2F9;border-radius:20px;padding:16px 18px;box-shadow:0 10px 26px #4A3A8A14;background:#fff;margin:0 0 16px}
 .feed-ocupacao .lbl{color:#8B7BC7;font-size:11px;letter-spacing:.14em;margin:0 0 8px}
@@ -536,17 +518,6 @@ aside{height:calc(100dvh - 36px)}
 .ocup-linha{font-size:13.5px;line-height:1.7;color:var(--ink)}
 .ocup-meta{font-size:12px;color:#9A93B8;line-height:1.5;margin-top:6px}
 
-.feed-mapa .fl{padding:10px 0}
-.feed-mapa .fln{font-size:12px;color:#9A93B8;font-weight:600;min-width:74px}
-.feed-mapa .tiles{grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:8px}
-.feed-mapa .tile{border-width:1.5px;border-radius:14px;padding:8px 4px 7px;background:#FCFCFF}
-.feed-mapa .tile:hover{transform:translateY(-2px);box-shadow:0 6px 14px #4A3A8A1c}
-.feed-mapa .tile b{font-size:16px;line-height:1.15}
-.feed-mapa .tile span{font-size:11px}
-.feed-mapa .tile em{margin-top:3px;min-height:6px}
-.feed-mapa .tile i{width:6px;height:6px}
-.feed-mapa .tile.ativo{outline:2px solid var(--purple);outline-offset:1px}
-.feed-mapa .meta{font-size:11.5px;line-height:1.55;color:#9A93B8}
 
 
 /* bloco de notas roxo, delicado e bem ajustado */
@@ -556,9 +527,35 @@ aside{height:calc(100dvh - 36px)}
 .feed-side .note-clear:hover{background:#ffffff38}
 .feed-side #rascunho{background:#fff;border:0;border-radius:14px}
 .feed-side .note-foot{color:#ffffffbf}
-/* apartamentos em tamanho fixo, sem esticar */
-.feed-mapa .tiles{grid-template-columns:repeat(auto-fill,74px);justify-content:start}
-.feed-mapa .tile{width:74px}
+
+/* bloco de notas flutuante (19/12): icone proprio roxo harmonizado, bloco
+   translucido por cima das observacoes, sem redimensionar o feed */
+.feed-layout{grid-template-columns:minmax(0,1fr)}
+.notas-fab{position:fixed;right:22px;bottom:92px;z-index:60;width:56px;height:56px;border-radius:18px;
+  display:flex;align-items:center;justify-content:center;color:#fff;cursor:pointer;
+  background:linear-gradient(150deg,rgba(155,109,255,.92),rgba(124,77,255,.92) 60%,rgba(109,61,245,.92));
+  border:1px solid rgba(255,255,255,.45);box-shadow:0 16px 34px rgba(124,77,255,.45),inset 0 1px 0 rgba(255,255,255,.4);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:transform .18s ease,box-shadow .18s ease}
+.notas-fab:hover{transform:translateY(-2px);box-shadow:0 20px 40px rgba(124,77,255,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+.notas-fab:active{transform:scale(.96)}
+.notas-fab svg{width:26px;height:26px;display:block}
+.notas-painel{position:fixed;right:22px;bottom:160px;z-index:60;width:min(360px,calc(100vw - 32px));
+  height:min(430px,calc(100dvh - 190px));display:none;flex-direction:column;gap:8px;padding:16px;border-radius:20px;color:#fff;
+  background:linear-gradient(160deg,rgba(150,104,255,.88),rgba(124,77,255,.86) 62%,rgba(109,61,245,.88));
+  border:1px solid rgba(255,255,255,.38);box-shadow:0 24px 54px rgba(60,20,140,.42),inset 0 1px 0 rgba(255,255,255,.35);
+  backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+.notas-painel.aberta{display:flex}
+.notas-painel .note-head .lbl{color:#ffffffd9}
+.notas-painel #rascunho{flex:1 1 auto;min-height:0;background:rgba(255,255,255,.95);border:0;border-radius:14px}
+.notas-painel .note-foot{color:#ffffffbf}
+.note-titulo{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.note-ic{flex:none;width:28px;height:28px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.38);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(60,20,140,.25);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.note-ic svg{width:16px;height:16px;display:block}
+.note-acoes{display:inline-flex;gap:6px;align-items:center}
+@media(max-width:640px){.notas-fab{right:16px;bottom:84px}.notas-painel{right:16px;left:16px;width:auto;bottom:152px}}
 
 
 /* dicas inteligentes de categoria e apto */
@@ -1131,7 +1128,7 @@ const fmt = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
 const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const dias = d => Math.max(0, Math.round((new Date(hoje()) - new Date(String(d).slice(0, 10))) / 864e5));
 const cat = c => CAT[c] || ['Outro', '#777'];
-let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:'', apto:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
+let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, notasAberto:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
 
 /* ---------- dados: API Supabase Edge (API_URL) ou modo demonstração ---------- */
 const KEY = 'passagem_demo'; let mem = null;
@@ -1287,9 +1284,7 @@ function painelEsqueleto() {
   <div class="skel skel-resumo"></div>
   <div class="feed-layout"><div class="feed-col">
     <div class="skel skel-item"></div><div class="skel skel-item"></div><div class="skel skel-item"></div><div class="skel skel-item"></div>
-  </div><aside class="feed-side" style="position:static;height:auto;padding:0;border:0;background:none">
-    <div class="skel skel-side"></div><div class="skel skel-side"></div>
-  </aside></div></div>`;
+  </div></div></div>`;
 }
 function mostrarEsqueleto() {
   desligarObserverCards();
@@ -1681,18 +1676,6 @@ function arco(per, pct, catPer) {
   <div class="arcpct"><b>${pct}%</b><span>resolvido</span></div></div>
   <div class="legend arclegend">${ks.map(([k, v, c]) => `<button onclick="jump({cat:'${k}'})"><i style="background:${c}"></i>${esc(CAT[k][0])} · ${v}</button>`).join('') || '<span class="meta">Sem registros no período.</span>'}</div>`;
 }
-function mapa(ab) {
-  if (!ab.length) return '<div class="empty">Nenhum item em aberto. Bom trabalho!</div>';
-  const g = {};
-  for (const i of ab) { const a = String(i.apto || '').trim(), d = a.replace(/\D/g, ''), fl = a && d.length > 2 ? d.slice(0, -2) : 'geral', t = a || 'Geral';
-    const andar = g[fl] = g[fl] || {}; const cel = andar[t] = andar[t] || {n:0, old:i.data, cats:new Set()};
-    cel.n++; if (String(i.data) < String(cel.old)) cel.old = i.data; cel.cats.add(i.categoria); }
-  const fls = Object.keys(g).sort((x, y) => x === 'geral' ? 1 : y === 'geral' ? -1 : y - x);
-  return fls.map(fl => `<div class="fl"><div class="fln">${fl === 'geral' ? 'Recepção e geral' : fl + 'º andar'}</div><div class="tiles">${Object.keys(g[fl]).sort().map(t => {
-    const cel = g[fl][t];
-    return `<button class="tile" style="border-color:${ag(cel.old)}" data-a="${t === 'Geral' ? '' : esc(t)}" onclick="jump({q:this.dataset.a,st:'aberto'})" title="Mais antigo: há ${dias(cel.old)} dia(s)"><b>${esc(t)}</b><span>${cel.n} item${cel.n > 1 ? 's' : ''}</span><em>${[...cel.cats].map(c => `<i style="background:${cat(c)[1]}"></i>`).join('')}</em></button>`; }).join('')}</div></div>`).join('')
-    + '<div class="meta" style="margin-top:6px">Borda: <b style="color:#2F855A">verde</b> até 2 dias · <b style="color:#D69E2E">amarela</b> 3 a 6 · <b style="color:#B4343A">vermelha</b> 7 ou mais. Pontos: categorias.</div>';
-}
 const densidade = n => n <= 8 ? 'normal' : n <= 20 ? 'compacto' : n <= 40 ? 'denso' : 'muito-denso';
 /* ---------- layout dos cards: cada login move/redimensiona o seu ---------- */
 const CARDS = {
@@ -1700,7 +1683,6 @@ const CARDS = {
   notas:{nome:'Bloco de notas', col:7, row:4, minCol:4, maxCol:12, minRow:3, maxRow:8},
   andamento:{nome:'Informação de andamento', col:5, row:5, minCol:4, maxCol:12, minRow:3, maxRow:8},
   recentes:{nome:'Itens recentes', col:7, row:3, minCol:4, maxCol:12, minRow:2, maxRow:8},
-  previa:{nome:'Prévia · mapa do hotel', col:7, row:2, minCol:4, maxCol:12, minRow:2, maxRow:8},
   antigos:{nome:'Mais antigos primeiro', col:5, row:2, minCol:3, maxCol:12, minRow:2, maxRow:6},
   idade:{nome:'Há quanto tempo estão abertos', col:7, row:2, minCol:3, maxCol:12, minRow:2, maxRow:6}
 };
@@ -2027,7 +2009,6 @@ function feedFiltrados() {
   const q = S.feed.q.toLowerCase();
   return feedAbertos().filter(i =>
     (!S.feed.cat || i.categoria === S.feed.cat) &&
-    (!S.feed.apto || (S.feed.apto === '__geral' ? !String(i.apto || '').trim() : String(i.apto || '').trim() === S.feed.apto)) &&
     (!q || [i.descricao, i.apto, i.plantonista, cat(i.categoria)[0]].join(' ').toLowerCase().includes(q)));
 }
 function feedItemHtml(i) {
@@ -2058,20 +2039,8 @@ function feedChip(k) {
   document.querySelectorAll('.fchip[data-cat]').forEach(c => c.classList.toggle('on', c.dataset.cat === k));
   const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml();
 }
-function feedApto(a) { S.feed.apto = S.feed.apto === a ? '' : a; render('painel'); }
-function limparFeed() { S.feed = {q:'', cat:'', apto:''}; render('painel'); }
-function mapaFeed(ab) {
-  if (!ab.length) return '<div class="empty">Nenhum item em aberto. Bom trabalho!</div>';
-  const g = {};
-  for (const i of ab) { const a = String(i.apto || '').trim(), d = a.replace(/\D/g, ''), fl = a && d.length > 2 ? d.slice(0, -2) : 'geral', t = a || 'Geral';
-    const andar = g[fl] = g[fl] || {}; const cel = andar[t] = andar[t] || {n:0, old:i.data, cats:new Set()};
-    cel.n++; if (String(i.data) < String(cel.old)) cel.old = i.data; cel.cats.add(i.categoria); }
-  const fls = Object.keys(g).sort((x, y) => x === 'geral' ? 1 : y === 'geral' ? -1 : y - x);
-  return fls.map(fl => `<div class="fl"><div class="fln">${fl === 'geral' ? 'Recepção e geral' : fl + 'º andar'}</div><div class="tiles">${Object.keys(g[fl]).sort().map(t => {
-    const cel = g[fl][t], valor = t === 'Geral' ? '__geral' : t, ativo = S.feed.apto === valor;
-    return `<button type="button" class="tile${ativo ? ' ativo' : ''}" style="border-color:${ag(cel.old)}" onclick="feedApto('${esc(valor)}')" title="Filtrar o feed: ${t === 'Geral' ? 'itens gerais' : 'Apto ' + esc(t)} · mais antigo há ${dias(cel.old)} dia(s)"><b>${esc(t)}</b><span>${cel.n} item${cel.n > 1 ? 's' : ''}</span><em>${[...cel.cats].map(c => `<i style="background:${cat(c)[1]}"></i>`).join('')}</em></button>`; }).join('')}</div></div>`).join('')
-    + '<div class="meta" style="margin-top:6px">Toque num apartamento para filtrar o feed. Borda: <b style="color:#2F855A">verde</b> até 2 dias · <b style="color:#D69E2E">amarela</b> 3 a 6 · <b style="color:#B4343A">vermelha</b> 7 ou mais.</div>';
-}
+function limparFeed() { S.feed = {q:'', cat:''}; render('painel'); }
+function alternarNotas() { S.notasAberto = !S.notasAberto; const p = document.getElementById('notas-painel'), b = document.getElementById('notas-fab'); if (p) p.classList.toggle('aberta', S.notasAberto); if (b) b.setAttribute('aria-expanded', S.notasAberto ? 'true' : 'false'); if (S.notasAberto) { const t = document.getElementById('rascunho'); if (t) t.focus(); } }
 
 /* mensagem motivadora: uma por dia, diferente para cada login */
 const MENSAGENS_DIA = [
@@ -2220,7 +2189,7 @@ function painel() {
   const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
     .concat(feedOrdemCategorias(ab).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" onclick="feedChip('${esc(k)}')"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
-    .concat(S.feed.apto ? [`<button type="button" class="fchip limpar" onclick="feedApto('${esc(S.feed.apto)}')">${S.feed.apto === '__geral' ? 'Só gerais' : 'Só Apto ' + esc(S.feed.apto)} ✕ limpar</button>`] : []);
+;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
     <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>
     <button type="button" class="refresh" onclick="atualizar(this)">Atualizar</button>
@@ -2236,11 +2205,9 @@ function painel() {
   <div class="feed-layout"><div class="feed-col">
     <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
-  </div><aside class="feed-side" style="position:static;height:auto;padding:0;border:0;background:none">
-    ${pode('notas') ? `<section class="activity note"><div class="note-head"><p class="lbl">Bloco de notas</p><button type="button" class="note-clear" onclick="limparNota()">Limpar</button></div><textarea id="rascunho" placeholder="Escreva seu rascunho aqui…" aria-label="Bloco de notas para rascunho" oninput="salvarNota(this)">${esc(notaExibicao())}</textarea><div class="note-foot"><span>Acompanha seu login em qualquer computador. Só apaga ao apertar Limpar.</span><span id="nota-status">${esc(notaStatusTxt)}</span></div></section>` : ''}
-    <section class="card feed-mapa"><div class="feed-mapa-head"><p class="lbl">Mapa do hotel</p>${S.feed.apto ? `<button type="button" class="btn ghost" onclick="feedApto('${esc(S.feed.apto)}')">Todos</button>` : ''}</div>
-    <div class="scroll">${mapaFeed(ab)}</div></section>
-  </aside></div>
+  </div></div>
+  ${pode('notas') ? `<button type="button" class="notas-fab" id="notas-fab" onclick="alternarNotas()" aria-label="Bloco de notas" aria-expanded="${S.notasAberto ? 'true' : 'false'}" title="Bloco de notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18"/><path d="M10 8h5M10 12h5M10 16h3"/></svg></button>
+  <section class="notas-painel${S.notasAberto ? ' aberta' : ''}" id="notas-painel" aria-label="Bloco de notas"><div class="note-head"><span class="note-titulo"><span class="note-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18"/><path d="M10 8h5M10 12h5M10 16h3"/></svg></span><p class="lbl">Bloco de notas</p></span><span class="note-acoes"><button type="button" class="note-clear" onclick="limparNota()">Limpar</button><button type="button" class="note-clear" onclick="alternarNotas()" aria-label="Fechar bloco de notas">✕</button></span></div><textarea id="rascunho" placeholder="Escreva seu rascunho aqui…" aria-label="Bloco de notas para rascunho" oninput="salvarNota(this)">${esc(notaExibicao())}</textarea><div class="note-foot"><span>Acompanha seu login em qualquer computador. Só apaga ao apertar Limpar.</span><span id="nota-status">${esc(notaStatusTxt)}</span></div></section>` : ''}
   ${pode('passagem') ? '<button type="button" class="fab-novo" onclick="abrirNovoRegistro()" aria-label="Novo registro">+ Novo registro</button>' : ''}</div>`;
 }
 
