@@ -2224,6 +2224,7 @@ function painel() {
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
     <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>
     <button type="button" class="refresh" onclick="atualizar(this)">Atualizar</button>
+    <button type="button" class="btn" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)">Sincronizar com planilha</button>
     ${pode('passagem') ? '<button type="button" class="btn btn-novo" onclick="abrirNovoRegistro()">+ Novo registro</button>' : ''}
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar" onclick="abrirFecharDia()">Fechar o dia</button>' : ''}
     ${pode('whatsapp') ? '<button type="button" class="btn btn-whats" onclick="abrirImagemWhatsApp()">Imagem para o WhatsApp</button>' : ''}
@@ -5433,9 +5434,89 @@ if(aside&&!aside.querySelector('.seta-menu')){
   document.addEventListener('pointerdown',function(e){
     if(aberto()&&!aside.contains(e.target)&&e.pointerType!=='mouse')fechar();});
 }
+
+/* ---------- sincronizar com planilha (19/12) ---------- */
+let syncPlanilhaHash = '';
+function syncPlanilhaPodeAplicar() {
+  const p = String((S.eu && S.eu.perfil) || '').toLowerCase();
+  return ehMestreUser(S.eu) || p === 'admin' || p === 'administrador' || p === 'developer';
+}
+function syncPlanilhaItemHtml(i, rotulo) {
+  return '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee">'
+    + '<span style="flex:1"><b>' + esc(rotulo) + '</b> '
+    + (i.apto ? '<b>Apto ' + esc(i.apto) + '</b> · ' : '')
+    + esc(cat(i.categoria)[0]) + '<br>' + esc(i.descricao)
+    + '<br><span class="meta">' + miniAvatarHtml(i.plantonista || '') + ' ' + esc(i.plantonista || '')
+    + (i.celula ? ' · célula ' + esc(i.celula) : '') + (i.data ? ' · ' + fmt(i.data) : '') + '</span></span></div>';
+}
+async function abrirSyncPlanilha(btn) {
+  if (btn) btn.disabled = true;
+  let r;
+  try { r = await api('planilhaPreview', {}); }
+  catch (e) { erroConfirmacao('Não foi possível ler a fila da planilha: ' + e.message); if (btn) btn.disabled = false; return; }
+  if (btn) btn.disabled = false;
+  const fundo = dialogoBase();
+  const fechar = () => { fundo.remove(); document.removeEventListener('keydown', fundo._tecla, true); };
+  fundo._tecla = e => { if (e.key === 'Escape') fechar(); };
+  document.addEventListener('keydown', fundo._tecla, true);
+  fundo.addEventListener('mousedown', e => { if (e.target === fundo) fechar(); });
+  if (r.semSnapshot) {
+    fundo.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" style="width:min(560px,100%)">'
+      + '<h3>Sincronizar com planilha</h3><p class="meta">Ainda não há leitura da planilha na fila da vigia. '
+      + 'A vigia lê a planilha a cada 10 minutos e deixa a leitura estável aqui; depois é só apertar o botão de novo. '
+      + 'Nada foi alterado.</p><div class="modal-acoes"><button type="button" class="btn" data-x="fechar">Fechar</button></div></div>';
+    fundo.querySelector('[data-x="fechar"]').addEventListener('click', fechar);
+    return;
+  }
+  syncPlanilhaHash = r.hash;
+  const podeAplicar = syncPlanilhaPodeAplicar();
+  const ehDevSync = String((S.eu && S.eu.perfil) || '').toLowerCase() === 'developer' && !ehMestreUser(S.eu);
+  fundo.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" style="width:min(680px,100%)">'
+    + '<h3>Sincronizar com planilha</h3>'
+    + '<p class="meta">Leitura da planilha de <b>' + fmt(r.data) + '</b> · plantonista <b>' + esc(r.plantonista) + '</b>'
+    + (r.turno ? ' · ' + esc(r.turno) : '') + (r.lidoEm ? ' · lida em ' + esc(r.lidoEm) : '') + '.<br>'
+    + 'Depois de sincronizar, as observações em aberto ficam <b>somente</b> com o que está na planilha. '
+    + 'Quem sai não é apagado: vira resolvido e fica no histórico. Antes, o sistema guarda um backup no servidor. '
+    + 'Mensagens privadas não são tocadas' + (r.preservadas ? ' (' + r.preservadas + ' preservada(s))' : '') + '.'
+    + (r.duplicadosIgnorados ? ' Duplicados na planilha ignorados: ' + r.duplicadosIgnorados + '.' : '') + '</p>'
+    + '<h4>Entra (' + r.entram.length + ')</h4>' + (r.entram.map(i => syncPlanilhaItemHtml(i, '➕')).join('') || '<p class="meta">Nada novo.</p>')
+    + '<h4>Sai das observações (' + r.saem.length + ')</h4>' + (r.saem.map(i => syncPlanilhaItemHtml(i, '➖')).join('') || '<p class="meta">Nada sai.</p>')
+    + '<h4>Fica (' + r.ficam.length + ')</h4>' + (r.ficam.map(i => syncPlanilhaItemHtml(i, '✔')).join('') || '<p class="meta">Nada já estava igual.</p>')
+    + (podeAplicar ? '' : '<p class="meta"><b>Só o Admin sincroniza</b> (operação real). Você está vendo a prévia; nada foi alterado.</p>')
+    + (ehDevSync ? '<p class="meta"><b>Developer:</b> sincronizar aqui é sandbox — simula e não grava no oficial. Para valer, sincronize com o login Admin.</p>' : '')
+    + '<p class="meta" id="sync-planilha-msg"></p>'
+    + '<div class="modal-acoes"><button type="button" class="btn ghost" data-x="fechar">Cancelar</button>'
+    + (podeAplicar ? '<button type="button" class="btn" data-x="aplicar">Confirmar sincronização</button>' : '')
+    + '</div></div>';
+  fundo.querySelector('[data-x="fechar"]').addEventListener('click', fechar);
+  const btAplicar = fundo.querySelector('[data-x="aplicar"]');
+  if (btAplicar) btAplicar.addEventListener('click', async () => {
+    btAplicar.disabled = true;
+    const msg = fundo.querySelector('#sync-planilha-msg');
+    msg.textContent = 'Sincronizando… (backup primeiro)';
+    try {
+      const res = await api('planilhaAplicar', { hash: syncPlanilhaHash });
+      if (res.sandbox) {
+        msg.textContent = 'Sandbox developer: entrariam ' + r.entram.length + ', sairiam ' + r.saem.length
+          + ', ficariam ' + r.ficam.length + '. Nada gravado no oficial.';
+        btAplicar.disabled = false;
+        return;
+      }
+      fechar();
+      await recarregar(); render('painel');
+      confirmacao('Planilha sincronizada: ' + res.entram + ' entraram, ' + res.saem
+        + ' saíram (resolvidas, no histórico), ' + res.ficam + ' ficaram. Backup guardado no servidor.');
+    } catch (e) {
+      msg.textContent = 'Não sincronizou: ' + e.message;
+      btAplicar.disabled = false;
+    }
+  });
+}
+window.abrirSyncPlanilha = abrirSyncPlanilha;
+
 /* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
 /* Cadastros do developer grava de verdade (só ele concede admin/gerencial/todas); plantão segue sandbox */
-var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1};
+var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1,planilhaAplicar:1};
 var apiOriginal=api,liberandoLimpeza=false,tempos={},ultimoLogin=null,verComoAtivo=false;
 var emSimulador=false;try{emSimulador=window.top!==window.self;}catch(e){emSimulador=true;}
 if(emSimulador)document.body.classList.add('pdv-em-simulador');
