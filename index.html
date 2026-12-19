@@ -1028,7 +1028,7 @@ const API_URL = 'https://ubdcwonaxtwlpdtdlrtd.supabase.co/functions/v1/passagem-
    servidor (api_config, só developer) e a auditoria de todos respeita.
    Sem publicação (ou sem rede), valem os padrões abaixo, todos ativos. */
 var REGRAS_CATALOGO = [
- {id:"vale-checkout",titulo:"Vale pagamento no checkout",efeito:"Quem está marcado para pagar no checkout não é cobrado antes; a cobrança é conferida na saída.",texto:"Pagamento direto no check-out vale: não exigir lançamento no caixa antes da saída; conferir o pagamento no checkout."},
+ {id:"vale-checkout",titulo:"Vale: pagamento no checkout",efeito:"Apartamento da Vale (ou pagamento direto no check-out) não gera alerta de falta de pagamento antes da saída; confere no checkout.",texto:"Vale: o pagamento é no checkout, sem alerta de falta de pagamento antes da saída. Vale também para \"pagamento direto no check-out\": não exigir lançamento no caixa antes da saída."},
  {id:"iss",titulo:"ISS da observação",efeito:"Controla somar/não cobrar/incluso e o percentual padrão quando a observação não traz o número.",params:{issPadrao:5},texto:"\"+5%\", \"+5\", \"+ISS\" ou \"mais ISS\" = somar o ISS à diária. \"Sem ISS\" = não cobrar. \"Já com ISS\" = já está incluso no valor. Sem percentual escrito, o padrão é 5%."},
  {id:"diaria-observacao",titulo:"Diária da observação vale para o apartamento",efeito:"A diária escrita numa observação (ex.: TRF 555) é usada para conferir o apartamento inteiro.",texto:"A diária da observação (ex.: \"TRF 555\") vale para todo o apartamento, não só para aquele hóspede."},
  {id:"mesma-entrada",titulo:"Mesma entrada, mesma conta (soma)",efeito:"Hóspedes do mesmo apartamento com a mesma entrada são somados como uma conta só.",texto:"Mesma entrada no mesmo apartamento = mesma conta: os valores somam."},
@@ -1042,6 +1042,7 @@ var REGRAS_CATALOGO = [
  {id:"madrugada",titulo:"Madrugada paga diária das 18h do dia anterior",efeito:"Check-in na observação 1 dia antes do sistema é exceção da madrugada e é sinalizado para verificar, não erro direto.",params:{hora:18},texto:"Quem entra de madrugada paga a diária das 18h do dia anterior: check-in na observação 1 dia antes do sistema é exceção e deve ser verificada."},
  {id:"fechados-fora-lista",titulo:"Fechados fora da lista geral são ignorados",efeito:"Pagamento de apartamento já fechado, que não está na lista geral, não gera alerta.",texto:"Pagamentos em apartamentos já fechados, fora da lista geral, são ignorados."},
  {id:"horarios-prioridade",titulo:"Check-in 14h, checkout 12h: prioridade para quem sai hoje",efeito:"Alerta de pagamento de quem faz checkout hoje sobe para o topo da auditoria com o selo de cobrar antes da saída.",params:{checkinHora:14,checkoutHora:12},texto:"Check-in às 14h e checkout às 12h. Priorizar na auditoria o pagamento não resolvido de quem faz checkout no dia: cobrar antes da saída."},
+ {id:"entrada-antecipada",titulo:"Entrada antecipada: números são apartamentos",efeito:"\"ENTRADA ANTECIPADA 121 122 123 124\" lista os apartamentos com check-in antecipado; esses números nunca viram valor/dinheiro nem alerta de caixa.",texto:"\"ENTRADA ANTECIPADA\" seguida de números: os números são os apartamentos com check-in antecipado, nunca valor em dinheiro. Não gerar alerta de caixa por isso."},
  {id:"alerta-nao-duplicar",titulo:"Alerta nunca duplica",efeito:"O mesmo problema no mesmo apartamento aparece uma vez só na auditoria.",texto:"Nunca duplicar alerta do mesmo apartamento e do mesmo problema."}
 ];
 var regrasPublicadas = null; /* {itens:[...]} vindo do servidor, ou null = padrões */
@@ -2994,7 +2995,7 @@ function issState(n){
 }
 function normObs(t){return norm(t).replace(/\(\s*%\s*\)/g,"%").replace(/por\s*cento|porcento|pct/g,"%").replace(/(\d)\s*%/g,"$1%")}
 function parseObs(t){
-  var n=normObs(t),r={price:null,nights:null,iss:null,occ:null},m=n.match(/r\$\s*(\d[\d.,]*)/);
+  var n=normObs(t);if(regraOn("entrada-antecipada"))n=n.replace(/entrada antecipada(?:\s+\d{2,4})+/g,'entrada antecipada');var r={price:null,nights:null,iss:null,occ:null},m=n.match(/r\$\s*(\d[\d.,]*)/);
   var tm=n.match(/\btrf\s*(?:r\$)?\s*(\d[\d.,]*)/);
   if(tm)r.price=num(tm[1]);
   else if(m)r.price=num(m[1]);
@@ -3321,7 +3322,7 @@ function analyse(rec){
   var ov=[],osrc=ob?ob:rest,orx=ob?/r\$\s*(\d[\d.]*(?:,\d{1,2})?)|(\d{1,3}(?:\.\d{3})*,\d{2})/gi:/r\$\s*(\d[\d.]*(?:,\d{1,2})?)/gi,om;
   while((om=orx.exec(osrc))){var ovv=num(om[1]||om[2]);if(ovv>=10)ov.push(ovv)}
   if(price!=null){for(var oq=ov.length-1;oq>=0;oq--){if(Math.abs(ov[oq]-price)<.005){ov.splice(oq,1);break}}}
-  return {ov:ov,pd1:inf.pd1,pm1:inf.pm1,issPct:inf.issPct,ne:inf.ne,pn:inf.pn,adi:adi,adiKw:adiKw,direct:regraOn("pagamento-direto-caixa")&&DIRECT.test(norm(rec.text))&&!DIROUT.test(norm(rec.text)),directOut:regraOn("vale-checkout")&&DIROUT.test(norm(rec.text)),price:price,iss:inf.iss,nights:inf.nights,occ:inf.occ,occRep:mi>=0?occOf(pre):null,lanc:toks,
+  return {ov:ov,pd1:inf.pd1,pm1:inf.pm1,issPct:inf.issPct,ne:inf.ne,pn:inf.pn,adi:adi,adiKw:adiKw,direct:regraOn("pagamento-direto-caixa")&&DIRECT.test(norm(rec.text))&&!DIROUT.test(norm(rec.text))&&!(regraOn("vale-checkout")&&/\bvale\b/.test(norm(rec.text))),directOut:regraOn("vale-checkout")&&(DIROUT.test(norm(rec.text))||/\bvale\b/.test(norm(rec.text))),price:price,iss:inf.iss,nights:inf.nights,occ:inf.occ,occRep:mi>=0?occOf(pre):null,lanc:toks,
     ds:dsOf(pre)};
 }
 
@@ -4192,7 +4193,7 @@ function initTarifas(){
   el.onchange=function(e){var fs=Array.prototype.slice.call(e.target.files||[]);e.target.value="";if(fs.length)lerArquivoTarifas(fs[0])};
 }
 
-window.__regrasAuditoria={parseObs:parseObs,auditRecs:auditRecs,setRecs:function(r){recs=r},ocupacaoDaLista:ocupacaoDaLista,setListaTexto:function(t){qSlots.lista={name:'ficticio',cells:[],text:t}},setCxDate:function(d){cxDate=d}};
+window.__regrasAuditoria={parseObs:parseObs,auditRecs:auditRecs,analyse:analyse,setRecs:function(r){recs=r},ocupacaoDaLista:ocupacaoDaLista,setListaTexto:function(t){qSlots.lista={name:'ficticio',cells:[],text:t}},setCxDate:function(d){cxDate=d}};
 return {init:initAuditoria,initTarifas:initTarifas,payload:payloadAuditoria,
   enviarArquivos:function(files){return quick(files)},
   estado:function(){
@@ -5490,22 +5491,24 @@ caixa.querySelector('#pdv-fechar').addEventListener('click',function(){fecharPai
 function abrirPainel(){if(!ehDev()||emSimulador)return;caixa.classList.add('aberto');mostrar('status');}
 function fecharPainel(){caixa.classList.remove('aberto');}
 function centro(html){centroEl.innerHTML=html;}
+var mostrarSeq=0;function centroTk(tk,html){if(tk===mostrarSeq)centro(html);}
 function card(v,s){return '<div class="pdv-card"><b>'+esc(v)+'</b><span>'+esc(s)+'</span></div>';}
 async function mostrar(sec){
   if(!ehDev())return;
+  var meuTk=++mostrarSeq;
   menuEl.querySelectorAll('button').forEach(function(b){b.classList.toggle('ativo',b.dataset.pdv===sec);});
   centro('<p>Carregando…</p>');
-  try{await secoes[sec]();}catch(e){centro('<h2>Erro</h2><p>'+esc(e.message||e)+'</p>');}
+  try{await secoes[sec](meuTk);}catch(e){centroTk(meuTk,'<h2>Erro</h2><p>'+esc(e.message||e)+'</p>');}
 }
 async function configPublicada(){var r=await direto('getConfig',{});return r.config||null;}
 var secoes={
-status:async function(){
+status:async function(tk){
   var ping=null,erros=null,publicado=null;
   try{ping=await direto('ping',{});}catch(e){}
   try{erros=await direto('listErros',{});}catch(e){}
   try{publicado=await configPublicada();}catch(e){}
   var online=(ping&&ping.online)||[];
-  centro('<h2>Status do sistema</h2><p class="meta">Versão roxa · API Supabase Edge, 0 Apps Script. Tempos medidos nesta tela (clique → resposta).</p><div class="pdv-cards">'
+  centroTk(tk,'<h2>Status do sistema</h2><p class="meta">Versão roxa · API Supabase Edge, 0 Apps Script. Tempos medidos nesta tela (clique → resposta).</p><div class="pdv-cards">'
     +card('versão roxa','versão desta tela')+card(online.length,'online agora')
     +card(erros&&erros.erros?erros.erros.length:'—','erros recentes')
     +card(tempos.login!=null?tempos.login+' ms':'—','login (auth)')
@@ -5515,11 +5518,11 @@ status:async function(){
     +(online.length?online.map(function(o){return '<div class="pdv-item">● '+esc(o.nome||o.login)+' <small>'+esc(o.login)+'</small></div>';}).join(''):'<div class="pdv-item">Ninguém detectado agora.</div>')
     +'</div>');
 },
-suporte:async function(){
+suporte:async function(tk){
   var publicado=null;try{publicado=await configPublicada();}catch(e){}
   var s={};try{s=JSON.parse(localStorage.getItem('pdv-suporte-rascunho')||'null')||(publicado&&publicado.suporte)||{};}catch(e){s=(publicado&&publicado.suporte)||{};}
   function campo(id,rot,val){return '<label style="display:block;margin:10px 0">'+rot+'<input id="'+id+'" value="'+esc(val||'')+'" style="width:100%;box-sizing:border-box;margin-top:4px"></label>';}
-  centro('<h2>Suporte / contatos — rascunho → Publicar</h2><p class="meta">Salvar guarda <b>rascunho local</b> neste aparelho. <b>Publicar</b> vale para todo o sistema (preserva tema/editor já publicados). Não coloque senhas ou segredos aqui.</p>'
+  centroTk(tk,'<h2>Suporte / contatos — rascunho → Publicar</h2><p class="meta">Salvar guarda <b>rascunho local</b> neste aparelho. <b>Publicar</b> vale para todo o sistema (preserva tema/editor já publicados). Não coloque senhas ou segredos aqui.</p>'
     +campo('sup-nome','Nome do suporte',s.nome)+campo('sup-tel','Telefone',s.telefone)
     +campo('sup-whats','WhatsApp (com DDI/DDD)',s.whatsapp)+campo('sup-email','E-mail',s.email)+campo('sup-msg','Mensagem',s.mensagem)
     +'<div class="pdv-acoes"><button type="button" class="btn ghost" id="sup-salvar">Salvar rascunho</button><button type="button" class="btn" id="sup-publicar">🚀 Publicar suporte para todos</button></div><p id="sup-msg2" class="meta"></p>');
@@ -5536,7 +5539,7 @@ suporte:async function(){
     }catch(e){m.textContent='❌ Não publicou: '+(e.message||e);}
   });
 },
-regras:async function(){
+regras:async function(tk){
   await carregarRegras(true);
   var lista=regrasMescladas();
   var pub=regrasPublicadas&&regrasPublicadas.itens&&regrasPublicadas.itens.length;
@@ -5546,7 +5549,7 @@ regras:async function(){
       return '<label style="display:inline-block;margin:6px 12px 0 0;font-size:13px">'+esc(rot)+' <input type="number" min="0" max="100" step="any" data-regra-param="'+esc(r.id)+'|'+esc(k)+'" value="'+esc(r.params[k])+'" style="width:76px;padding:7px 9px"></label>';
     }).join('');
   }
-  centro('<h2>📜 Regras da auditoria</h2><p class="meta">Todas as regras que a auditoria usa, do jeito que o Chefe ditou. '
+  centroTk(tk,'<h2>📜 Regras da auditoria</h2><p class="meta">Todas as regras que a auditoria usa, do jeito que o Chefe ditou. '
     +'Edite o texto, desligue o que não vale mais e toque em <b>Publicar regras para todos</b>: grava no servidor (só o developer publica) '
     +'e a auditoria de todo mundo passa a respeitar. '+(pub?'Hoje valem as regras <b>publicadas</b> no servidor.':'Hoje ainda valem os <b>padrões</b> do sistema (nada publicado).')+'</p>'
     +'<div class="pdv-lista" id="pdv-regras-lista">'
@@ -5610,16 +5613,16 @@ regras:async function(){
     });
   });
 },
-cadastros:async function(){
+cadastros:async function(tk){
   var ping=await direto('ping',{});var perfis=ping.perfis||null;
-  centro('<h2>Cadastros / perfis</h2><p class="meta">Perfis reais e presença. Editar cadastros é na tela de Cadastros: como developer, criar/conceder admin, gerencial ou todas as permissões <b>grava de verdade</b> (só você pode); o plantão continua sandbox.</p><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-ir-cad">Abrir Cadastros / perfis</button></div><div class="pdv-lista">'
+  centroTk(tk,'<h2>Cadastros / perfis</h2><p class="meta">Perfis reais e presença. Editar cadastros é na tela de Cadastros: como developer, criar/conceder admin, gerencial ou todas as permissões <b>grava de verdade</b> (só você pode); o plantão continua sandbox.</p><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-ir-cad">Abrir Cadastros / perfis</button></div><div class="pdv-lista">'
     +(perfis?perfis.map(function(p){return '<div class="pdv-item">'+(p.online?'● ':'○ ')+esc(p.nome||p.login)+' <small>'+esc(p.login)+' · '+esc(p.perfil||'plantonista')+(p.ultimo_em?' · último acesso '+esc(fmt(p.ultimo_em)):'')+'</small></div>';}).join(''):'<div class="pdv-item">Sem perfis retornados (este login não tem Cadastros marcado).</div>')
     +'</div>');
   centroEl.querySelector('#pdv-ir-cad').addEventListener('click',function(){fecharPainel();go('tipos');});
 },
-logs:async function(){
+logs:async function(tk){
   var r=await direto('listErros',{});var erros=r.erros||[];
-  centro('<h2>Logs / erros</h2><input type="search" id="pdv-log-filtro" placeholder="Filtrar erros…" style="width:100%;box-sizing:border-box"><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-log-limpar">Limpar erros</button></div><p class="meta" id="pdv-log-msg"></p><div class="pdv-lista" id="pdv-log-lista"></div>');
+  centroTk(tk,'<h2>Logs / erros</h2><input type="search" id="pdv-log-filtro" placeholder="Filtrar erros…" style="width:100%;box-sizing:border-box"><div class="pdv-acoes"><button type="button" class="btn ghost" id="pdv-log-limpar">Limpar erros</button></div><p class="meta" id="pdv-log-msg"></p><div class="pdv-lista" id="pdv-log-lista"></div>');
   function desenhar(f){var lista=erros.filter(function(e){return !f||JSON.stringify(e).toLowerCase().indexOf(f.toLowerCase())>=0;});
     centroEl.querySelector('#pdv-log-lista').innerHTML=lista.length?lista.map(function(e){return '<div class="pdv-item">'+esc(e.mensagem||e.msg||e.erro||JSON.stringify(e))+'<br><small>'+esc(e.codigo||'')+' '+esc(e.quando||e.data||'')+' '+esc(e.login||e.usuario||'')+' '+esc(e.tela||e.view||e.arquivo||'')+'</small></div>';}).join(''):'<div class="pdv-item">Nenhum erro encontrado.</div>';}
   desenhar('');
@@ -5631,9 +5634,9 @@ logs:async function(){
     if(!(res&&res.sandbox))mostrar('logs');
   });
 },
-testes:async function(){
+testes:async function(tk){
   var testes=(S.itens||[]).filter(function(i){return /\[DEV TESTE\]/i.test(String(i.nota||'')+' '+String(i.descricao||''));});
-  centro('<h2>Limpar testes</h2><p class="meta">Exclui <b>somente</b> registros marcados [DEV TESTE]. Nada da operação é tocado.</p><div class="pdv-cards">'+card(testes.length,'registros [DEV TESTE]')+'</div><div class="pdv-acoes"><button type="button" class="btn" id="pdv-limpar">Limpar meus testes marcados</button></div><p class="meta" id="pdv-testes-msg"></p>');
+  centroTk(tk,'<h2>Limpar testes</h2><p class="meta">Exclui <b>somente</b> registros marcados [DEV TESTE]. Nada da operação é tocado.</p><div class="pdv-cards">'+card(testes.length,'registros [DEV TESTE]')+'</div><div class="pdv-acoes"><button type="button" class="btn" id="pdv-limpar">Limpar meus testes marcados</button></div><p class="meta" id="pdv-testes-msg"></p>');
   centroEl.querySelector('#pdv-limpar').addEventListener('click',async function(){
     if(!testes.length){centroEl.querySelector('#pdv-testes-msg').textContent='Nenhum registro marcado [DEV TESTE] encontrado.';return;}
     if(!await confirmar('Excluir somente '+testes.length+' registro(s) marcado(s) [DEV TESTE]?'))return;
@@ -5646,19 +5649,19 @@ testes:async function(){
     finally{liberandoLimpeza=false;}
   });
 },
-vercomo:async function(){
-  centro('<h2>Ver como — somente leitura</h2><p class="meta">Esconde as ferramentas de developer nesta tela e bloqueia cliques na operação até sair. Nada é gravado.</p><div class="pdv-acoes"><button type="button" class="btn ghost" data-ver="Admin">Ver como Admin</button><button type="button" class="btn ghost" data-ver="Plantonista">Ver como Plantonista</button></div>');
+vercomo:async function(tk){
+  centroTk(tk,'<h2>Ver como — somente leitura</h2><p class="meta">Esconde as ferramentas de developer nesta tela e bloqueia cliques na operação até sair. Nada é gravado.</p><div class="pdv-acoes"><button type="button" class="btn ghost" data-ver="Admin">Ver como Admin</button><button type="button" class="btn ghost" data-ver="Plantonista">Ver como Plantonista</button></div>');
   centroEl.querySelectorAll('[data-ver]').forEach(function(b){b.addEventListener('click',function(){verComo(b.dataset.ver);});});
 },
-dispositivos:async function(){
-  centro('<h2>Simular dispositivos</h2><p class="meta">Mostra o <b>layout de verdade</b> de cada aparelho, na largura e altura reais dele — aqui na sua tela ele só <b>diminui de escala</b> para caber, sem virar outro layout. Dentro da moldura você já entra logado e continua no sandbox: nada grava no oficial.</p><div class="pdv-sim-grade">'
+dispositivos:async function(tk){
+  centroTk(tk,'<h2>Simular dispositivos</h2><p class="meta">Mostra o <b>layout de verdade</b> de cada aparelho, na largura e altura reais dele — aqui na sua tela ele só <b>diminui de escala</b> para caber, sem virar outro layout. Dentro da moldura você já entra logado e continua no sandbox: nada grava no oficial.</p><div class="pdv-sim-grade">'
     +DISPOSITIVOS.map(function(d){return '<button type="button" data-sim="'+d.id+'"><b>'+d.icone+' '+d.nome+'</b><span>'+d.w+' × '+d.h+' px · toque para ver</span></button>';}).join('')
     +'</div><div class="pdv-acoes"><button type="button" class="btn" id="pdv-sim-normal">↩ Voltar ao normal</button></div><p class="meta" id="pdv-sim-msg"></p>');
   centroEl.querySelectorAll('[data-sim]').forEach(function(b){b.addEventListener('click',function(){abrirSimulador(b.dataset.sim);});});
   centroEl.querySelector('#pdv-sim-normal').addEventListener('click',function(){fecharSimulador();centroEl.querySelector('#pdv-sim-msg').textContent='Tela normal, sem simulação.';});
 },
-sandbox:async function(){
-  centro('<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Cadastros</b> (criar/conceder admin, gerencial ou todas — só o developer), <b>Publicar</b> suporte/configuração, <b>Regras da auditoria</b> e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
+sandbox:async function(tk){
+  centroTk(tk,'<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Cadastros</b> (criar/conceder admin, gerencial ou todas — só o developer), <b>Publicar</b> suporte/configuração, <b>Regras da auditoria</b> e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
     +card('ativo','sandbox do plantão')
     +card(tempos.login!=null?tempos.login+' ms':'—','login medido')
     +card(tempos.all!=null?tempos.all+' ms':'—','pós-login medido')+'</div>');
