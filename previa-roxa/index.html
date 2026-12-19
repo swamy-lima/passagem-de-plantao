@@ -1046,6 +1046,17 @@ var REGRAS_CATALOGO = [
  {id:"alerta-nao-duplicar",titulo:"Alerta nunca duplica",efeito:"O mesmo problema no mesmo apartamento aparece uma vez só na auditoria.",texto:"Nunca duplicar alerta do mesmo apartamento e do mesmo problema."}
 ];
 var regrasPublicadas = null; /* {itens:[...]} vindo do servidor, ou null = padrões */
+/* Ocupação (19/12): total de UHs do hotel. Padrão 106 (informado pelo
+   Chefe); o developer edita em Painel Developer > Ocupação e publica:
+   grava no servidor (api_config.ocupacao) e vale para todos. */
+var TOTAL_UHS_PADRAO = 106;
+var ocupacaoPublicada = null, ocupacaoConfigTentou = false;
+try { ocupacaoPublicada = JSON.parse(localStorage.getItem("ocupacao-total-uhs-v1") || "null"); } catch (e) {}
+function totalUhs() {
+  var n = ocupacaoPublicada ? Number(ocupacaoPublicada.total_uhs) : NaN;
+  return (isFinite(n) && n > 0) ? Math.trunc(n) : TOTAL_UHS_PADRAO;
+}
+
 try { regrasPublicadas = JSON.parse(localStorage.getItem("regras-auditoria-publicadas-v1") || "null"); } catch (e) {}
 function regrasMescladas() {
   var pub = {};
@@ -1081,10 +1092,17 @@ async function carregarRegras(forcar) {
     var j = await r.json();
     if (j && j.ok) {
       regrasPublicadas = (j.config && j.config.regras) || null;
+      ocupacaoPublicada = (j.config && j.config.ocupacao) || null;
+      ocupacaoConfigTentou = true;
       try { localStorage.setItem("regras-auditoria-publicadas-v1", JSON.stringify(regrasPublicadas)); } catch (e) {}
+      try { localStorage.setItem("ocupacao-total-uhs-v1", JSON.stringify(ocupacaoPublicada)); } catch (e) {}
     }
   } catch (e) { /* sem rede: ficam os padrões ou a última cópia deste aparelho */ }
   aplicarRegrasNaTela();
+  /* total novo publicado: redesenha o painel (nunca com o Developer aberto) */
+  try { var pdv = document.getElementById("pdv");
+    if (typeof S !== "undefined" && S.view === "painel" && typeof render === "function" && !(pdv && pdv.classList.contains("aberto"))) render("painel");
+  } catch (e) {}
   return regrasMescladas();
 }
 function dedupeIssues(lista) {
@@ -2160,7 +2178,7 @@ function ocupacaoUltima() {
   /* mesma data: vale a que tem livres/total (listagem completa) */
   let melhor = null;
   todas.forEach(o => { if (!melhor || o.data > melhor.data ||
-    (o.data === melhor.data && o.total != null && melhor.total == null)) melhor = o; });
+    (o.data === melhor.data && o.saindo != null && melhor.saindo == null)) melhor = o; });
   return melhor;
 }
 async function carregarOcupacao() {
@@ -2175,20 +2193,22 @@ async function carregarOcupacao() {
 }
 function ocupacaoCardHtml() {
   if (ocupacaoServidor === null) setTimeout(carregarOcupacao, 60);
+  if (!ocupacaoConfigTentou) { ocupacaoConfigTentou = true; setTimeout(function () { carregarRegras(); }, 60); }
+  const total = totalUhs();
   const o = ocupacaoUltima();
   if (!o) return '<section class="card feed-ocupacao"><p class="lbl">Ocupação do hotel</p>' +
-    '<div class="ocup-linha">Sem auditoria salva ainda.</div>' +
-    '<div class="ocup-meta">Envie os PDFs na Auditoria (lista geral com livres/ocupados + fechamento) e a ocupação aparece aqui, atualizada a cada auditoria.</div></section>';
-  const completo = o.total != null && o.total > 0 && o.livres != null;
-  const pct = completo ? Math.round(o.ocupados / o.total * 100) : null;
+    '<div class="ocup-linha">Sem auditoria salva ainda. Total do hotel: <b>' + total + '</b> UHs.</div>' +
+    '<div class="ocup-meta">Envie os PDFs na Auditoria (lista geral + fechamento) e a ocupação aparece aqui, atualizada a cada auditoria.</div></section>';
+  const livres = Math.max(0, total - o.ocupados);
+  const pct = Math.round(o.ocupados / total * 100);
   return '<section class="card feed-ocupacao"><p class="lbl">Ocupação do hotel</p>' +
-    '<div class="ocup-topo">' + (pct != null ? '<span class="ocup-pct">' + pct + '%</span>' : '') +
-    '<span class="ocup-fracao">' + o.ocupados + (completo ? ' de ' + o.total : '') + ' UHs ocupadas</span></div>' +
-    (pct != null ? '<div class="ocup-barra"><i style="width:' + Math.min(100, pct) + '%"></i></div>' : '') +
-    '<div class="ocup-linha">' +
-    (completo ? '<b>' + o.livres + '</b> livres · ' : 'Livres/total não vieram na listagem salva — reenvie a auditoria com a listagem livres/ocupados. ') +
-    (o.saindo != null ? '<b>' + o.saindo + '</b> saindo hoje (checkout ' + fmt(o.data) + ')' : '') + '</div>' +
-    '<div class="ocup-meta">Da auditoria de ' + fmt(o.data) + (o.plantonista ? ' · ' + esc(o.plantonista) : '') + ' · atualiza a cada auditoria salva.</div></section>';
+    '<div class="ocup-topo"><span class="ocup-pct">' + pct + '%</span>' +
+    '<span class="ocup-fracao">' + o.ocupados + ' de ' + total + ' UHs ocupadas</span></div>' +
+    '<div class="ocup-barra"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+    '<div class="ocup-linha"><b>' + livres + '</b> livres' +
+    (o.saindo != null ? ' · <b>' + o.saindo + '</b> saindo hoje (checkout ' + fmt(o.data) + ')' : '') + '</div>' +
+    '<div class="ocup-meta">Da auditoria de ' + fmt(o.data) + (o.plantonista ? ' · ' + esc(o.plantonista) : '') +
+    ' · total de ' + total + ' UHs (editável no Painel Developer &gt; Ocupação) · atualiza a cada auditoria salva.</div></section>';
 }
 
 function painel() {
@@ -3779,20 +3799,11 @@ function ocupacaoDaLista(){
   }
   secao(/\b(livres|vagos|disponiveis)\s*[:\-]/);
   secao(/\b(ocupados|hospedados)\s*[:\-]/);
-  /* resumo com contagens explícitas */
-  function contagem(re){var m=n.match(re);return m?parseInt(m[1],10):null}
-  var livresTxt=contagem(/\b(?:livres|vagos|disponiveis)\b[^0-9]{0,16}(\d{1,3})\b(?!\s*\/)/);
-  var ocupTxt=contagem(/\b(?:ocupados|hospedados)\b[^0-9]{0,16}(\d{1,3})\b(?!\s*\/)/);
-  var totalTxt=contagem(/\btotal\s*(?:de\s*)?(?:uhs|apartamentos|aptos|quartos)?\s*[:=]?\s*(\d{1,3})\b/);
   var livresList=Object.keys(livresMap).filter(function(a){return !ocupadosMap[a]});
-  var livres=livresList.length?livresList.length:(livresTxt!=null?livresTxt:null);
-  var total=null;
-  if(totalTxt!=null&&totalTxt>=ocupados)total=totalTxt;
-  else if(livres!=null)total=ocupados+livres;
-  if(total!=null&&livres==null)livres=total-ocupados;
-  if(livres!=null&&total!=null&&ocupados+livres!==total){ /* listagem inconsistente: não inventa */
-    if(livresList.length){total=ocupados+livres}else{livres=null;total=null}
-  }
+  /* total do hotel: 106 padrão (Chefe, 19/12) ou o publicado pelo developer;
+     livres = total - ocupados. A listagem não muda o total. */
+  var total=totalUhs();
+  var livres=Math.max(0,total-ocupados);
   /* saindo hoje: checkout na data da auditoria (mesma regra do selo Sai hoje) */
   var ref=lastSb?lastSb.date:cxDate,saindo=null;
   if(ref&&recs.length){
@@ -4193,7 +4204,7 @@ function initTarifas(){
   el.onchange=function(e){var fs=Array.prototype.slice.call(e.target.files||[]);e.target.value="";if(fs.length)lerArquivoTarifas(fs[0])};
 }
 
-window.__regrasAuditoria={parseObs:parseObs,auditRecs:auditRecs,analyse:analyse,setRecs:function(r){recs=r},ocupacaoDaLista:ocupacaoDaLista,setListaTexto:function(t){qSlots.lista={name:'ficticio',cells:[],text:t}},setCxDate:function(d){cxDate=d}};
+window.__regrasAuditoria={parseObs:parseObs,auditRecs:auditRecs,analyse:analyse,setRecs:function(r){recs=r},ocupacaoDaLista:ocupacaoDaLista,setListaTexto:function(t){qSlots.lista={name:'ficticio',cells:[],text:t}},setCxDate:function(d){cxDate=d},totalUhs:totalUhs,setTotalUhs:function(n){ocupacaoPublicada=n==null?null:{total_uhs:n}}};
 return {init:initAuditoria,initTarifas:initTarifas,payload:payloadAuditoria,
   enviarArquivos:function(files){return quick(files)},
   estado:function(){
@@ -5483,7 +5494,7 @@ setMe=function(){setMeOriginal();aplicar();};
 var caixa=document.createElement('div');caixa.id='pdv';
 caixa.innerHTML='<div id="pdv-caixa"><div id="pdv-faixa"><span>🛠️ SANDBOX DEVELOPER — dados do plantão não gravam no oficial · alterações só valem para todos após Publicar</span><button type="button" id="pdv-fechar" class="pdv-btn2">Fechar ✕</button></div><div id="pdv-corpo"><nav id="pdv-menu"></nav><main id="pdv-centro"></main></div></div>';
 document.body.appendChild(caixa);
-var ITENS=[['status','📊 Status'],['regras','📜 Regras da auditoria'],['suporte','🆘 Suporte / Publicar'],['cadastros','👥 Cadastros / perfis'],['logs','🧾 Logs / erros'],['testes','🧪 Limpar testes'],['vercomo','👁 Ver como (leitura)'],['dispositivos','📱 Simular dispositivos'],['sandbox','🛡 Sandbox']];
+var ITENS=[['status','📊 Status'],['regras','📜 Regras da auditoria'],['ocupacao','🏨 Ocupação / total UHs'],['suporte','🆘 Suporte / Publicar'],['cadastros','👥 Cadastros / perfis'],['logs','🧾 Logs / erros'],['testes','🧪 Limpar testes'],['vercomo','👁 Ver como (leitura)'],['dispositivos','📱 Simular dispositivos'],['sandbox','🛡 Sandbox']];
 var menuEl=caixa.querySelector('#pdv-menu'),centroEl=caixa.querySelector('#pdv-centro');
 menuEl.innerHTML=ITENS.map(function(i){return '<button type="button" data-pdv="'+i[0]+'">'+i[1]+'</button>';}).join('');
 menuEl.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){mostrar(b.dataset.pdv);});});
@@ -5517,6 +5528,39 @@ status:async function(tk){
     +'</div><h3>Online agora</h3><div class="pdv-lista">'
     +(online.length?online.map(function(o){return '<div class="pdv-item">● '+esc(o.nome||o.login)+' <small>'+esc(o.login)+'</small></div>';}).join(''):'<div class="pdv-item">Ninguém detectado agora.</div>')
     +'</div>');
+},
+ocupacao:async function(tk){
+  await carregarRegras(true);
+  var atual=totalUhs(), publicado=!!(ocupacaoPublicada&&ocupacaoPublicada.total_uhs);
+  centroTk(tk,'<h2>🏨 Ocupação do hotel</h2><p class="meta">Total de apartamentos (UHs) do hotel, usado no card <b>Ocupação do hotel</b> do painel: '
+    +'livres = total − ocupados da última auditoria, % = ocupados ÷ total, e saindo hoje vem do checkout da auditoria. '
+    +'Padrão do sistema: <b>'+TOTAL_UHS_PADRAO+' UHs</b> (informado pelo Chefe em 19/12/2026). '
+    +(publicado?'Hoje vale o total <b>publicado</b> no servidor.':'Hoje vale o <b>padrão</b> (nada publicado ainda).')+'</p>'
+    +'<label style="display:block;margin:12px 0">Total de UHs do hotel'
+    +'<input id="ocup-total" type="number" min="1" max="1000" step="1" value="'+atual+'" style="width:160px;box-sizing:border-box;margin-top:4px;display:block"></label>'
+    +'<div class="pdv-acoes"><button type="button" class="btn" id="ocup-publicar">🚀 Publicar total para todos</button>'
+    +'<button type="button" class="btn ghost" id="ocup-padrao">↩ Voltar ao padrão ('+TOTAL_UHS_PADRAO+')</button></div>'
+    +'<p id="ocup-msg" class="meta"></p>');
+  async function publicarTotal(n,msgOk){
+    if(!await confirmar('Publicar total de '+n+' UHs para todo o sistema? O card de ocupação passa a usar esse total.'))return;
+    var m=centroEl.querySelector('#ocup-msg');m.textContent='Publicando…';
+    try{
+      var res=await direto('saveConfig',{config:{ocupacao:{total_uhs:n}}});
+      ocupacaoPublicada={total_uhs:n};ocupacaoConfigTentou=true;
+      try{localStorage.setItem('ocupacao-total-uhs-v1',JSON.stringify(ocupacaoPublicada));}catch(e){}
+      await mostrar('ocupacao');
+      var m2=centroEl.querySelector('#ocup-msg');
+      if(m2)m2.textContent='✅ '+msgOk+' em '+new Date(res.publicadoEm).toLocaleString('pt-BR')+'.';
+    }catch(e){m.textContent='❌ Não publicou: '+(e.message||e);}
+  }
+  centroEl.querySelector('#ocup-publicar').addEventListener('click',function(){
+    var n=Math.trunc(Number(centroEl.querySelector('#ocup-total').value));
+    if(!isFinite(n)||n<1||n>1000){centroEl.querySelector('#ocup-msg').textContent='❌ Total inválido: informe um número de 1 a 1000.';return;}
+    publicarTotal(n,'Total de '+n+' UHs publicado');
+  });
+  centroEl.querySelector('#ocup-padrao').addEventListener('click',function(){
+    publicarTotal(TOTAL_UHS_PADRAO,'Padrão de '+TOTAL_UHS_PADRAO+' UHs publicado');
+  });
 },
 suporte:async function(tk){
   var publicado=null;try{publicado=await configPublicada();}catch(e){}
