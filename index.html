@@ -1011,6 +1011,80 @@ aside{height:calc(100dvh - 36px)}
 <div id="toast"></div>
 <script>
 const API_URL = 'https://ubdcwonaxtwlpdtdlrtd.supabase.co/functions/v1/passagem-api'; // OFICIAL 19/12: API Supabase Edge (produção), sem Apps Script
+
+/* ===== 19/12/2026: Regras da auditoria (Painel Developer > Regras) =====
+   Catálogo padrão no código; o developer edita/desativa e Publica: grava no
+   servidor (api_config, só developer) e a auditoria de todos respeita.
+   Sem publicação (ou sem rede), valem os padrões abaixo, todos ativos. */
+var REGRAS_CATALOGO = [
+ {id:"vale-checkout",titulo:"Vale pagamento no checkout",efeito:"Quem está marcado para pagar no checkout não é cobrado antes; a cobrança é conferida na saída.",texto:"Pagamento direto no check-out vale: não exigir lançamento no caixa antes da saída; conferir o pagamento no checkout."},
+ {id:"iss",titulo:"ISS da observação",efeito:"Controla somar/não cobrar/incluso e o percentual padrão quando a observação não traz o número.",params:{issPadrao:5},texto:"\"+5%\", \"+5\", \"+ISS\" ou \"mais ISS\" = somar o ISS à diária. \"Sem ISS\" = não cobrar. \"Já com ISS\" = já está incluso no valor. Sem percentual escrito, o padrão é 5%."},
+ {id:"diaria-observacao",titulo:"Diária da observação vale para o apartamento",efeito:"A diária escrita numa observação (ex.: TRF 555) é usada para conferir o apartamento inteiro.",texto:"A diária da observação (ex.: \"TRF 555\") vale para todo o apartamento, não só para aquele hóspede."},
+ {id:"mesma-entrada",titulo:"Mesma entrada, mesma conta (soma)",efeito:"Hóspedes do mesmo apartamento com a mesma entrada são somados como uma conta só.",texto:"Mesma entrada no mesmo apartamento = mesma conta: os valores somam."},
+ {id:"titular-recente",titulo:"Entradas diferentes: titular é o check-in mais recente",efeito:"Com entradas diferentes no mesmo apartamento, só a conta do titular (entrada mais recente) é conferida; não soma com as outras.",texto:"Entradas diferentes no mesmo apartamento não somam: o titular da conta é quem fez check-in mais recente."},
+ {id:"hos-nnn",titulo:"Caixa: \"Hós NNN\" é o apartamento",efeito:"No fechamento do caixa, \"Hós\" seguido de número é o número do apartamento; os valores são por hóspede.",texto:"No caixa, \"Hós NNN\" significa o apartamento NNN, e os valores são por hóspede."},
+ {id:"faturado-voucher",titulo:"Faturado paga no fim e confere o voucher",efeito:"Faturado não é cobrado agora; entra na lista de vouchers para conferir e, se saiu no dia, é sinalizado.",texto:"\"Faturar/faturado/faturamento\" = não cobrar agora, paga no fim da estadia. Conferir o voucher anexo na reserva. Faturado que saiu no dia tem que ser sinalizado."},
+ {id:"uso-casa",titulo:"Uso da casa nunca cobra",efeito:"Apartamento de uso da casa com qualquer cobrança vira divergência.",texto:"\"Uso da casa\" nunca pode ter cobrança."},
+ {id:"pagamento-direto-caixa",titulo:"Pagamento direto exige lançamento no caixa",efeito:"Check-in do dia com pagamento direto precisa aparecer no caixa do dia.",texto:"Pagamento direto exige lançamento no caixa quando o check-in é no dia. \"Pagamento direto no check-out\" não exige."},
+ {id:"caixa-checkins-data",titulo:"Caixa só confere check-ins da data",efeito:"A conferência do caixa olha só quem fez check-in na data do fechamento.",texto:"O caixa só é conferido para os check-ins da data do fechamento."},
+ {id:"acima-consumo",titulo:"Acima do esperado pode ser consumo",efeito:"Valor acima do esperado não vira problema; só abaixo do esperado é divergência.",texto:"Valor acima do esperado pode ser consumo; só valor abaixo do esperado é problema."},
+ {id:"madrugada",titulo:"Madrugada paga diária das 18h do dia anterior",efeito:"Check-in na observação 1 dia antes do sistema é exceção da madrugada e é sinalizado para verificar, não erro direto.",params:{hora:18},texto:"Quem entra de madrugada paga a diária das 18h do dia anterior: check-in na observação 1 dia antes do sistema é exceção e deve ser verificada."},
+ {id:"fechados-fora-lista",titulo:"Fechados fora da lista geral são ignorados",efeito:"Pagamento de apartamento já fechado, que não está na lista geral, não gera alerta.",texto:"Pagamentos em apartamentos já fechados, fora da lista geral, são ignorados."},
+ {id:"horarios-prioridade",titulo:"Check-in 14h, checkout 12h: prioridade para quem sai hoje",efeito:"Alerta de pagamento de quem faz checkout hoje sobe para o topo da auditoria com o selo de cobrar antes da saída.",params:{checkinHora:14,checkoutHora:12},texto:"Check-in às 14h e checkout às 12h. Priorizar na auditoria o pagamento não resolvido de quem faz checkout no dia: cobrar antes da saída."},
+ {id:"alerta-nao-duplicar",titulo:"Alerta nunca duplica",efeito:"O mesmo problema no mesmo apartamento aparece uma vez só na auditoria.",texto:"Nunca duplicar alerta do mesmo apartamento e do mesmo problema."}
+];
+var regrasPublicadas = null; /* {itens:[...]} vindo do servidor, ou null = padrões */
+try { regrasPublicadas = JSON.parse(localStorage.getItem("regras-auditoria-publicadas-v1") || "null"); } catch (e) {}
+function regrasMescladas() {
+  var pub = {};
+  ((regrasPublicadas && regrasPublicadas.itens) || []).forEach(function (r) { if (r && r.id) pub[r.id] = r; });
+  var lista = REGRAS_CATALOGO.map(function (c) {
+    var p = pub[c.id] || {};
+    return { id: c.id, titulo: p.titulo != null ? String(p.titulo) : c.titulo,
+      texto: p.texto != null ? String(p.texto) : c.texto, efeito: c.efeito,
+      ativo: p.ativo !== false, params: Object.assign({}, c.params || {}, p.params || {}), padrao: true };
+  });
+  Object.keys(pub).forEach(function (id) {
+    if (!REGRAS_CATALOGO.some(function (c) { return c.id === id; }))
+      lista.push({ id: id, titulo: String(pub[id].titulo || id), texto: String(pub[id].texto || ""),
+        efeito: "Regra criada pelo developer: vale como orientação escrita; a conferência automática usa as regras acima.",
+        ativo: pub[id].ativo !== false, params: pub[id].params || {}, padrao: false });
+  });
+  return lista;
+}
+function regraOn(id) { var r = regrasMescladas().filter(function (x) { return x.id === id; })[0]; return !r || r.ativo !== false; }
+function regraParam(id, chave, padrao) {
+  var r = regrasMescladas().filter(function (x) { return x.id === id; })[0];
+  var v = r && r.params ? Number(r.params[chave]) : NaN;
+  return isFinite(v) ? v : padrao;
+}
+function aplicarRegrasNaTela() {
+  var iss = document.getElementById("au-iss");
+  if (iss) iss.value = regraOn("iss") ? regraParam("iss", "issPadrao", 5) : 0;
+}
+async function carregarRegras(forcar) {
+  try {
+    var r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "getConfig" }) });
+    var j = await r.json();
+    if (j && j.ok) {
+      regrasPublicadas = (j.config && j.config.regras) || null;
+      try { localStorage.setItem("regras-auditoria-publicadas-v1", JSON.stringify(regrasPublicadas)); } catch (e) {}
+    }
+  } catch (e) { /* sem rede: ficam os padrões ou a última cópia deste aparelho */ }
+  aplicarRegrasNaTela();
+  return regrasMescladas();
+}
+function dedupeIssues(lista) {
+  if (!regraOn("alerta-nao-duplicar")) return lista;
+  var vistos = {}, out = [];
+  lista.forEach(function (x) {
+    var k = x.apt + "|" + x.t + "|" + x.m;
+    if (vistos[k]) return; vistos[k] = 1; out.push(x);
+  });
+  return out;
+}
+if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () { carregarRegras(); });
 const CAT = {
   informacao:['Informação importante','#2B6CB0'], pendencia:['Pendência','#C05621'],
   chefia:['Para a chefia','#805AD5'], maleiro:['Maleiro','#2F855A'],
@@ -2878,12 +2952,12 @@ function parseObs(t){
       if(pn){r.pn=pn;if(r.nights==null)r.nights=pn}
     }
   }
-  var ist=issState(n);if(ist)r.iss=ist;
+  var ist=regraOn("iss")?issState(n):null;if(ist)r.iss=ist;
   if(r.pd1==null){
     var ck=n.match(/(?:check\s*-?\s*in|checkin|entrada)\s*(?:dia\s*)?(\d{1,2})(?:\/(\d{1,2}))?(?:\/\d{2,4})?/);
     if(ck&&+ck[1]>=1&&+ck[1]<=31){r.pd1=+ck[1];r.pm1=ck[2]?+ck[2]:null}
   }
-  var pp=n.match(/(?:\+|mais)\s*(\d{1,2}(?:[.,]\d+)?)\s*%/)||n.match(/\+\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:de\s*)?iss/);
+  var pp=regraOn("iss")?n.match(/(?:\+|mais)\s*(\d{1,2}(?:[.,]\d+)?)\s*%/):null||n.match(/\+\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:de\s*)?iss/);
   if(pp){r.issPct=num(pp[1])/100;if(r.iss!=="none")r.iss="extra"}
   else{
     var pb=n.match(/\d\s*(?:\+|mais)\s*(\d{1,2}(?:[.,]\d+)?)(?![\d]|[.,]\d|\s*(?:pax|pess|hosp|crian|adult|cama|dia|noit|diar|hora|h\b|%))/);
@@ -2970,7 +3044,7 @@ function aptDetail(apt){
     if(r.direct)tags.push("pagamento direto");
     if(r.directOut)tags.push("pagamento direto no check-out");
     if(isFat(n))tags.push("faturado");
-    if(HOUSE.test(n))tags.push("uso da casa");
+    if(ehUsoCasa(n))tags.push("uso da casa");
     var issT={extra:"somar"+(r.issPct!=null?" "+Math.round(r.issPct*10000)/100+"%":""),none:"não cobrar",incl:"incluso","?":"pouco claro"}[r.iss]||"não citado";
     return rows([
       ["Preço da observação",r.price!=null?money(r.price):"não achei"],
@@ -3078,13 +3152,14 @@ function renderList(){
   var items=issues.filter(function(x){
     return (view.sev==="all"||x.sev===view.sev)&&(!view.type||x.t===view.type)&&(!view.apt||String(x.apt)===view.apt)&&(!q||norm(x.apt+" "+x.t+" "+x.m+" "+x.obs).indexOf(q)>-1);
   });
-  items.sort(function(a,b){return (a.sev==="bad"?0:1)-(b.sev==="bad"?0:1)||Math.abs(b.diff)-Math.abs(a.diff)});
+  var saiHoje=function(x){if(!regraOn("horarios-prioridade"))return false;if(!/pagamento|caixa|diária|diaria|valor|adiantamento|cobran/i.test(x.t+" "+x.m))return false;var ref=cxDate||new Date();var hoje=Date.UTC(ref.getUTCFullYear(),ref.getUTCMonth(),ref.getUTCDate());return recs.some(function(r){var a=analyse(r);return r.apt===x.apt&&a.ds.length>=2&&a.ds[1].getTime()<=hoje})};
+  items.sort(function(a,b){return (saiHoje(b)?1:0)-(saiHoje(a)?1:0)||(a.sev==="bad"?0:1)-(b.sev==="bad"?0:1)||Math.abs(b.diff)-Math.abs(a.diff)});
   L.innerHTML="";
   if(!issues.length){L.innerHTML='<div class="empty">Nenhuma divergência encontrada em '+dash.checked+' diárias conferidas.</div>';return}
   if(!items.length){L.innerHTML='<p class="hint">'+(view.apt?"Sem divergências neste apartamento.":"Nada com esse filtro.")+'</p>';return}
   items.forEach(function(x){
     var d=document.createElement("div");d.className="issue "+x.sev;
-    var t=document.createElement("div");t.className="t";t.textContent="Apto "+x.apt+": "+x.t;
+    var t=document.createElement("div");t.className="t";t.textContent=(saiHoje(x)?"⏰ Sai hoje "+regraParam("horarios-prioridade","checkoutHora",12)+"h · cobrar antes — ":"")+"Apto "+x.apt+": "+x.t;
     var m=document.createElement("div");m.className="m";m.textContent=x.m;
     d.appendChild(t);d.appendChild(m);
     var pb=document.createElement("button");pb.type="button";pb.className="au-passar noprint";
@@ -3112,8 +3187,10 @@ var ADI_B=/(?:r\$\s*)?(\d[\d.]*(?:,\d{1,2})?)\s*(?:de\s*)?(?:adiant\w*|adto|ante
 var DIROUT=/(?:pagamento|pagto|pgto|pag|pg)\.?\s*direto\s*(?:\w+\s+){0,3}(?:no|na|em|ate)\s*(?:o\s*)?(?:check\s*-?\s*out|checkout|saida)/;
 var DIRECT=/(?:pagamento|pagto|pgto|pag|pg)\.?\s*direto/;
 var HOUSE=/uso\s*(da\s*)?casa|house\s*use|\bhu\b|morador|familia\s*(do\s*)?(dono|proprietario)|proprietari/;
+function ehUsoCasa(n){return regraOn("uso-casa")&&HOUSE.test(n)}
 var FAT=/fatur/;
 function isFat(n){
+  if(!regraOn("faturado-voucher"))return false;
   var re=/fatur\w*/g,m;
   while((m=re.exec(n))){
     var before=n.slice(Math.max(0,m.index-16),m.index);
@@ -3180,7 +3257,7 @@ function analyse(rec){
   var ov=[],osrc=ob?ob:rest,orx=ob?/r\$\s*(\d[\d.]*(?:,\d{1,2})?)|(\d{1,3}(?:\.\d{3})*,\d{2})/gi:/r\$\s*(\d[\d.]*(?:,\d{1,2})?)/gi,om;
   while((om=orx.exec(osrc))){var ovv=num(om[1]||om[2]);if(ovv>=10)ov.push(ovv)}
   if(price!=null){for(var oq=ov.length-1;oq>=0;oq--){if(Math.abs(ov[oq]-price)<.005){ov.splice(oq,1);break}}}
-  return {ov:ov,pd1:inf.pd1,pm1:inf.pm1,issPct:inf.issPct,ne:inf.ne,pn:inf.pn,adi:adi,adiKw:adiKw,direct:DIRECT.test(norm(rec.text))&&!DIROUT.test(norm(rec.text)),directOut:DIROUT.test(norm(rec.text)),price:price,iss:inf.iss,nights:inf.nights,occ:inf.occ,occRep:mi>=0?occOf(pre):null,lanc:toks,
+  return {ov:ov,pd1:inf.pd1,pm1:inf.pm1,issPct:inf.issPct,ne:inf.ne,pn:inf.pn,adi:adi,adiKw:adiKw,direct:regraOn("pagamento-direto-caixa")&&DIRECT.test(norm(rec.text))&&!DIROUT.test(norm(rec.text)),directOut:regraOn("vale-checkout")&&DIROUT.test(norm(rec.text)),price:price,iss:inf.iss,nights:inf.nights,occ:inf.occ,occRep:mi>=0?occOf(pre):null,lanc:toks,
     ds:dsOf(pre)};
 }
 
@@ -3189,7 +3266,7 @@ function auditRecs(recs,tol,iss,fin){
   var add=function(sev,a,t,m,diff,ex){out.push({sev:sev,apt:a,t:t,m:m,diff:diff||0,obs:ex.obs,val:ex.val})};
   recs.forEach(function(rec){
     var dn=withDonor(rec),r=dn.r,tx=dn.txt,a=rec.apt,ex={obs:rec.text.slice(0,160),val:r.lanc[r.lanc.length-1]};
-    if(HOUSE.test(norm(tx))){
+    if(ehUsoCasa(norm(tx))){
       checked++;(function(){if(casa.indexOf(a)<0)casa.push(a)})();
       var cobr=r.lanc.filter(function(v){return Math.abs(v)>tol});
       if(cobr.length){
@@ -3231,7 +3308,7 @@ function auditRecs(recs,tol,iss,fin){
     checked++;
     if(r.ds.length>=2){
       var nr=Math.round((r.ds[1]-r.ds[0])/864e5);
-      if(r.nights!=null&&nr>0&&nr!==r.nights)add("bad",a,"Estadia diferente","Observação: "+r.nights+" diária(s). Datas da linha: "+nr+"."+(madr(r)?" Pode ser exceção: hóspede que chegou na madrugada (diária cobrada desde as 18h do dia anterior). Verifique.":""),0,ex);
+      if(r.nights!=null&&nr>0&&nr!==r.nights)add("bad",a,"Estadia diferente","Observação: "+r.nights+" diária(s). Datas da linha: "+nr+"."+(madr(r)?" Pode ser exceção: hóspede que chegou na madrugada (diária cobrada desde as "+regraParam("madrugada","hora",18)+"h do dia anterior). Verifique.":""),0,ex);
     }
     if(r.occ!=null&&r.occRep!=null&&r.occ!==r.occRep)add("bad",a,"Ocupação diferente","Observação: "+OCC[r.occ]+". Linha: "+OCC[r.occRep]+".",0,ex);
   });
@@ -3245,7 +3322,7 @@ function crossCheck(tol){
   recs.forEach(function(rec){
     seen[rec.apt]=1;
     var ft=(finMap[rec.apt]||[]).filter(function(v){return Math.abs(v)>tol});
-    if(ft.length&&HOUSE.test(norm(rec.text)))out.push({sev:"bad",apt:rec.apt,t:"Uso da casa com valor no financeiro",m:"Valores no financeiro: "+ft.map(money).join(", ")+".",diff:0,obs:rec.text.slice(0,160)});
+    if(ft.length&&ehUsoCasa(norm(rec.text)))out.push({sev:"bad",apt:rec.apt,t:"Uso da casa com valor no financeiro",m:"Valores no financeiro: "+ft.map(money).join(", ")+".",diff:0,obs:rec.text.slice(0,160)});
   });
   return out;
 }
@@ -3285,6 +3362,7 @@ function checkinOf(text,cd){
 }
 function titularGroups(apt,rec){
   var gs=cxGroups[apt]||[];
+  if(!regraOn("titular-recente"))return gs;
   if(gs.length<2)return gs;
   var lt=rec?guestName(rec.text).filter(function(w){return w.length>=3}):[];
   if(lt.length){
@@ -3341,7 +3419,7 @@ function parseSilbeck(lines){
       var p=t.match(payRx);
       if(p){
         cur=null;
-        if(/^H[óo]s$/.test(p[2])){
+        if(/^H[óo]s$/.test(p[2])&&regraOn("hos-nnn")){
           var mv=p[6].match(mon);
           if(mv){cur={apt:String(+p[3]),name:p[5].trim(),v:num(mv[0]),forma:(p[6].split(/\s+/)[0]||"").replace(".",""),t:t};pays.push(cur)}
         }
@@ -3493,7 +3571,7 @@ function removerArquivo(papel){
 }
 
 function madr(r){
-  if(r.ds.length<2||r.pd1==null)return false;
+  if(!regraOn("madrugada")||r.ds.length<2||r.pd1==null)return false;
   var d=r.ds[0].getUTCDate();
   return d-r.pd1===1||(d===1&&r.pd1>=28);
 }
@@ -3505,13 +3583,14 @@ function withDonor(rec){
     if(!r.direct&&!r.directOut){r.direct=a.direct;r.directOut=a.directOut}
     if(!d&&a.price!=null)d=a;
   });
-  if(r.price==null&&d){
+  if(r.price==null&&d&&regraOn("diaria-observacao")){
     r.price=d.price;if(!r.iss)r.iss=d.iss;if(r.issPct==null)r.issPct=d.issPct;if(r.nights==null)r.nights=d.nights;
     if(!r.adi.length)r.adi=d.adi;if(!r.ov.length)r.ov=d.ov;
   }
   return {r:r,txt:txt};
 }
 function stayMates(rec){
+  if(!regraOn("mesma-entrada"))return [rec];
   var r=analyse(rec);
   return recs.filter(function(x){
     if(x===rec)return true;
@@ -3538,7 +3617,7 @@ function cashCheck(tol,iss){
     if(seenStay[key])return;
     seenStay[key]=1;
     var rec=rec0,dn=withDonor(rec),r=dn.r,n=norm(dn.txt);
-    if(HOUSE.test(n)||isFat(n)||!checkinToday(r,cxDate))return;
+    if(ehUsoCasa(n)||isFat(n)||(regraOn("caixa-checkins-data")&&!checkinToday(r,cxDate)))return;
     cins.push(rec.apt);
     if(r.directOut)return;
     var tg=same.length>1?mergeGroups(same.map(function(x){return titularGroups(x.apt,x)})):titularGroups(rec.apt,rec),all=cxGroups[rec.apt]||[];
@@ -3546,7 +3625,7 @@ function cashCheck(tol,iss){
     var vals=[].concat.apply([],gv.map(function(x){return x.v}));
     var obs=rec.text.slice(0,160);
     var cx=(gv.length?gv.map(function(x){return (x.g.name?x.g.name.toUpperCase()+": ":"")+x.v.map(money).join(", ")}).join(" | "):"sem valores")+(all.length>(tg.length===1&&tg[0].members?tg[0].members:tg.length)?" (outros hóspedes do apartamento ignorados)":"");
-    var has=function(v){return gv.some(function(x){return x.v.some(function(y){return y>=v-tol})||x.s>=v-tol})};
+    var has=function(v){return regraOn("acima-consumo")?gv.some(function(x){return x.v.some(function(y){return y>=v-tol})||x.s>=v-tol}):gv.some(function(x){return x.v.some(function(y){return Math.abs(y-v)<=tol})||Math.abs(x.s-v)<=tol})};
     if(!vals.length&&r.direct)out.push({sev:"bad",apt:rec.apt,t:"Check-in com pagamento direto sem lançamento no caixa",m:"Check-in em "+fmtDate(cxDate)+", mas o caixa desse dia não tem lançamento para este apartamento.",diff:0,obs:obs});
     if(vals.length&&!FREE.test(n)&&r.price!=null){
       var ip=r.issPct!=null?r.issPct:iss,exp=r.price;
@@ -3597,7 +3676,7 @@ function showText(){
     var r=analyse(rec),d=document.createElement("div");d.className="issue";
     var t=document.createElement("div");t.className="t";t.textContent="Apto "+rec.apt;
     var m=document.createElement("div");m.className="m";
-    m.textContent="Valor lançado: "+(r.lanc.length?r.lanc.map(money).join(", "):"não achei")+". Preço da observação: "+(r.price!=null?money(r.price):"não achei")+". ISS: "+({extra:"somar"+(r.issPct!=null?" "+Math.round(r.issPct*10000)/100+"%":""),none:"não cobrar",incl:"incluso","?":"pouco claro"}[r.iss]||"não citado")+". Estadia: "+(r.nights!=null?r.nights+" diária(s)":"não citada, calculo pelo valor lançado")+". Ocupação: "+(r.occ?OCC[r.occ]:"não citada")+"."+(r.direct?" Pagamento direto: adiantamento "+(r.adi.length?money(r.adi.reduce(function(x,y){return x+y},0)):"não achei")+".":"")+(HOUSE.test(norm(rec.text))?" Uso da casa: não pode ter cobrança.":"")+(isFat(norm(rec.text))?" Faturado: pago no fim da estadia. Confira o voucher na reserva.":"");
+    m.textContent="Valor lançado: "+(r.lanc.length?r.lanc.map(money).join(", "):"não achei")+". Preço da observação: "+(r.price!=null?money(r.price):"não achei")+". ISS: "+({extra:"somar"+(r.issPct!=null?" "+Math.round(r.issPct*10000)/100+"%":""),none:"não cobrar",incl:"incluso","?":"pouco claro"}[r.iss]||"não citado")+". Estadia: "+(r.nights!=null?r.nights+" diária(s)":"não citada, calculo pelo valor lançado")+". Ocupação: "+(r.occ?OCC[r.occ]:"não citada")+"."+(r.direct?" Pagamento direto: adiantamento "+(r.adi.length?money(r.adi.reduce(function(x,y){return x+y},0)):"não achei")+".":"")+(ehUsoCasa(norm(rec.text))?" Uso da casa: não pode ter cobrança.":"")+(isFat(norm(rec.text))?" Faturado: pago no fim da estadia. Confira o voucher na reserva.":"");
     d.appendChild(t);d.appendChild(m);box.appendChild(d);
   });
   pintarEstado("au-status","ok","✓ Tudo ok, arquivo fixado · "+(typeof pdfName!=="undefined"&&pdfName?pdfName:"PDF")+" fixado · "+recs.length+" apartamento(s) encontrado(s). Próxima ação: confira os primeiros e toque em Auditar relatório.");
@@ -3644,7 +3723,8 @@ $("au-file").onchange=function(e){
   };
   rd.readAsArrayBuffer(f);
 };
-$("au-run").onclick=function(){
+$("au-run").onclick=async function(){
+  await carregarRegras(true);
   var c=function(k){return parseInt($("au-"+k).value,10)};
   var iA=c("au-cApt"),iT=c("au-cTipo"),iV=c("au-cVal"),iO=c("au-cObs"),iD=c("au-cDesc"),iP=c("au-cOcc"),iQ=c("au-cQtd"),iI=c("au-cIn"),iF=c("au-cOut");
   if(iV<0||iA<0){$("au-status").textContent="Escolha as colunas do apartamento e do valor lançado.";return}
@@ -3690,7 +3770,7 @@ $("au-run").onclick=function(){
     if(val<0)add("warn",a,"Valor negativo","Estorno ou ajuste: confirme se há justificativa.",0,ex);
     var k=[cell(r,iA),desc,r[iV]].join("|");
     if(seen[k].length>1&&seen[k][0]===i)add("warn",a,"Possível lançamento duplicado","Aparece "+seen[k].length+" vezes com o mesmo apartamento, descrição e valor.",0,ex);
-    if(HOUSE.test(norm(ob))){
+    if(ehUsoCasa(norm(ob))){
       checked++;
       if(Math.abs(val)>tol){add("bad",a,"Uso da casa com cobrança","Apartamento de uso da casa não pode ter cobrança. Lançado "+money(val)+".",val,ex);impact+=val}
       return;
@@ -3713,7 +3793,8 @@ $("au-run").onclick=function(){
     checked++;
     var diff=val-base,kk=base>0?Math.round(val/base):0;
     if(kk>=2&&Math.abs(val-kk*base)<=tol&&(f.nights==null||f.nights===kk))diff=0;
-    if(Math.abs(diff)>tol){
+    var issHint=(f.price&&f.iss==="extra"&&Math.abs(val-f.price)<=tol)||(f.price&&f.iss==="incl"&&Math.abs(val-f.price*(1+iss))<=tol)||(f.price&&f.iss==="none"&&Math.abs(val-f.price*(1+iss))<=tol);
+    if(Math.abs(diff)>tol&&!(regraOn("acima-consumo")&&diff>tol&&!issHint)){
       var m="Esperado "+money(base)+" ("+why+"), lançado "+money(val)+".";
       if(f.price&&f.iss==="extra"&&Math.abs(val-f.price)<=tol)m+=" Parece que o ISS não foi somado.";
       if(f.price&&f.iss==="incl"&&Math.abs(val-f.price*(1+iss))<=tol)m+=" Parece que o ISS foi cobrado em duplicidade.";
@@ -3722,6 +3803,7 @@ $("au-run").onclick=function(){
       impact+=diff;
     }
   });
+  issues=dedupeIssues(issues);
   showResults(impact,Object.keys(aptRows).length,checked,{apts:Object.keys(aptRows)});
 };
 $("au-sendBtn").onclick=function(){ if(window.salvarAuditoriaUnificada) window.salvarAuditoriaUnificada(); };
@@ -3782,7 +3864,8 @@ $("au-swap").onclick=function(){var t=qSlots.lista;qSlots.lista=qSlots.caixa;qSl
 if($("au-auditar"))$("au-auditar").onclick=function(){runQuick("")};
 [["au-removeL","lista"],["au-removeC","caixa"]].forEach(function(par){var b=$(par[0]);if(b)b.onclick=function(e){e.preventDefault();e.stopPropagation();removerArquivo(par[1])}});
 if(qSlots.lista||qSlots.caixa)runQuick(""); /* volta à tela e os arquivos continuam fixos nos cartões */
-$("au-runTxt").onclick=function(){
+$("au-runTxt").onclick=async function(){
+  await carregarRegras(true);
   var tol=parseFloat($("au-tol").value)||0;
   var issv=(parseFloat($("au-iss").value)||0)/100,extraImpact=0;
   var res=auditRecs(recs,tol,issv,finMap);
@@ -3794,6 +3877,8 @@ $("au-runTxt").onclick=function(){
   else issues.push({sev:"warn",apt:"—",t:"Caixa não carregado",m:"O valor da diária é conferido no relatório do caixa, para os check-ins do dia. Carregue o caixa na etapa 4 para conferir.",diff:0,obs:""});
   var seen={},apts=[];
   recs.forEach(function(r){if(!seen[r.apt]){seen[r.apt]=1;apts.push(r.apt)}});
+  if(!regraOn("fechados-fora-lista")&&cxMap){var naLista={};recs.forEach(function(r){naLista[r.apt]=1});Object.keys(cxMap).forEach(function(a){if(!naLista[a])issues.push({sev:"warn",apt:a,t:"Pagamento fora da lista geral",m:"Há pagamento no caixa para este apartamento, mas ele não está na lista geral (regra de ignorar fechados está desligada nas Regras).",diff:0,obs:""})})}
+  issues=dedupeIssues(issues);
   var fatInfo=res.fat.map(function(a){var r=recs.filter(function(x){return x.apt===a})[0];return {apt:a,text:r?r.text.slice(0,160):""}});
   var fatOut=[],seenF={};
   recs.forEach(function(rec){
@@ -3865,6 +3950,7 @@ function extrairTarifas(rows){
   return out;
 }
 function esperadoTarifa(t,issPadrao){
+  if(!regraOn("iss"))return{diaria:t.diaria,total:t.diaria,rotulo:"ISS desligado nas Regras"};
   var iss=norm(t.iss||"");
   if(/inclus|com iss|ja com/.test(iss))return{diaria:t.diaria,total:t.diaria,rotulo:"ISS incluso"};
   if(/sem|isento|nao/.test(iss))return{diaria:t.diaria,total:t.diaria,rotulo:"sem ISS"};
@@ -3876,7 +3962,7 @@ function tarifasCheck(tol,issPadrao){
   var out=[];
   recs.forEach(function(rec){
     var dn=withDonor(rec),r=dn.r,txt=norm(dn.txt);
-    if(HOUSE.test(txt))return;
+    if(ehUsoCasa(txt))return;
     var folio=lastSb?lastSb.folios.filter(function(f){return f.apt===rec.apt})[0]:null;
     var empresaRec=norm(folio?folio.company:"");
     var cand=tab.linhas.filter(function(t){
@@ -3988,6 +4074,7 @@ function initTarifas(){
   el.onchange=function(e){var fs=Array.prototype.slice.call(e.target.files||[]);e.target.value="";if(fs.length)lerArquivoTarifas(fs[0])};
 }
 
+window.__regrasAuditoria={parseObs:parseObs,auditRecs:auditRecs,setRecs:function(r){recs=r}};
 return {init:initAuditoria,initTarifas:initTarifas,payload:payloadAuditoria,
   enviarArquivos:function(files){return quick(files)},
   estado:function(){
@@ -5277,7 +5364,7 @@ setMe=function(){setMeOriginal();aplicar();};
 var caixa=document.createElement('div');caixa.id='pdv';
 caixa.innerHTML='<div id="pdv-caixa"><div id="pdv-faixa"><span>🛠️ SANDBOX DEVELOPER — dados do plantão não gravam no oficial · alterações só valem para todos após Publicar</span><button type="button" id="pdv-fechar" class="pdv-btn2">Fechar ✕</button></div><div id="pdv-corpo"><nav id="pdv-menu"></nav><main id="pdv-centro"></main></div></div>';
 document.body.appendChild(caixa);
-var ITENS=[['status','📊 Status'],['suporte','🆘 Suporte / Publicar'],['cadastros','👥 Cadastros / perfis'],['logs','🧾 Logs / erros'],['testes','🧪 Limpar testes'],['vercomo','👁 Ver como (leitura)'],['dispositivos','📱 Simular dispositivos'],['sandbox','🛡 Sandbox']];
+var ITENS=[['status','📊 Status'],['regras','📜 Regras da auditoria'],['suporte','🆘 Suporte / Publicar'],['cadastros','👥 Cadastros / perfis'],['logs','🧾 Logs / erros'],['testes','🧪 Limpar testes'],['vercomo','👁 Ver como (leitura)'],['dispositivos','📱 Simular dispositivos'],['sandbox','🛡 Sandbox']];
 var menuEl=caixa.querySelector('#pdv-menu'),centroEl=caixa.querySelector('#pdv-centro');
 menuEl.innerHTML=ITENS.map(function(i){return '<button type="button" data-pdv="'+i[0]+'">'+i[1]+'</button>';}).join('');
 menuEl.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){mostrar(b.dataset.pdv);});});
@@ -5300,8 +5387,8 @@ status:async function(){
   try{erros=await direto('listErros',{});}catch(e){}
   try{publicado=await configPublicada();}catch(e){}
   var online=(ping&&ping.online)||[];
-  centro('<h2>Status do sistema</h2><p class="meta">Prévia roxa · API Supabase Edge (homologação), 0 Apps Script. Tempos medidos nesta tela (clique → resposta).</p><div class="pdv-cards">'
-    +card('prévia roxa','versão desta tela')+card(online.length,'online agora')
+  centro('<h2>Status do sistema</h2><p class="meta">Versão roxa · API Supabase Edge, 0 Apps Script. Tempos medidos nesta tela (clique → resposta).</p><div class="pdv-cards">'
+    +card('versão roxa','versão desta tela')+card(online.length,'online agora')
     +card(erros&&erros.erros?erros.erros.length:'—','erros recentes')
     +card(tempos.login!=null?tempos.login+' ms':'—','login (auth)')
     +card(tempos.all!=null?tempos.all+' ms':'—','pós-login (all)')
@@ -5324,11 +5411,85 @@ suporte:async function(){
     if(!await confirmar('Publicar suporte/contatos para todo o sistema?'))return;
     var m=centroEl.querySelector('#sup-msg2');m.textContent='Publicando…';
     try{var atual=await configPublicada()||{};
-      var cfg={tema:atual.tema||null,editor:atual.editor||null,suporte:ler()};
+      var cfg={tema:atual.tema||null,editor:atual.editor||null,suporte:ler(),regras:atual.regras||null};
       var res=await direto('saveConfig',{config:cfg});
       localStorage.setItem('pdv-suporte-rascunho',JSON.stringify(cfg.suporte));
       m.textContent='✅ Suporte publicado em '+new Date(res.publicadoEm).toLocaleString('pt-BR')+'.';
     }catch(e){m.textContent='❌ Não publicou: '+(e.message||e);}
+  });
+},
+regras:async function(){
+  await carregarRegras(true);
+  var lista=regrasMescladas();
+  var pub=regrasPublicadas&&regrasPublicadas.itens&&regrasPublicadas.itens.length;
+  function paramsHtml(r){
+    return Object.keys(r.params||{}).map(function(k){
+      var rot={issPadrao:'ISS padrão (%)',hora:'Hora da diária da madrugada',checkinHora:'Check-in (hora)',checkoutHora:'Checkout (hora)'}[k]||k;
+      return '<label style="display:inline-block;margin:6px 12px 0 0;font-size:13px">'+esc(rot)+' <input type="number" min="0" max="100" step="any" data-regra-param="'+esc(r.id)+'|'+esc(k)+'" value="'+esc(r.params[k])+'" style="width:76px;padding:7px 9px"></label>';
+    }).join('');
+  }
+  centro('<h2>📜 Regras da auditoria</h2><p class="meta">Todas as regras que a auditoria usa, do jeito que o Chefe ditou. '
+    +'Edite o texto, desligue o que não vale mais e toque em <b>Publicar regras para todos</b>: grava no servidor (só o developer publica) '
+    +'e a auditoria de todo mundo passa a respeitar. '+(pub?'Hoje valem as regras <b>publicadas</b> no servidor.':'Hoje ainda valem os <b>padrões</b> do sistema (nada publicado).')+'</p>'
+    +'<div class="pdv-lista" id="pdv-regras-lista">'
+    +lista.map(function(r){
+      return '<div class="pdv-item" data-regra="'+esc(r.id)+'" style="'+(r.ativo?'':'opacity:.55')+'">'
+        +'<label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" style="width:20px;height:20px;flex:none;accent-color:#7C4DFF" data-regra-ativo="'+esc(r.id)+'"'+(r.ativo?' checked':'')+'> '
+        +'<input data-regra-titulo="'+esc(r.id)+'" value="'+esc(r.titulo)+'" style="flex:1;min-width:0;font-weight:700"></label>'
+        +'<textarea data-regra-texto="'+esc(r.id)+'" rows="2" style="width:100%;box-sizing:border-box;margin-top:6px">'+esc(r.texto)+'</textarea>'
+        +paramsHtml(r)
+        +'<br><small>Na auditoria: '+esc(r.efeito)+'</small>'
+        +(r.padrao?'':'<br><button type="button" class="btn ghost" data-regra-apagar="'+esc(r.id)+'">Apagar esta regra</button>')
+        +'</div>';
+    }).join('')
+    +'</div>'
+    +'<div class="pdv-acoes"><button type="button" class="btn" id="regras-publicar">🚀 Publicar regras para todos</button>'
+    +'<button type="button" class="btn ghost" id="regras-nova">＋ Nova regra (só texto)</button>'
+    +'<button type="button" class="btn ghost" id="regras-padrao">↩ Restaurar padrões</button></div>'
+    +'<p id="regras-msg" class="meta"></p>');
+  function lerTela(){
+    return lista.map(function(r){
+      var params={};
+      centroEl.querySelectorAll('[data-regra-param^="'+r.id+'|"]').forEach(function(inp){
+        var v=parseFloat(inp.value); if(isFinite(v))params[inp.dataset.regraParam.split('|')[1]]=v;
+      });
+      return {id:r.id,
+        titulo:centroEl.querySelector('[data-regra-titulo="'+r.id+'"]').value.trim()||r.titulo,
+        texto:centroEl.querySelector('[data-regra-texto="'+r.id+'"]').value.trim(),
+        ativo:centroEl.querySelector('[data-regra-ativo="'+r.id+'"]').checked,
+        params:params};
+    });
+  }
+  async function publicar(itens,msgOk){
+    var m=centroEl.querySelector('#regras-msg');m.textContent='Publicando…';
+    try{
+      var res=await direto('saveConfig',{config:{regras:{versao:1,itens:itens}}});
+      await carregarRegras(true);
+      await mostrar('regras');
+      var m2=centroEl.querySelector('#regras-msg');
+      if(m2)m2.textContent='✅ '+msgOk+' em '+new Date(res.publicadoEm).toLocaleString('pt-BR')+'. A auditoria já respeita.';
+    }catch(e){m.textContent='❌ Não publicou: '+(e.message||e);}
+  }
+  centroEl.querySelector('#regras-publicar').addEventListener('click',async function(){
+    var itens=lerTela();
+    var desligadas=itens.filter(function(r){return !r.ativo}).length;
+    if(!await confirmar('Publicar as regras para todo o sistema?'+(desligadas?' '+desligadas+' regra(s) desligada(s) deixam de valer na auditoria.':'')))return;
+    publicar(itens,'Regras publicadas');
+  });
+  centroEl.querySelector('#regras-nova').addEventListener('click',async function(){
+    var itens=lerTela();
+    itens.push({id:'custom-'+Date.now(),titulo:'Nova regra',texto:'Escreva a regra aqui.',ativo:true,params:{}});
+    publicar(itens,'Regra criada (edite o texto e publique de novo)');
+  });
+  centroEl.querySelector('#regras-padrao').addEventListener('click',async function(){
+    if(!await confirmar('Restaurar todas as regras para os padrões do sistema e publicar?'))return;
+    publicar([],'Padrões restaurados');
+  });
+  centroEl.querySelectorAll('[data-regra-apagar]').forEach(function(b){
+    b.addEventListener('click',async function(){
+      if(!await confirmar('Apagar esta regra criada e publicar?'))return;
+      publicar(lerTela().filter(function(r){return r.id!==b.dataset.regraApagar}),'Regra apagada');
+    });
   });
 },
 cadastros:async function(){
@@ -5379,7 +5540,7 @@ dispositivos:async function(){
   centroEl.querySelector('#pdv-sim-normal').addEventListener('click',function(){fecharSimulador();centroEl.querySelector('#pdv-sim-msg').textContent='Tela normal, sem simulação.';});
 },
 sandbox:async function(){
-  centro('<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Cadastros</b> (criar/conceder admin, gerencial ou todas — só o developer), <b>Publicar</b> suporte/configuração e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
+  centro('<h2>Sandbox</h2><p class="meta">Como developer, ações do plantão (salvar turno, itens, tipos, tarifas, auditoria, nota, foto, layout, fechar dia) são <b>simuladas nesta tela e no servidor — não gravam no oficial</b>. Exceções reais e intencionais: <b>Cadastros</b> (criar/conceder admin, gerencial ou todas — só o developer), <b>Publicar</b> suporte/configuração, <b>Regras da auditoria</b> e limpar registros [DEV TESTE].</p><div class="pdv-cards">'
     +card('ativo','sandbox do plantão')
     +card(tempos.login!=null?tempos.login+' ms':'—','login medido')
     +card(tempos.all!=null?tempos.all+' ms':'—','pós-login medido')+'</div>');
