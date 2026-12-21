@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0310-sino2">
+<meta name="pdv-versao" content="2026-12-21.0318-translucido1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2166,6 +2166,10 @@ function feedOrdemCategorias(ab) {
   return ordem;
 }
 function feedAbertos() { return S.itens.filter(i => i.status === 'aberto'); }
+/* Aviso fixo (regra 5, Chefe 21/12): Informacao importante e aviso
+   permanente: sem botao Resolver e fora da contagem de itens abertos. */
+function ehAvisoFixo(i) { const oc = orgCategoria(i); return oc === 'informacao' || oc === 'importante'; }
+function feedAbertosReais() { return feedAbertos().filter(i => !ehAvisoFixo(i)); }
 function feedFiltrados() {
   const q = S.feed.q.toLowerCase();
   return feedAbertos().filter(i =>
@@ -2243,16 +2247,17 @@ function orgRegistrar(lista){
 }
 window.__organizador={categoria:orgCategoria,score:orgScore,regras:orgRegras};
 function feedItemHtml(i, dup) {
-  const d = dias(i.data), oc = orgCategoria(i), v = feedVisual(oc);
-  const cls = (d >= 7 ? ' parado7' : d >= 3 ? ' parado3' : '') + (oc === 'informacao' ? ' importante' : '') + (orgScore(i) >= 80 ? ' urgente-glow' : '');
-  const idade = d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
+  const d = dias(i.data), oc = orgCategoria(i), v = feedVisual(oc), fixo = ehAvisoFixo(i);
+  const cls = (!fixo && d >= 7 ? ' parado7' : !fixo && d >= 3 ? ' parado3' : '') + (fixo ? ' importante aviso-fixo' : '') + (!fixo && orgScore(i) >= 80 ? ' urgente-glow' : '');
+  const idade = fixo ? '<span class="feed-idade fixo">aviso fixo</span>'
+    : d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
     : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
   const urgente = oc === 'urgente' || orgScore(i) >= 80 || /urgente/i.test(feedNome(oc));
   return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]};--cat-fim:${v[4]||v[0]}">
     <div class="feed-topo">${i.apto ? `<span class="feed-apto">Apto ${esc(i.apto)}</span>` : '<span class="feed-apto geral">Geral</span>'}${urgente ? '<span class="feed-excl" role="img" aria-label="Urgente">!</span>' : ''}</div>
     <div class="feed-desc">${esc(i.descricao)}${dup ? '<span class="feed-dup">possível duplicada</span>' : ''}</div>
     <div class="feed-rodape"><div class="feed-meta">${miniAvatarHtml(i.plantonista)}<span class="feed-autor-txt"><b>${esc(i.plantonista)}</b><span>${fmt(i.data).slice(0, 5)}${feedHora(i)} · <span class="turno">Turno ${esc(String(i.turno || '').toLowerCase())}</span></span></span>${idade}</div>
-    ${pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">Resolver</button>` : ''}</div></article>`;
+    ${!fixo && pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">Resolver</button>` : ''}</div></article>`;
 }
 function feedGruposHtml() {
   const ab = feedAbertos(), lista = feedFiltrados();
@@ -2265,7 +2270,7 @@ function feedGruposHtml() {
     .filter(g => g.itens.length);
   const grupoHtml = g => {
     const v = feedVisual(g.k), urgente = g.k === 'urgente' || /urgente/i.test(feedNome(g.k));
-    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat:${v[0]};--cat-fim:${v[4]||v[0]};--cat-escuro:${v[2]};background:linear-gradient(118deg,color-mix(in srgb,${v[0]} 80%,#fff),${v[0]} 45%,${v[4]||v[0]} 100%)"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
+    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat:${v[0]};--cat-fim:${v[4]||v[0]};--cat-escuro:${v[2]};background:linear-gradient(118deg,color-mix(in srgb,${v[0]} 80%,#fff),${v[0]} 45%,${v[4]||v[0]} 100%)"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.k === 'informacao' || g.k === 'importante' ? (g.itens.length === 1 ? 'aviso' : 'avisos') : (g.itens.length === 1 ? 'aberta' : 'abertas')}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
   };
   const cols = [[], [], []];
   grupos.forEach((g, idx) => cols[idx % 3].push(g));
@@ -2551,12 +2556,12 @@ if(typeof document!=='undefined'&&typeof window!=='undefined'&&!window.__pdvNoti
 }
 
 function painel() {
-  const ab = feedAbertos();
-  const late = ab.filter(i => dias(i.data) >= 7).length;
+  const ab = feedAbertos(), reais = feedAbertosReais(), fixos = ab.length - reais.length;
+  const late = reais.filter(i => dias(i.data) >= 7).length;
   let last = null; for (const t of S.turnos) if (!last || String(t.data + t.registrado_em) > String(last.data + last.registrado_em)) last = t;
-  const dens = densidade(ab.length);
+  const dens = 'compacto'; /* cards compactos (Chefe 21/12) */
   const cont = {}; for (const i of ab) { const oc = orgCategoria(i); cont[oc] = (cont[oc] || 0) + 1; }
-  const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
+  const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`]
     .concat(feedOrdemCategorias(ab).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
@@ -2567,7 +2572,7 @@ function painel() {
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar btn-ic" onclick="abrirFecharDia()" aria-label="Fechar o dia" title="Fechar o dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/><path d="m15.5 16.5 2 2 3.5-3.5"/></svg></button>' : ''}
     ${pode('whatsapp') ? '<button type="button" class="btn btn-whats btn-ic" onclick="abrirImagemWhatsApp()" aria-label="Imagem para o WhatsApp" title="Imagem para o WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><circle cx="12" cy="11.5" r="3.2"/></svg></button>' : ''}
 </div></div>
-  <div class="feed-resumo"><span><b>${ab.length}</b> ${ab.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>
+  <div class="feed-resumo"><span><b>${reais.length}</b> ${reais.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>${fixos ? `<span>${fixos} ${fixos === 1 ? 'aviso fixo' : 'avisos fixos'}</span>` : ''}
     ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
     <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)}` : 'Nenhuma passagem registrada ainda'}</span></div>
   <div class="feed-layout"><div class="feed-col">
@@ -2775,7 +2780,7 @@ function lista() {
   el.innerHTML = `<div class="meta" style="margin-bottom:6px">${r.length} resultado(s)${r.length > vis.length ? ' · mostrando ' + vis.length : ''}</div>` + (r.length ? vis.map(i => `<div class="row ${i.status}"><div><span class="b" style="background:${cat(i.categoria)[1]}">${esc(cat(i.categoria)[0])}</span>${i.apto ? `<span class="apto">Apto ${esc(i.apto)}</span>` : ''}</div>
     <div class="desc">${esc(i.descricao)}${i.status === 'resolvido' ? `<small>Resolvido em ${fmt(i.resolvido_em)} por ${esc(i.resolvido_por)}</small>` : ''}</div>
     <div class="meta">${fmt(i.data)} · ${esc(i.turno)}<br>${esc(i.plantonista)}</div>
-    <div class="act">${pode('resolver') ? `<button class="btn ghost" onclick="alternar('${i.id}')">${i.status === 'aberto' ? 'Resolver' : 'Reabrir'}</button>` : ''}${pode('cadastros') ? `<button class="btn ghost del" onclick="excluir('${i.id}')">Excluir</button>` : ''}</div></div>`).join('') + (r.length > vis.length ? `<button class="btn ghost more" onclick="S.limite+=100;lista()">Mostrar mais (${r.length - vis.length} restantes)</button>` : '') : '<div class="empty">Nada encontrado com esses filtros.</div>');
+    <div class="act">${!ehAvisoFixo(i) && pode('resolver') ? `<button class="btn ghost" onclick="alternar('${i.id}')">${i.status === 'aberto' ? 'Resolver' : 'Reabrir'}</button>` : ''}${pode('cadastros') ? `<button class="btn ghost del" onclick="excluir('${i.id}')">Excluir</button>` : ''}</div></div>`).join('') + (r.length > vis.length ? `<button class="btn ghost more" onclick="S.limite+=100;lista()">Mostrar mais (${r.length - vis.length} restantes)</button>` : '') : '<div class="empty">Nada encontrado com esses filtros.</div>');
 }
 function quem() { return S.eu.nome; }
 async function alternar(id) {
@@ -6319,7 +6324,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0310-sino2";
+var VERSAO_LOCAL="2026-12-21.0318-translucido1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6545,6 +6550,35 @@ body:not(.out) main{background:linear-gradient(180deg,rgba(253,253,255,.28),rgba
 .feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(155deg,rgba(255,255,255,.56),color-mix(in srgb,var(--cat-pastel,#F1EBFF) 64%,transparent) 70%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 16%,transparent))}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.92),var(--cat-pastel,#F1EBFF))}}
 @media(prefers-reduced-transparency:reduce){body:not(.out) .shell{background:#fff}body:not(.out) main{background:linear-gradient(180deg,#FDFDFF,#F7F8FE)}.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.94),var(--cat-pastel,#F1EBFF));backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* Cards compactos + aviso fixo (Chefe 21/12 03:16) */
+.feed-masonry{gap:10px}.feed-col5{gap:12px}
+.feed-grupo-head{min-height:36px;margin-bottom:7px;padding:5px 9px 5px 7px;border-radius:11px;font-size:15px}
+.feed-grupo-head .cat-ic{width:24px;height:24px}.feed-grupo-head .cat-ic svg{width:14px;height:14px}
+.feed-item{margin-bottom:7px;padding:8px 11px 8px;border-radius:12px}
+.feed-topo{margin-bottom:1px}.feed-apto{font-size:14px}
+.feed-desc{font-size:13px;line-height:1.42}
+.feed-rodape{margin-top:6px;gap:8px}.feed-meta{font-size:11.5px;gap:6px}
+.feed-meta .mini-avatar{width:19px;height:19px;font-size:10px}
+.feed-autor-txt b{font-size:12.5px}.feed-autor-txt span{font-size:11.5px}
+.feed-resolver{min-height:30px;padding:4px 13px!important;font-size:12.5px!important}
+.feed-idade{padding:0 8px;font-size:11.5px}
+.feed-idade.fixo{background:rgba(255,255,255,.75);color:var(--cat-escuro,#8A5A14);border:1px solid color-mix(in srgb,var(--cat) 35%,#fff)}
+@media(max-width:860px){.feed-col5{gap:12px;margin-bottom:12px}.feed-item{padding:8px 11px}}
+</style>
+
+<style id="mais-translucido-2026-12-21">
+/* Mais translucido (Chefe 21/12 03:18): foto atraves dos cards,
+   veu claro menor, blur maior e texto escuro com halo p/ leitura. */
+body:not(.out) .shell{background:rgba(255,255,255,.16)}
+body:not(.out) main{background:linear-gradient(180deg,rgba(253,253,255,.14),rgba(247,248,254,.07))}
+body:not(.out) aside{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.16));backdrop-filter:blur(14px) saturate(1.65) brightness(1.06);-webkit-backdrop-filter:blur(14px) saturate(1.65) brightness(1.06)}
+.feed-item{background:linear-gradient(150deg,rgba(255,255,255,.3),color-mix(in srgb,var(--cat-pastel,#F1EBFF) 34%,transparent) 62%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 12%,transparent));backdrop-filter:blur(12px) saturate(1.75) brightness(1.1);-webkit-backdrop-filter:blur(12px) saturate(1.75) brightness(1.1);border:1px solid rgba(255,255,255,.82);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.35),0 10px 26px -12px rgba(50,35,110,.38)}
+.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(155deg,rgba(255,255,255,.28),color-mix(in srgb,var(--cat-pastel,#F1EBFF) 36%,transparent) 70%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 12%,transparent))}
+.feed-desc{color:#171725;text-shadow:0 1px 0 rgba(255,255,255,.72),0 0 12px rgba(255,255,255,.45)}
+.feed-apto,.feed-autor-txt b{text-shadow:0 1px 0 rgba(255,255,255,.72),0 0 10px rgba(255,255,255,.45)}
+.feed-autor-txt span{color:#454D68;text-shadow:0 1px 0 rgba(255,255,255,.72)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body:not(.out) .shell{background:rgba(255,255,255,.88)}body:not(.out) aside{background:rgba(255,255,255,.92)}.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.92),var(--cat-pastel,#F1EBFF))}}
+@media(prefers-reduced-transparency:reduce){body:not(.out) .shell{background:#fff}body:not(.out) main{background:linear-gradient(180deg,#FDFDFF,#F7F8FE)}body:not(.out) aside{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.94),var(--cat-pastel,#F1EBFF));backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
 </body>
 
