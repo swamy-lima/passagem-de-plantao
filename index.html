@@ -1076,6 +1076,26 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 .feed-painel .fchip{padding:5px 12px;font-size:12.5px;background:linear-gradient(160deg,rgba(255,255,255,.66),rgba(255,255,255,.42));border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 5px 12px -6px rgba(40,20,90,.25);backdrop-filter:blur(8px) saturate(1.6) brightness(1.05);-webkit-backdrop-filter:blur(8px) saturate(1.6) brightness(1.05)}
 .feed-painel .fchip.on{background:linear-gradient(140deg,var(--purple2),var(--purple));border-color:transparent}
 @media(max-width:860px){.feed-painel .search input{width:100%}.feed-painel .ocup-barra{width:90px;margin:0 8px}}
+
+/* ===== Cabecalho mais curto sem repetidos (pedido 20/12/2026 21:35) =====
+   Topo sem '+ Novo registro' (fica o flutuante) e sem 'Fazer a passagem
+   agora' (fica 'Nova passagem' no menu). Alturas menores; toque 44px
+   segue via ::after invisivel ja existente. */
+.feed-painel .head{margin-bottom:6px;gap:6px}
+.feed-painel .head h2{font-size:clamp(19px,2.1vw,23px);line-height:1.15}
+.feed-painel .head-tools{gap:5px}
+.feed-painel .search{border-radius:10px;padding:0 9px}
+.feed-painel .search input{padding:5px 0!important;width:118px;font-size:13px}
+.feed-painel .head-tools .btn,.feed-painel .head-tools .refresh{min-height:32px;padding:5px 11px;font-size:13px;border-radius:10px;white-space:nowrap}
+.feed-painel .feed-resumo{gap:3px 14px;padding:4px 12px;margin-bottom:6px;font-size:12.5px;border-radius:12px}
+.feed-painel .feed-resumo b{font-size:13.5px}
+.feed-painel .feed-resumo .ultima{font-size:11.5px}
+.feed-painel .feed-ocupacao{padding:6px 12px;margin:0 0 6px;border-radius:14px}
+.feed-painel .ocup-pct{font-size:20px}
+.feed-painel .ocup-fracao,.feed-painel .ocup-linha{font-size:12.5px}
+.feed-painel .ocup-meta{margin:2px 0 0;font-size:10.5px}
+.feed-painel .feed-chips{gap:5px;padding:0 2px 5px}
+.feed-painel .fchip{padding:3px 10px;font-size:12px}
 </style>
 </head>
 <body class="out">
@@ -2305,11 +2325,10 @@ function painel() {
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
     <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>
     <button type="button" class="refresh" onclick="atualizar(this)">Atualizar</button>
-    <button type="button" class="btn" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)">Sincronizar com planilha</button>
-    ${pode('passagem') ? '<button type="button" class="btn btn-novo" onclick="abrirNovoRegistro()">+ Novo registro</button>' : ''}
+    <button type="button" class="btn" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)" aria-label="Sincronizar com planilha" title="Sincronizar com planilha">Sincronizar planilha</button>
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar" onclick="abrirFecharDia()">Fechar o dia</button>' : ''}
-    ${pode('whatsapp') ? '<button type="button" class="btn btn-whats" onclick="abrirImagemWhatsApp()">Imagem para o WhatsApp</button>' : ''}
-    ${pode('passagem') ? '<button type="button" class="btn ghost" onclick="go(\'nova\')">Fazer a passagem agora</button>' : ''}</div></div>
+    ${pode('whatsapp') ? '<button type="button" class="btn btn-whats" onclick="abrirImagemWhatsApp()" aria-label="Imagem para o WhatsApp" title="Imagem para o WhatsApp">Imagem WhatsApp</button>' : ''}
+</div></div>
   <div class="feed-resumo"><span><b>${ab.length}</b> ${ab.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>
     ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
     <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)} · caixa ${brl(last.caixa)}` : 'Nenhuma passagem registrada ainda'}</span></div>
