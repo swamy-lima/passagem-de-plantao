@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0023-translucido1">
+<meta name="pdv-versao" content="2026-12-21.0031-maisbranco1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6161,7 +6161,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0023-translucido1";
+var VERSAO_LOCAL="2026-12-21.0031-maisbranco1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6341,9 +6341,9 @@ body:not(.out) .shell{transition:grid-template-columns .4s cubic-bezier(.22,.9,.
 body{background:linear-gradient(135deg,rgba(223,231,252,.55),rgba(238,240,254,.42) 55%,rgba(228,233,251,.55)),var(--fundo) center/cover no-repeat fixed}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .45s cubic-bezier(.22,.9,.32,1);background:radial-gradient(520px circle at var(--pdv-mx,50%) var(--pdv-my,40%),rgba(124,77,255,.28),rgba(167,139,250,.12) 42%,transparent 68%)}
 body.pdv-brilho::before{opacity:1}
-.shell{position:relative;z-index:1;background:rgba(255,255,255,.40);-webkit-backdrop-filter:blur(12px) saturate(1.35);backdrop-filter:blur(12px) saturate(1.35);border:1px solid rgba(255,255,255,.55)}
+.shell{position:relative;z-index:1;background:rgba(255,255,255,.60);-webkit-backdrop-filter:blur(12px) saturate(1.35);backdrop-filter:blur(12px) saturate(1.35);border:1px solid rgba(255,255,255,.55)}
 main{background:transparent}
-aside{background:rgba(255,255,255,.34)}
+aside{background:rgba(255,255,255,.54)}
 .feed-painel .feed-item{color:#1E1B33}
 @media(prefers-color-scheme:dark){
  body{background:linear-gradient(135deg,rgba(18,16,38,.62),rgba(28,22,56,.50) 55%,rgba(18,16,38,.62)),var(--fundo) center/cover no-repeat fixed;color:#F3F0FF}
