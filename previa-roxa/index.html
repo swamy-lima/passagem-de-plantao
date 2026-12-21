@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0206-caixa1">
+<meta name="pdv-versao" content="2026-12-21.0220-gradiente1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1241,9 +1241,9 @@ function dedupeIssues(lista) {
 }
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () { carregarRegras(); });
 const CAT = {
-  informacao:['Informação importante','#B45309'], pendencia:['Pendência','#1D4ED8'],
-  chefia:['Para a chefia','#9333EA'], maleiro:['Maleiro','#451A03'],
-  enxoval:['Enxoval extra','#0891B2'], encomenda:['Encomenda','#15803D']
+  informacao:['Informação importante','#B45309','#EA580C'], pendencia:['Pendência','#1D4ED8'],
+  chefia:['Para a chefia','#9333EA','#DB2777'], maleiro:['Maleiro','#451A03'],
+  enxoval:['Enxoval extra','#0891B2','#2563EB'], encomenda:['Encomenda','#15803D']
 };
 const CAT0 = {...CAT};
 const TURNOS = ['Manhã','Tarde','Noturno'];
@@ -2140,22 +2140,22 @@ function feedFiltrados() {
     (!q || [i.descricao, i.apto, i.plantonista, cat(orgCategoria(i))[0]].join(' ').toLowerCase().includes(q)));
 }
 const FEED_VISUAL = {
-  urgente:['#DC2626','#FECACA','#991B1B','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'],
+  urgente:['#DC2626','#FECACA','#991B1B','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>','#F97316'],
   informacao:['#B45309','#FDE68A','#854D0E','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
-  importante:['#B45309','#FDE68A','#854D0E','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
-  manutencao:['#475569','#CBD5E1','#1E293B','<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>'],
+  importante:['#B45309','#FDE68A','#854D0E','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>','#EA580C'],
+  manutencao:['#475569','#CBD5E1','#1E293B','<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>','#0284C7'],
   chefia:['#9333EA','#E9D5FF','#581C87','<path d="m4 18-1.2-9L8 13l4-6.5L16 13l5.2-4L20 18z"/><path d="M4 21h16"/>'],
-  encomenda:['#15803D','#BBF7D0','#14532D','<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>'],
+  encomenda:['#15803D','#BBF7D0','#14532D','<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>','#65A30D'],
   enxoval:['#0891B2','#A5F3FC','#155E75','<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'],
-  pendencia:['#1D4ED8','#BFDBFE','#1E3A8A','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],
-  maleiro:['#451A03','#EAD2B0','#451A03','<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>']
+  pendencia:['#1D4ED8','#BFDBFE','#1E3A8A','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>','#7C3AED'],
+  maleiro:['#451A03','#EAD2B0','#451A03','<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>','#B45309']
 };
 function feedVisual(k) {
   if (FEED_VISUAL[k]) return FEED_VISUAL[k];
   const nome = String(feedNome(k)).toLowerCase();
   for (const chave of Object.keys(FEED_VISUAL)) if (nome.includes(chave) || (chave === 'informacao' && nome.includes('importante'))) return FEED_VISUAL[chave];
   const cor = cat(k)[1];
-  return [cor, 'color-mix(in srgb, ' + cor + ' 20%, #fff)', cor, '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'];
+  return [cor, 'color-mix(in srgb, ' + cor + ' 20%, #fff)', cor, '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>', cor];
 }
 function feedHora(i) {
   const d = new Date(i.criado_em || '');
@@ -2215,7 +2215,7 @@ function feedItemHtml(i, dup) {
   const idade = d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
     : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
   const urgente = oc === 'urgente' || orgScore(i) >= 80 || /urgente/i.test(feedNome(oc));
-  return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]}">
+  return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]};--cat-fim:${v[4]||v[0]}">
     <div class="feed-topo">${i.apto ? `<span class="feed-apto">Apto ${esc(i.apto)}</span>` : '<span class="feed-apto geral">Geral</span>'}${urgente ? '<span class="feed-excl" role="img" aria-label="Urgente">!</span>' : ''}</div>
     <div class="feed-desc">${esc(i.descricao)}${dup ? '<span class="feed-dup">possível duplicada</span>' : ''}</div>
     <div class="feed-rodape"><div class="feed-meta">${miniAvatarHtml(i.plantonista)}<span class="feed-autor-txt"><b>${esc(i.plantonista)}</b><span>${fmt(i.data).slice(0, 5)}${feedHora(i)} · <span class="turno">Turno ${esc(String(i.turno || '').toLowerCase())}</span></span></span>${idade}</div>
@@ -2232,7 +2232,7 @@ function feedGruposHtml() {
     .filter(g => g.itens.length);
   const grupoHtml = g => {
     const v = feedVisual(g.k), urgente = g.k === 'urgente' || /urgente/i.test(feedNome(g.k));
-    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat-escuro:${v[2]};background:linear-gradient(120deg,color-mix(in srgb,${v[0]} 82%,#fff),${v[0]} 45%,color-mix(in srgb,${v[0]} 78%,#1B1440))"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
+    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat:${v[0]};--cat-fim:${v[4]||v[0]};--cat-escuro:${v[2]};background:linear-gradient(118deg,color-mix(in srgb,${v[0]} 68%,#fff),${v[0]} 34%,${v[4]||v[0]} 78%,color-mix(in srgb,${v[4]||v[0]} 72%,#1B1440))"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
   };
   const cols = [[], [], []];
   grupos.forEach((g, idx) => cols[idx % 3].push(g));
@@ -2424,7 +2424,7 @@ function painel() {
   const cont = {}; for (const i of ab) { const oc = orgCategoria(i); cont[oc] = (cont[oc] || 0) + 1; }
   const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
     .concat(feedOrdemCategorias(ab).map(k =>
-      `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]}" onclick="feedChip('${esc(k)}')"><i style="background:${feedVisual(k)[0]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
+      `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
     <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}${last?`<div class="caixa-topo" title="Caixa da última passagem"><b>Caixa ${brl(last.caixa)}</b><span>última passagem</span></div>`:''}
@@ -6184,7 +6184,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0206-caixa1";
+var VERSAO_LOCAL="2026-12-21.0220-gradiente1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6377,6 +6377,17 @@ body:not(.out) .shell{transition:grid-template-columns .4s cubic-bezier(.22,.9,.
 .feed-item.parado7{border-color:color-mix(in srgb,#E5484D 55%,#fff);box-shadow:0 8px 22px rgba(214,69,91,.16)}
 .feed-item.importante::before{background:linear-gradient(180deg,var(--cat),var(--cat-escuro),var(--cat));background-size:100% 300%}
 .feed-item:hover{border-color:color-mix(in srgb,var(--cat,#7C4DFF) 48%,#fff)}
+</style>
+<style id="sem-cor-solida-2026-12-21">
+/* Sem cor solida (Chefe 21/12 02:20): gradiente vivo 2 cores por categoria */
+.feed-grupo-head{box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -14px 24px rgba(27,20,64,.22),0 10px 24px -8px rgba(40,20,90,.45)}
+.feed-grupo-head .cat-ic{background:linear-gradient(145deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 55%,rgba(27,20,64,.18));border-color:rgba(255,255,255,.65)}
+.feed-grupo-head .cont{background:linear-gradient(145deg,#fff,color-mix(in srgb,var(--cat-escuro,#333) 16%,#fff))}
+.feed-painel .fchip{background:linear-gradient(125deg,rgba(255,255,255,.92),var(--chip-pastel,#F1EBFF) 55%,color-mix(in srgb,var(--chip-fim,var(--chip,#7C4DFF)) 34%,#fff));border-color:color-mix(in srgb,var(--chip,#7C4DFF) 45%,#fff)}
+.feed-painel .fchip .cont{background:linear-gradient(145deg,#fff,color-mix(in srgb,var(--chip-fim,var(--chip,#7C4DFF)) 22%,#fff))}
+.feed-painel .fchip.on{background:linear-gradient(120deg,color-mix(in srgb,var(--chip,var(--purple)) 72%,#fff),var(--chip,var(--purple)) 38%,var(--chip-fim,var(--purple)) 82%,color-mix(in srgb,var(--chip-fim,var(--purple)) 76%,#1B1440));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 20px color-mix(in srgb,var(--chip-fim,var(--purple)) 42%,transparent)}
+.feed-painel .fchip.on .cont{background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.14))}
+.feed-item{background:linear-gradient(150deg,rgba(255,255,255,.82),var(--cat-pastel,#F1EBFF) 62%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 18%,#fff))}
 </style>
 </body>
 
