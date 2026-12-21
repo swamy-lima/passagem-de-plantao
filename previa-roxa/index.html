@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0157-vel1">
+<meta name="pdv-versao" content="2026-12-21.0206-caixa1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,6 +27,7 @@
    width/height no proprio <svg>. Regras tardias seguem valendo iguais. */
 .vel-ocup{position:relative;flex:none;display:flex;align-items:center;gap:7px;height:38px;padding:2px 10px 2px 6px;border-radius:14px;color:#3B2A6B;background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.4);box-shadow:0 8px 32px rgba(0,0,0,0.1)}
 .vel-ocup svg{width:44px;height:26px;flex:none;overflow:visible}
+.caixa-topo{flex:none;display:flex;flex-direction:column;justify-content:center;height:38px;padding:2px 12px;border-radius:14px;color:#14532D;background:rgba(220,252,231,.55);border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 32px rgba(0,0,0,.1);line-height:1.15}.caixa-topo b{font-size:15px;white-space:nowrap}.caixa-topo span{font-size:10.5px;opacity:.75;white-space:nowrap}@media(max-width:760px){.caixa-topo span{display:none}}
 .vel-txt{line-height:1.05;white-space:nowrap}.vel-txt b{font-size:12.5px}.vel-txt span{display:block;font-size:10.5px;color:#5B4A8A}
 @media(max-width:760px){.vel-txt span{display:none}.vel-ocup{padding-right:6px}}
 @media(max-width:640px){.vel-ocup{height:38px;padding-right:7px}}
@@ -1240,9 +1241,9 @@ function dedupeIssues(lista) {
 }
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () { carregarRegras(); });
 const CAT = {
-  informacao:['Informação importante','#2B6CB0'], pendencia:['Pendência','#C05621'],
-  chefia:['Para a chefia','#805AD5'], maleiro:['Maleiro','#2F855A'],
-  enxoval:['Enxoval extra','#B7791F'], encomenda:['Encomenda','#0987A0']
+  informacao:['Informação importante','#B45309'], pendencia:['Pendência','#1D4ED8'],
+  chefia:['Para a chefia','#9333EA'], maleiro:['Maleiro','#451A03'],
+  enxoval:['Enxoval extra','#0891B2'], encomenda:['Encomenda','#15803D']
 };
 const CAT0 = {...CAT};
 const TURNOS = ['Manhã','Tarde','Noturno'];
@@ -2139,22 +2140,22 @@ function feedFiltrados() {
     (!q || [i.descricao, i.apto, i.plantonista, cat(orgCategoria(i))[0]].join(' ').toLowerCase().includes(q)));
 }
 const FEED_VISUAL = {
-  urgente:['#E5484D','#FDECEA','#C62F3B','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'],
-  informacao:['#C07F13','#FBF2DC','#9A6408','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
-  importante:['#C07F13','#FBF2DC','#9A6408','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
-  manutencao:['#5F7186','#EDF1F5','#47596C','<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>'],
-  chefia:['#7C4DFF','#F1EAFB','#6335D6','<path d="m4 18-1.2-9L8 13l4-6.5L16 13l5.2-4L20 18z"/><path d="M4 21h16"/>'],
-  encomenda:['#1E9E57','#E6F6EC','#147A42','<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>'],
-  enxoval:['#0E9594','#E1F5F5','#0B7675','<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'],
-  pendencia:['#2F6BDE','#E8EFFE','#2456B8','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],
-  maleiro:['#8A5A2B','#F6EBDD','#6E451F','<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>']
+  urgente:['#DC2626','#FECACA','#991B1B','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'],
+  informacao:['#B45309','#FDE68A','#854D0E','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
+  importante:['#B45309','#FDE68A','#854D0E','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
+  manutencao:['#475569','#CBD5E1','#1E293B','<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>'],
+  chefia:['#9333EA','#E9D5FF','#581C87','<path d="m4 18-1.2-9L8 13l4-6.5L16 13l5.2-4L20 18z"/><path d="M4 21h16"/>'],
+  encomenda:['#15803D','#BBF7D0','#14532D','<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>'],
+  enxoval:['#0891B2','#A5F3FC','#155E75','<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'],
+  pendencia:['#1D4ED8','#BFDBFE','#1E3A8A','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],
+  maleiro:['#451A03','#EAD2B0','#451A03','<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>']
 };
 function feedVisual(k) {
   if (FEED_VISUAL[k]) return FEED_VISUAL[k];
   const nome = String(feedNome(k)).toLowerCase();
   for (const chave of Object.keys(FEED_VISUAL)) if (nome.includes(chave) || (chave === 'informacao' && nome.includes('importante'))) return FEED_VISUAL[chave];
   const cor = cat(k)[1];
-  return [cor, '#F1EBFF', cor, '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'];
+  return [cor, 'color-mix(in srgb, ' + cor + ' 20%, #fff)', cor, '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'];
 }
 function feedHora(i) {
   const d = new Date(i.criado_em || '');
@@ -2426,7 +2427,7 @@ function painel() {
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]}" onclick="feedChip('${esc(k)}')"><i style="background:${feedVisual(k)[0]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
-    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}
+    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}${last?`<div class="caixa-topo" title="Caixa da última passagem"><b>Caixa ${brl(last.caixa)}</b><span>última passagem</span></div>`:''}
     <button type="button" class="refresh btn-ic" onclick="atualizar(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
     <button type="button" class="btn btn-ic" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)" aria-label="Sincronizar com planilha" title="Sincronizar com planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg></button>
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar btn-ic" onclick="abrirFecharDia()" aria-label="Fechar o dia" title="Fechar o dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/><path d="m15.5 16.5 2 2 3.5-3.5"/></svg></button>' : ''}
@@ -2434,7 +2435,7 @@ function painel() {
 </div></div>
   <div class="feed-resumo"><span><b>${ab.length}</b> ${ab.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>
     ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
-    <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)} · caixa ${brl(last.caixa)}` : 'Nenhuma passagem registrada ainda'}</span></div>
+    <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)}` : 'Nenhuma passagem registrada ainda'}</span></div>
   <div class="feed-layout"><div class="feed-col">
     <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
@@ -6183,7 +6184,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0157-vel1";
+var VERSAO_LOCAL="2026-12-21.0206-caixa1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
