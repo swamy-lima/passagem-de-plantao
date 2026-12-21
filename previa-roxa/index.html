@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0107-ocup1">
+<meta name="pdv-versao" content="2026-12-21.0044-claro1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1107,43 +1107,6 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 .feed-painel .head-tools .btn-ic.btn-whats{color:#128C4B}
 .feed-painel .head-tools .btn-ic.btn-fechar{color:#7C3AED}
 @media(max-width:640px){.feed-painel .head h2{font-size:18px}.feed-painel .search{flex:1 1 120px}}
-
-/* ===== Feed etapas 1-7 (21/12/2026): secoes por acao, compacto, vidro claro mantido ===== */
-.feed-secoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
-.feed-secao{min-width:0;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.65);border-radius:18px;padding:10px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.feed-secao-head{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border-radius:12px;color:#fff;font:700 16px 'Bricolage Grotesque',sans-serif;box-shadow:0 8px 20px #23294626}
-.feed-secao-head .cont{margin-left:auto;background:rgba(255,255,255,.94);color:#333;border-radius:99px;padding:2px 11px;font:700 12.5px 'Public Sans',sans-serif}
-.feed-secao[data-secao="agir"] .feed-secao-head{background:linear-gradient(120deg,#F0646A,#D92D20 55%,#A61E35)}
-.feed-secao[data-secao="turno"] .feed-secao-head{background:linear-gradient(120deg,#9B7BFF,#7C4DFF 55%,#4B2BB3)}
-.feed-secao[data-secao="aguardando"] .feed-secao-head{background:linear-gradient(120deg,#F2B84B,#D98A06 55%,#9A6408)}
-.feed-secao[data-secao="guardados"] .feed-secao-head{background:linear-gradient(120deg,#35B87A,#1E9E57 55%,#147A42)}
-.feed-secao[data-secao="fixos"] .feed-secao-head{background:linear-gradient(120deg,#5B8DEF,#2F6BDE 55%,#2456B8)}
-.feed-cat-head{display:flex;align-items:center;gap:7px;margin:10px 2px 7px;padding:6px 10px;border-radius:10px;color:#fff;font:700 13.5px 'Public Sans',sans-serif}
-.feed-cat-head .cont{margin-left:auto;background:rgba(255,255,255,.92);color:#333;border-radius:99px;padding:1px 9px;font-size:12px}
-.feed-item{padding:10px 12px 9px;margin-bottom:8px}
-.feed-desc{font-size:13.5px;line-height:1.45;font-weight:500}
-.feed-badges{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
-.feed-badge2{border-radius:99px;padding:2px 9px;font:700 11.5px 'Public Sans',sans-serif;background:rgba(255,255,255,.85);border:1px solid var(--line);color:#4A5578}
-.feed-badge2.revisar{background:#FFF3D6;color:#8A6100;border-color:#EFD9A0}
-.feed-badge2.alta{background:#FDECEF;color:#A61E35;border-color:#F3C2CB}
-.feed-badge2.parado{background:#FDECEF;color:#A61E35;border-color:#F3C2CB}
-.feed-motivo{font-size:12px;color:#6B7490;margin-top:5px}
-.feed-motivo b{color:var(--purple)}
-.feed-hist{margin-top:8px;font-size:12.5px;color:#4A5578}
-.feed-hist summary{cursor:pointer;font-weight:700;color:var(--purple)}
-.feed-hist div{padding:6px 0;border-top:1px dashed #DCD2FB}
-.feed-atualizar{display:flex;gap:6px;margin-top:8px}
-.feed-atualizar input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:99px;font:inherit;font-size:13px;background:rgba(255,255,255,.9)}
-.feed-acoes{display:flex;gap:6px;margin-left:auto;flex:none}
-.feed-corrigir{min-height:34px;padding:6px 13px!important;font-size:13px!important;border-radius:99px}
-.feed-config{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}
-.feed-config select{padding:4px 7px;border-radius:9px;border:1px solid var(--line);font:inherit;font-size:12.5px;background:rgba(255,255,255,.9)}
-.fchip i{width:12px;height:12px;border-radius:4px}
-.ia-previa{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(241,235,255,.75);border:1px solid #DCD2FB;font-size:13.5px;line-height:1.6}
-.ia-previa b{color:var(--purple)}
-@media(max-width:860px){.feed-secoes{grid-template-columns:1fr}.feed-atualizar{flex-wrap:wrap}.feed-atualizar input{flex:1 1 100%}}
-@media(prefers-reduced-motion:reduce){.feed-item{animation:none!important;transition:none!important}}
-
 </style>
 </head>
 <body class="out">
@@ -1268,7 +1231,7 @@ const CAT = {
   enxoval:['Enxoval extra','#B7791F'], encomenda:['Encomenda','#0987A0']
 };
 const CAT0 = {...CAT};
-const TURNOS = ['Diurno','Noturno','Manhã','Tarde'];
+const TURNOS = ['Manhã','Tarde','Noturno'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1677,7 +1640,7 @@ async function go(v) {
 }
 async function atualizar(btn) {
   if (btn) btn.disabled = true;
-  try { await Promise.all([recarregar(), carregarOcupacao(true)]); render(S.view); confirmacao('Dados atualizados e conferidos.'); }
+  try { await recarregar(); render(S.view); confirmacao('Dados atualizados e conferidos.'); }
   catch (e) { erroConfirmacao('Não foi possível atualizar: ' + e.message); if (btn) btn.disabled = false; }
 }
 let buscaTimer = null;
@@ -2368,44 +2331,29 @@ function ocupacaoNormalizar(a) {
   if (!a.data || ocupados == null) return null;
   return { data: String(a.data).slice(0, 10), ocupados,
     livres: n(t.livres), total: n(t.total_uhs != null ? t.total_uhs : t.total),
-    saindo: n(t.saindo_hoje), plantonista: a.plantonista || '',
-    registrado_em: String(a.registrado_em || a.criado_em || '') };
+    saindo: n(t.saindo_hoje), plantonista: a.plantonista || '' };
 }
 function ocupacaoUltima() {
   const todas = [];
   (ocupacaoServidor || []).forEach(a => { const o = ocupacaoNormalizar(a); if (o) todas.push(o); });
   auditoriasLocais().forEach(a => { const o = ocupacaoNormalizar(a); if (o) todas.push(o); });
   todas.sort((x, y) => String(x.data).localeCompare(String(y.data)));
-  /* mesma data: vale o envio mais recente (reenvio da mesma data atualiza
-     os numeros nesta tela); sem horario, vale a que tem saindo_hoje */
+  /* mesma data: vale a que tem livres/total (listagem completa) */
   let melhor = null;
   todas.forEach(o => { if (!melhor || o.data > melhor.data ||
-    (o.data === melhor.data && String(o.registrado_em) > String(melhor.registrado_em)) ||
-    (o.data === melhor.data && String(o.registrado_em) === String(melhor.registrado_em) &&
-     o.saindo != null && melhor.saindo == null)) melhor = o; });
+    (o.data === melhor.data && o.saindo != null && melhor.saindo == null)) melhor = o; });
   return melhor;
 }
-async function carregarOcupacao(forcar) {
-  if (ocupacaoCarregando || (ocupacaoServidor !== null && !forcar)) return;
+async function carregarOcupacao() {
+  if (ocupacaoCarregando || ocupacaoServidor !== null) return;
   ocupacaoCarregando = true;
   try {
     const r = await api('listAuditorias', {});
     ocupacaoServidor = (r && Array.isArray(r.auditorias)) ? r.auditorias : [];
-  } catch (e) { if (ocupacaoServidor === null) ocupacaoServidor = []; }
+  } catch (e) { ocupacaoServidor = []; }
   ocupacaoCarregando = false;
   if (S.view === 'painel') render('painel');
 }
-/* 21/12: depois de salvar a auditoria, a ocupacao NAO pode ficar no cache
-   antigo. Registra local (mesma data substitui, com horario novo), invalida
-   o cache do servidor, recarrega e redesenha painel/gerencia. */
-async function invalidarOcupacaoAposAuditoria() {
-  try { if (window.registrarAuditoriaLocal) window.registrarAuditoriaLocal(); } catch (e) {}
-  ocupacaoServidor = null;
-  try { gerenciaAuditorias = null; } catch (e) {}
-  await carregarOcupacao(true);
-  if (S.view === 'painel' || S.view === 'gerencia') render(S.view);
-}
-window.invalidarOcupacaoAposAuditoria = invalidarOcupacaoAposAuditoria;
 function ocupacaoCardHtml() {
   if (ocupacaoServidor === null) setTimeout(carregarOcupacao, 60);
   if (!ocupacaoConfigTentou) { ocupacaoConfigTentou = true; setTimeout(function () { carregarRegras(); }, 60); }
@@ -2444,31 +2392,28 @@ function ocupacaoVelocimetroHtml(){
   }catch(e){}
   return '<div class="vel-ocup'+pulso+'" role="img" aria-label="Ocupação '+pct+'%, '+o.ocupados+' de '+total+' ocupadas, '+livres+' livres'+(o.saindo!=null?', '+o.saindo+' saindo hoje':'')+'" title="Ocupação da auditoria de '+fmt(o.data)+(o.plantonista?' · '+esc(o.plantonista):'')+'">'+selo+
   '<svg viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#7C4DFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+arco.toFixed(1)+' 75.4"/><line x1="30" y1="30" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#3B2A6B" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="30" r="3" fill="#3B2A6B"/></svg>'+
-  '<div class="vel-txt"><b>Ocupação '+pct+'% · '+fmt(o.data).slice(0,5)+'</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+' · auditoria de '+fmt(o.data)+'</span></div></div>';
+  '<div class="vel-txt"><b>Ocupação '+pct+'%</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+'</span></div></div>';
 }
 function painel() {
-  const todosAbertos = feedAbertos();
-  const ab = feedAbertosContaveis(); /* avisos fixos nao contam como abertos */
-  const cfgParado = feedCfg();
-  const late = ab.filter(i => feedIdadeHoras(i) >= cfgParado.critico).length;
-  const dens = densidade(todosAbertos.length);
-  const cont = {}; for (const i of todosAbertos) { const oc = feedMeta(i).categoria; cont[oc] = (cont[oc] || 0) + 1; }
+  const ab = feedAbertos();
+  const late = ab.filter(i => dias(i.data) >= 7).length;
+  let last = null; for (const t of S.turnos) if (!last || String(t.data + t.registrado_em) > String(last.data + last.registrado_em)) last = t;
+  const dens = densidade(ab.length);
+  const cont = {}; for (const i of ab) { const oc = orgCategoria(i); cont[oc] = (cont[oc] || 0) + 1; }
   const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
-    .concat(feedOrdemCategorias(todosAbertos).map(k =>
-      `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" ${S.feed.cat === k ? `style="background:${feedVisual(k)[0]};border-color:transparent"` : ''} onclick="feedChip('${esc(k)}')"><i style="background:${feedVisual(k)[0]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
+    .concat(feedOrdemCategorias(ab).map(k =>
+      `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" onclick="feedChip('${esc(k)}')"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
-    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar nome, apto ou local" aria-label="Buscar por nome, apartamento ou local" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}
+    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}
     <button type="button" class="refresh btn-ic" onclick="atualizar(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
     <button type="button" class="btn btn-ic" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)" aria-label="Sincronizar com planilha" title="Sincronizar com planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg></button>
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar btn-ic" onclick="abrirFecharDia()" aria-label="Fechar o dia" title="Fechar o dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/><path d="m15.5 16.5 2 2 3.5-3.5"/></svg></button>' : ''}
     ${pode('whatsapp') ? '<button type="button" class="btn btn-whats btn-ic" onclick="abrirImagemWhatsApp()" aria-label="Imagem para o WhatsApp" title="Imagem para o WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><circle cx="12" cy="11.5" r="3.2"/></svg></button>' : ''}
 </div></div>
   <div class="feed-resumo"><span><b>${ab.length}</b> ${ab.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>
-    ${late ? `<span class="alerta">${late} sem atualização há ${Math.round(cfgParado.critico/24)} dias ou mais</span>` : `<span>Nada sem atualização há ${Math.round(cfgParado.critico/24)} dias ou mais</span>`}
-    <span class="feed-config">Parado: alerta <select aria-label="Horas para alerta de item parado" onchange="feedCfgSalvar('alerta',this.value)">${[12,24,48,72].map(h=>`<option value="${h}" ${h===cfgParado.alerta?'selected':''}>${h}h</option>`).join('')}</select> crítico <select aria-label="Horas para item parado crítico" onchange="feedCfgSalvar('critico',this.value)">${[24,48,72,120,168].map(h=>`<option value="${h}" ${h===cfgParado.critico?'selected':''}>${h}h</option>`).join('')}</select></span>
-    <button type="button" class="btn ghost" onclick="feedResumoPassagem()">Resumo da passagem</button>
-    <span class="ultima">${esc(feedUltimaPassagem())}</span></div>
+    ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
+    <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)} · caixa ${brl(last.caixa)}` : 'Nenhuma passagem registrada ainda'}</span></div>
   <div class="feed-layout"><div class="feed-col">
     <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
@@ -2595,376 +2540,6 @@ async function salvarNovoRegistro(e, outro) {
   }
 }
 
-
-/* ===== Feed de plantao etapas 1-7 (21/12/2026, ordem do Chefe) =====
-   IA local de regras: identifica e organiza a EXIBICAO. Nunca resolve,
-   nunca apaga. Resolver continua manual, pelo botao de quem tem permissao.
-   Metadados vao no campo nota existente (prefixo FEED1:); registros antigos
-   sem metadados sao interpretados na leitura, sem alterar o banco. */
-const FEED_SECOES = [['agir','Agir agora'],['turno','Neste turno'],['aguardando','Aguardando terceiros'],['guardados','Guardados'],['fixos','Avisos fixos']];
-function feedCfg() {
-  try { const c = JSON.parse(localStorage.getItem('feed-parado-v1') || '{}');
-    return {alerta: [12,24,48,72].includes(+c.alerta) ? +c.alerta : 24,
-            critico: [24,48,72,120,168].includes(+c.critico) ? +c.critico : 72};
-  } catch (e) { return {alerta:24, critico:72}; }
-}
-function feedCfgSalvar(campo, valor) {
-  const c = feedCfg(); c[campo] = +valor;
-  if (c.critico <= c.alerta) c.critico = c.alerta === 72 ? 120 : c.alerta * 2;
-  try { localStorage.setItem('feed-parado-v1', JSON.stringify(c)); } catch (e) {}
-  render('painel');
-}
-function turnoPorHora(d) { const h = (d instanceof Date ? d : new Date(d)).getHours(); return (h >= 7 && h < 19) ? 'Diurno' : 'Noturno'; }
-function turnoAgora() { return turnoPorHora(new Date()); }
-function feedTurnoItem(i) {
-  const d = new Date(i.criado_em || '');
-  if (!isNaN(d) && i.criado_em) return turnoPorHora(d); /* 23:17 = Noturno, sempre */
-  const t = String(i.turno || '');
-  return /noturn/i.test(t) ? 'Noturno' : /diurn|manh|tarde/i.test(t) ? 'Diurno' : t;
-}
-function feedUltimaPassagem() {
-  let last = null;
-  for (const t of S.turnos) if (!last || String(t.registrado_em || t.data) > String(last.registrado_em || last.data)) last = t;
-  if (!last) return 'Nenhuma passagem registrada ainda';
-  const d = new Date(last.registrado_em || '');
-  const hora = isNaN(d) ? '' : ' às ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-  const calculado = isNaN(d) ? '' : turnoPorHora(d);
-  const guardado = /noturn/i.test(last.turno || '') ? 'Noturno' : /diurn|manh|tarde/i.test(last.turno || '') ? 'Diurno' : '';
-  const pertoDaTroca = !isNaN(d) && [7,19].some(h => Math.abs(d.getHours() + d.getMinutes()/60 - h) <= 1);
-  const turno = pertoDaTroca && guardado ? guardado : (calculado || guardado);
-  const velha = !isNaN(d) && (Date.now() - d.getTime() > 36 * 36e5);
-  return 'Última passagem registrada: ' + last.plantonista + ' · ' + turno + ' · ' + fmt(last.data) + hora +
-    ' · caixa ' + brl(last.caixa) + (velha ? ' · sem passagem recente registrada — conferir' : '');
-}
-function feedAnalisar(texto, base) {
-  const bruto = String(texto || ''), t = ' ' + orgNorm(bruto) + ' ';
-  const tem = (...ps) => ps.some(p => t.includes(p));
-  let apto = (base && base.apto) || '';
-  const mApto = bruto.match(/\b(?:apto|apartamento|quarto|uh)\s*\.?\s*(\d{2,4})\b/i) ||
-    bruto.match(/^\s*(\d{3})\b(?!\s*(?:\/|,|%|:))/) ||
-    bruto.match(/\b(\d{3})\s*[-–]\s*(?:mudou|ar |nao|não|pag|checkout|sai)/i);
-  if (mApto) apto = mApto[1];
-  if (tem('entrada antecipada')) apto = apto || ''; /* numeros ali sao aptos, nunca dinheiro */
-  let pessoa = '';
-  const mPessoa = bruto.match(/\b(?:para|pra|dona|sr\.?|sra\.?|senhor|senhora)\s+([A-ZÀ-Ú][a-zà-ú]+(?:\s+[A-ZÀ-Ú][a-zà-ú]+)?)/);
-  if (mPessoa && !/^(o|a|os|as|chefia|recepcao|recepção)$/i.test(mPessoa[1])) pessoa = mPessoa[1];
-  const local = tem('maleiro') ? 'Maleiro' : tem('recepcao','recepção') ? 'Recepção' :
-    tem('restaurante') ? 'Restaurante' : tem('elevador') ? 'Elevador' :
-    tem('gaveteiro','salinha') ? 'Gaveteiro/salinha' : tem('piscina') ? 'Piscina' : '';
-  const categoria = orgCategoria({descricao:bruto, categoria:(base && base.categoria) || 'informacao'});
-  let prazo = '';
-  const mData = bruto.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
-  const mHora = bruto.match(/\b(?:as|às)\s*(\d{1,2})(?::(\d{2}))?\s*h?\b/i);
-  if (tem('checkout hoje','sai hoje','saindo hoje','hoje')) prazo = 'hoje' + (mHora ? ' às ' + mHora[1].padStart(2,'0') + ':' + (mHora[2] || '00') : '');
-  else if (tem('amanha','amanhã')) prazo = 'amanhã' + (mHora ? ' às ' + mHora[1].padStart(2,'0') + ':' + (mHora[2] || '00') : '');
-  else if (mData) prazo = mData[1].padStart(2,'0') + '/' + mData[2].padStart(2,'0') + (mData[3] ? '/' + mData[3] : '');
-  else if (mHora) prazo = 'às ' + mHora[1].padStart(2,'0') + ':' + (mHora[2] || '00');
-  const fixo = tem('aviso fixo','fixo:','sempre ','nunca ','nao emprestar','não emprestar','proibido','regra fixa');
-  const aguardando = tem('aguardando','esperando','setor responsavel','setor responsável','tecnico','técnico','empresa','manutencao','manutenção','vale') && !tem('pagamento nao passou','nao passou');
-  const score = orgScore({descricao:bruto, categoria, data:hoje()});
-  const prioridade = (score >= 80 || tem('urgente','imediato','agora')) ? 'alta' :
-    (score >= 40 || prazo === 'hoje' || tem('importante','cobrar','checkout')) ? 'media' : 'baixa';
-  const sinal = tem('encomenda','toalha','lencol','maleiro','chefia','pagamento','cobrar','checkout','urgente','quebrad','lampada','vazamento','elevador','aviso','entrada antecipada','sacola','manta','autorizou','vale','fatur','envelope','esquecid','guardad');
-  const revisar = bruto.trim().length < 12 || !sinal;
-  const status = fixo ? 'fixo' : revisar ? 'revisar' : aguardando ? 'aguardando' : 'aberto';
-  return {apto, pessoa, categoria, prioridade, status, prazo, local, revisar,
-    secao: fixo ? 'fixos' : aguardando ? 'aguardando' : ''};
-}
-function feedCorrecoes() { try { return JSON.parse(localStorage.getItem('feed-correcoes-v1') || '{}'); } catch (e) { return {}; } }
-function feedMeta(i) {
-  let meta = null;
-  if (i.nota && String(i.nota).startsWith('FEED1:')) { try { meta = JSON.parse(String(i.nota).slice(6)); } catch (e) {} }
-  if (!meta) meta = feedAnalisar(i.descricao, i);
-  const corr = feedCorrecoes()[i.id];
-  if (corr) meta = {...meta, ...corr};
-  meta.categoria = CAT[meta.categoria] ? meta.categoria : orgCategoria(i);
-  if (!meta.apto && i.apto) meta.apto = i.apto;
-  return meta;
-}
-function feedEhFixo(i) { const m = feedMeta(i); return m.status === 'fixo' || m.secao === 'fixos'; }
-function feedAbertosContaveis() { return feedAbertos().filter(i => !feedEhFixo(i)); }
-function feedIdadeHoras(i) {
-  const d = new Date(i.criado_em || (String(i.data || '').slice(0,10) + 'T12:00:00'));
-  return isNaN(d) ? 0 : Math.max(0, (Date.now() - d.getTime()) / 36e5);
-}
-function feedSecao(i) {
-  const m = feedMeta(i), cfg = feedCfg(), h = feedIdadeHoras(i), t = orgNorm(i.descricao);
-  if (feedEhFixo(i)) return ['fixos', 'aviso fixo — não conta como aberto'];
-  if (m.manual && m.secao && FEED_SECOES.some(s => s[0] === m.secao) && m.secao !== 'fixos')
-    return [m.secao, 'definido na correção manual'];
-  if (/pagamento nao passou|nao passou/.test(t)) return ['agir', 'pagamento não passou'];
-  if (/checkout hoje|sai hoje|saindo hoje|saiu hoje/.test(t) && /pag|cobr|conta|vale|fatur/.test(t))
-    return ['agir', 'checkout hoje com pagamento a conferir'];
-  if (m.prioridade === 'alta' || orgScore(i) >= 80) return ['agir', 'prioridade alta'];
-  if (m.revisar || m.status === 'revisar') return ['agir', 'marcado para revisar'];
-  if (h >= cfg.critico) return ['agir', 'sem atualização há ' + Math.floor(h / 24) + ' dias'];
-  if (/\bvale\b/.test(t)) return ['aguardando', 'Vale paga no checkout — não cobrar antes'];
-  if (m.status === 'aguardando' || /aguardando|esperando|setor responsavel|tecnico|empresa/.test(t))
-    return ['aguardando', 'depende de terceiro/setor'];
-  if (['maleiro','encomenda'].includes(m.categoria)) return ['guardados', 'item guardado para entrega/retirada'];
-  if (h >= cfg.alerta) return ['turno', 'sem atualização há ' + Math.floor(h) + 'h'];
-  return ['turno', m.prazo ? 'prazo: ' + m.prazo : 'resolver neste turno'];
-}
-function feedFiltrados() {
-  const q = orgNorm(S.feed.q);
-  return feedAbertos().filter(i => {
-    const m = feedMeta(i);
-    if (S.feed.cat && m.categoria !== S.feed.cat) return false;
-    if (!q) return true;
-    return orgNorm([i.descricao, i.apto, m.apto, i.plantonista, m.pessoa, m.local,
-      feedNome(m.categoria), m.prazo].join(' ')).includes(q);
-  });
-}
-function feedBadges(i, m) {
-  const cfg = feedCfg(), h = feedIdadeHoras(i), out = [];
-  if (m.prioridade === 'alta') out.push('<span class="feed-badge2 alta">Prioridade alta</span>');
-  if (m.revisar || m.status === 'revisar') out.push('<span class="feed-badge2 revisar">Revisar</span>');
-  if (m.pessoa) out.push('<span class="feed-badge2">' + esc(m.pessoa) + '</span>');
-  if (m.local) out.push('<span class="feed-badge2">' + esc(m.local) + '</span>');
-  if (m.prazo) out.push('<span class="feed-badge2">Prazo: ' + esc(m.prazo) + '</span>');
-  if (!feedEhFixo(i) && h >= cfg.critico) out.push('<span class="feed-badge2 parado">sem atualização há ' + Math.floor(h / 24) + ' dias</span>');
-  else if (!feedEhFixo(i) && h >= cfg.alerta) out.push('<span class="feed-badge2 revisar">sem atualização há ' + Math.floor(h) + 'h</span>');
-  return out.length ? '<div class="feed-badges">' + out.join('') + '</div>' : '';
-}
-function feedCardHtml(grupo, dup) {
-  const i = grupo.principal, m = feedMeta(i), v = feedVisual(m.categoria);
-  const secao = feedSecao(i), fixo = feedEhFixo(i);
-  const hist = grupo.itens.filter(x => x.id !== i.id)
-    .concat(i.apto ? S.itens.filter(x => x.status === 'resolvido' && String(x.apto || '') === String(i.apto)) : [])
-    .sort((a,b) => String(b.criado_em || b.data).localeCompare(String(a.criado_em || a.data)));
-  const histHtml = hist.length ? '<details class="feed-hist"><summary>Histórico do apto (' + hist.length + ')</summary>' +
-    hist.map(x => '<div>' + esc(x.descricao) + '<br><span class="meta">' + esc(x.plantonista || '') + ' · ' +
-      fmt(x.data) + feedHora(x) + ' · Turno ' + esc(feedTurnoItem(x).toLowerCase()) +
-      (x.status === 'resolvido' ? ' · resolvido' : '') + '</span></div>').join('') + '</details>' : '';
-  return '<article class="feed-item' + (orgScore(i) >= 80 ? ' urgente-glow' : '') + '" data-id="' + esc(i.id) +
-    '" style="--cat:' + v[0] + ';--cat-pastel:' + v[1] + ';--cat-escuro:' + v[2] + '">' +
-    '<div class="feed-topo">' + (m.apto || i.apto ? '<span class="feed-apto">Apto ' + esc(m.apto || i.apto) + '</span>' : '<span class="feed-apto geral">Geral</span>') +
-    '<span class="feed-badge2" style="background:' + v[0] + ';color:#fff;border-color:transparent">' + esc(feedNome(m.categoria)) + '</span>' +
-    (m.prioridade === 'alta' ? '<span class="feed-excl" role="img" aria-label="Urgente">!</span>' : '') + '</div>' +
-    '<div class="feed-desc">' + esc(i.descricao) + (dup ? '<span class="feed-dup">possível duplicada</span>' : '') + '</div>' +
-    feedBadges(i, m) +
-    '<div class="feed-motivo">Por que aqui: <b>' + esc(secao[1]) + '</b></div>' + histHtml +
-    (pode('passagem') && !fixo ? '<div class="feed-atualizar"><input id="upd-' + esc(i.id) + '" placeholder="Atualizar este card…" aria-label="Atualização do card" onkeydown="if(event.key===\'Enter\'){event.preventDefault();feedAtualizarCard(\'' + esc(i.id) + '\')}"><button type="button" class="btn ghost feed-corrigir" onclick="feedAtualizarCard(\'' + esc(i.id) + '\')">Atualizar</button></div>' : '') +
-    '<div class="feed-rodape"><div class="feed-meta">' + miniAvatarHtml(i.plantonista) +
-    '<span class="feed-autor-txt"><b>' + esc(i.plantonista) + '</b><span>' + fmt(i.data).slice(0,5) + feedHora(i) +
-    ' · <span class="turno">Turno ' + esc(feedTurnoItem(i).toLowerCase()) + '</span></span></span></div>' +
-    '<div class="feed-acoes"><button type="button" class="btn ghost feed-corrigir" onclick="feedCorrigir(\'' + esc(i.id) + '\')">Corrigir</button>' +
-    (!fixo && pode('resolver') ? '<button type="button" class="btn ghost feed-resolver" onclick="alternar(\'' + esc(i.id) + '\')">Resolver</button>' : '') +
-    '</div></div></article>';
-}
-function feedGruposHtml() {
-  const ab = feedAbertos(), lista = feedFiltrados();
-  if (!ab.length) return '<div class="feed-vazio"><b>Nada em aberto. Bom plantão!</b>Nenhuma observação esperando o próximo plantão.</div>';
-  if (!lista.length) return '<div class="feed-vazio"><b>Nada encontrado neste filtro.</b><br><br><button type="button" class="btn ghost" onclick="limparFeed()">Limpar filtro</button></div>';
-  orgRegistrar(ab);
-  const dup = orgDuplicadas(lista);
-  const porApto = {};
-  for (const i of lista) {
-    const apto = String(feedMeta(i).apto || i.apto || '');
-    const chave = apto ? 'apto:' + apto : 'item:' + i.id;
-    (porApto[chave] = porApto[chave] || []).push(i);
-  }
-  const grupos = Object.values(porApto).map(itens => {
-    const ordenados = itens.slice().sort((a,b) =>
-      (feedMeta(b).prioridade === 'alta') - (feedMeta(a).prioridade === 'alta') ||
-      orgScore(b) - orgScore(a) ||
-      String(b.criado_em || b.data).localeCompare(String(a.criado_em || a.data)));
-    return {principal: ordenados[0], itens: ordenados};
-  });
-  const secoes = FEED_SECOES.map(([k, nome]) => ({k, nome,
-    grupos: grupos.filter(g => feedSecao(g.principal)[0] === k)
-      .sort((a,b) => orgScore(b.principal) - orgScore(a.principal) ||
-        feedIdadeHoras(b.principal) - feedIdadeHoras(a.principal))})).filter(s => s.grupos.length);
-  return '<div class="feed-secoes">' + secoes.map(s => {
-    const total = s.grupos.reduce((n,g) => n + g.itens.length, 0);
-    const cats = feedOrdemCategorias(s.grupos.map(g => g.principal));
-    const corpo = cats.map(k => {
-      const gs = s.grupos.filter(g => feedMeta(g.principal).categoria === k);
-      if (!gs.length) return '';
-      const v = feedVisual(k);
-      return '<h4 class="feed-cat-head" style="background:linear-gradient(120deg,color-mix(in srgb,' + v[0] + ' 82%,#fff),' + v[0] + ' 45%,color-mix(in srgb,' + v[0] + ' 78%,#1B1440))">' +
-        esc(feedNome(k)) + '<span class="cont">' + gs.reduce((n,g) => n + g.itens.length, 0) + '</span></h4>' +
-        gs.map(g => feedCardHtml(g, dup.has(g.principal.id))).join('');
-    }).join('');
-    return '<section class="feed-secao" data-secao="' + s.k + '" aria-label="' + esc(s.nome) + '">' +
-      '<h3 class="feed-secao-head">' + esc(s.nome) + '<span class="cont">' + total + '</span></h3>' + corpo + '</section>';
-  }).join('') + '</div>';
-}
-async function feedAtualizarCard(id) {
-  const i = S.itens.find(x => x.id === id), campo = document.getElementById('upd-' + id);
-  const txt = norm(campo ? campo.value : '');
-  if (!i || !txt) { toast('Escreva a atualização antes de salvar.'); if (campo) campo.focus(); return; }
-  const m = feedMeta(i);
-  const item = {id:uid(), categoria:m.categoria, apto:m.apto || i.apto || '',
-    descricao:'Atualização: ' + txt, status:'aberto', data:hoje(), turno:turnoAgora(),
-    plantonista:S.eu.nome, criado_em:new Date().toISOString(), resolvido_em:'', resolvido_por:'',
-    nota:'FEED1:' + JSON.stringify({...m, revisar:false, status: m.status === 'revisar' ? 'aberto' : m.status})};
-  try { await api('addItem', {item}); S.itens.push(item); tocarCache(); render('painel');
-    confirmacao('Atualização salva no card. Histórico preservado.');
-  } catch (e) { erroConfirmacao('Não foi possível atualizar: ' + e.message); }
-}
-function feedCorrigir(id) {
-  const i = S.itens.find(x => x.id === id); if (!i) return;
-  const m = feedMeta(i), secao = feedSecao(i)[0];
-  fecharNovoRegistro();
-  const fundo = document.createElement('div');
-  fundo.className = 'modal-fundo'; fundo.id = 'modal-novo';
-  fundo.innerHTML = '<form class="modal-card" role="dialog" aria-modal="true" aria-label="Corrigir registro" onsubmit="feedSalvarCorrecao(event,\'' + esc(id) + '\')">' +
-    '<h3>Corrigir com um clique</h3><p class="meta">' + esc(i.descricao) + '</p><div class="modal-grade">' +
-    '<div><label for="fc-ca">Categoria</label><select id="fc-ca">' + Object.keys(CAT).map(k =>
-      '<option value="' + k + '"' + (k === m.categoria ? ' selected' : '') + '>' + esc(feedNome(k)) + '</option>').join('') + '</select></div>' +
-    '<div><label for="fc-ap">Apto</label><input id="fc-ap" inputmode="numeric" maxlength="4" value="' + esc(m.apto || '') + '"></div>' +
-    '<div><label for="fc-pr">Prioridade</label><select id="fc-pr">' + ['alta','media','baixa'].map(p =>
-      '<option' + (p === m.prioridade ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div>' +
-    '<div><label for="fc-se">Seção</label><select id="fc-se">' + FEED_SECOES.map(s =>
-      '<option value="' + s[0] + '"' + (s[0] === secao ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</select></div>' +
-    '<div><label for="fc-pe">Pessoa</label><input id="fc-pe" value="' + esc(m.pessoa || '') + '"></div>' +
-    '<div><label for="fc-pz">Prazo</label><input id="fc-pz" value="' + esc(m.prazo || '') + '" placeholder="hoje às 12:00"></div>' +
-    '<div><label for="fc-lo">Local</label><input id="fc-lo" value="' + esc(m.local || '') + '"></div></div>' +
-    '<div class="modal-acoes"><button type="button" class="btn ghost" onclick="fecharNovoRegistro()">Cancelar</button>' +
-    '<button class="btn">Salvar correção</button></div></form>';
-  fundo.addEventListener('mousedown', e => { if (e.target === fundo) fecharNovoRegistro(); });
-  document.body.appendChild(fundo);
-  document.addEventListener('keydown', escNovoRegistro);
-}
-async function feedSalvarCorrecao(e, id) {
-  e.preventDefault();
-  const i = S.itens.find(x => x.id === id); if (!i) return;
-  const secao = $('#fc-se').value;
-  const meta = {...feedMeta(i), categoria:$('#fc-ca').value, apto:$('#fc-ap').value.trim(),
-    prioridade:$('#fc-pr').value, secao, pessoa:$('#fc-pe').value.trim(),
-    prazo:$('#fc-pz').value.trim(), local:$('#fc-lo').value.trim(),
-    revisar:false, manual:true, status: secao === 'fixos' ? 'fixo' : secao === 'aguardando' ? 'aguardando' : 'aberto'};
-  const nota = 'FEED1:' + JSON.stringify(meta);
-  try { await api('updateItem', {id, fields:{categoria:meta.categoria, apto:meta.apto, nota}});
-    Object.assign(i, {categoria:meta.categoria, apto:meta.apto, nota});
-  } catch (err) {
-    const corr = feedCorrecoes(); corr[id] = meta;
-    try { localStorage.setItem('feed-correcoes-v1', JSON.stringify(corr)); } catch (e2) {}
-    Object.assign(i, {categoria:meta.categoria, apto:meta.apto});
-    toast('Correção salva neste aparelho; o servidor não aceitou o metadado.');
-  }
-  tocarCache(); fecharNovoRegistro(); render('painel');
-  confirmacao('Correção salva. Nada foi resolvido nem apagado.');
-}
-function feedResumoTexto() {
-  const linhas = ['RESUMO DA PASSAGEM DE TURNO — ' + fmt(hoje()) + ' · Turno ' + turnoAgora(),
-    feedUltimaPassagem(), 'Abertos (sem avisos fixos): ' + feedAbertosContaveis().length, ''];
-  for (const [k, nome] of FEED_SECOES) {
-    const itens = feedAbertos().filter(i => feedSecao(i)[0] === k)
-      .sort((a,b) => orgScore(b) - orgScore(a));
-    if (!itens.length) continue;
-    linhas.push(nome.toUpperCase() + ' (' + itens.length + ')');
-    for (const i of itens) {
-      const m = feedMeta(i);
-      linhas.push('- ' + (m.apto ? 'Apto ' + m.apto + ' · ' : '') + feedNome(m.categoria) + ': ' + i.descricao +
-        ' [' + feedSecao(i)[1] + (m.prazo ? ' · prazo ' + m.prazo : '') + '] (' + i.plantonista + ', ' +
-        fmt(i.data) + feedHora(i) + ', ' + feedTurnoItem(i) + ')');
-    }
-    linhas.push('');
-  }
-  return linhas.join('\n');
-}
-async function feedResumoPassagem() {
-  const txt = feedResumoTexto();
-  try { await navigator.clipboard.writeText(txt); confirmacao('Resumo da passagem copiado.'); }
-  catch (e) {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([txt], {type:'text/plain;charset=utf-8'}));
-    a.download = 'resumo-passagem-' + hoje() + '.txt'; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    confirmacao('Resumo da passagem baixado em arquivo.');
-  }
-}
-/* Novo registro: so texto livre; IA local preenche e a equipe corrige se quiser */
-function abrirNovoRegistro() {
-  if (!exigir('passagem', 'Criar/editar passagem')) return;
-  fecharNovoRegistro();
-  const fundo = document.createElement('div');
-  fundo.className = 'modal-fundo'; fundo.id = 'modal-novo';
-  fundo.innerHTML = '<form class="modal-card" role="dialog" aria-modal="true" aria-label="Novo registro" onsubmit="salvarNovoRegistro(event,false)">' +
-    '<h3>Novo registro</h3><p class="meta">Escreva só o texto. A organização identifica apto, pessoa, categoria, prioridade, status e prazo. Turno ' + turnoAgora() + ', no seu nome (' + esc(S.eu.nome) + ').</p>' +
-    '<label for="nr-ds">Observação</label><textarea id="nr-ds" placeholder="Ex.: apto 305 sai hoje, pagamento não passou, cobrar antes do checkout" oninput="feedIaPrevia()" onkeydown="if(event.key===\'Enter\'&&(event.ctrlKey||event.metaKey)){event.preventDefault();salvarNovoRegistro(event,false)}"></textarea>' +
-    '<div class="ia-previa" id="nr-ia" role="status">Comece a escrever: a identificação aparece aqui.</div>' +
-    '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:var(--purple)">Corrigir identificação (opcional)</summary><div class="modal-grade" style="margin-top:10px">' +
-    '<div><label for="nr-ca">Categoria</label><select id="nr-ca" onchange="this.dataset.manual=1">' + Object.keys(CAT).map(k =>
-      '<option value="' + k + '">' + esc(feedNome(k)) + '</option>').join('') + '</select></div>' +
-    '<div><label for="nr-ap">Apto</label><input id="nr-ap" inputmode="numeric" maxlength="4" oninput="this.dataset.manual=1"></div>' +
-    '<div><label for="nr-pe">Pessoa</label><input id="nr-pe" oninput="this.dataset.manual=1"></div>' +
-    '<div><label for="nr-pr">Prioridade</label><select id="nr-pr" onchange="this.dataset.manual=1"><option>alta</option><option selected>media</option><option>baixa</option></select></div>' +
-    '<div><label for="nr-se">Seção</label><select id="nr-se" onchange="this.dataset.manual=1"><option value="">Automática</option>' +
-      FEED_SECOES.map(s => '<option value="' + s[0] + '">' + s[1] + '</option>').join('') + '</select></div>' +
-    '<div><label for="nr-pz">Prazo</label><input id="nr-pz" oninput="this.dataset.manual=1" placeholder="hoje às 12:00"></div>' +
-    '<div><label for="nr-lo">Local</label><input id="nr-lo" oninput="this.dataset.manual=1"></div></div></details>' +
-    '<div class="modal-acoes"><button type="button" class="btn ghost" onclick="fecharNovoRegistro()">Cancelar</button>' +
-    '<button type="button" class="btn ghost" id="nr-outro" onclick="salvarNovoRegistro(event,true)">Salvar e adicionar outro</button>' +
-    '<button class="btn" id="nr-salvar">Salvar registro</button></div></form>';
-  fundo.addEventListener('mousedown', e => { if (e.target === fundo) fecharNovoRegistro(); });
-  document.body.appendChild(fundo);
-  document.addEventListener('keydown', escNovoRegistro);
-  $('#nr-ds').focus();
-}
-function feedIaPrevia() {
-  const box = document.getElementById('nr-ia'); if (!box) return;
-  let m;
-  try { m = feedAnalisar($('#nr-ds').value); }
-  catch (e) { m = {revisar:true, categoria:'informacao', prioridade:'media', status:'revisar'}; }
-  const por = (id, valor) => { const el = document.getElementById(id);
-    if (el && !el.dataset.manual) el.value = valor || ''; };
-  por('nr-ca', m.categoria); por('nr-ap', m.apto); por('nr-pe', m.pessoa);
-  por('nr-pr', m.prioridade); por('nr-pz', m.prazo); por('nr-lo', m.local);
-  box.innerHTML = '<b>Identificado:</b> ' + esc(feedNome(m.categoria)) +
-    (m.apto ? ' · Apto ' + esc(m.apto) : '') + (m.pessoa ? ' · ' + esc(m.pessoa) : '') +
-    ' · prioridade ' + esc(m.prioridade) + ' · ' + esc(m.status) +
-    (m.prazo ? ' · prazo ' + esc(m.prazo) : '') + (m.local ? ' · ' + esc(m.local) : '') +
-    (m.revisar ? '<br><b>Em dúvida:</b> salva do mesmo jeito, marcado para <b>revisar</b>.' : '');
-}
-async function salvarNovoRegistro(e, outro) {
-  e.preventDefault();
-  const ds = norm($('#nr-ds').value);
-  if (!ds) { toast('Escreva a observação antes de salvar.'); $('#nr-ds').focus(); return; }
-  let m;
-  try { m = feedAnalisar(ds); }
-  catch (err) { m = {apto:'', pessoa:'', categoria:'informacao', prioridade:'media',
-    status:'revisar', prazo:'', local:'', revisar:true, secao:''}; }
-  const manual = id => { const el = document.getElementById(id); return el && el.dataset.manual ? el.value.trim() : null; };
-  if (manual('nr-ca') !== null) m.categoria = manual('nr-ca');
-  if (manual('nr-ap') !== null) m.apto = manual('nr-ap');
-  if (manual('nr-pe') !== null) m.pessoa = manual('nr-pe');
-  if (manual('nr-pr') !== null) m.prioridade = manual('nr-pr');
-  if (manual('nr-pz') !== null) m.prazo = manual('nr-pz');
-  if (manual('nr-lo') !== null) m.local = manual('nr-lo');
-  if (manual('nr-se')) { m.secao = manual('nr-se'); m.manual = true;
-    m.status = m.secao === 'fixos' ? 'fixo' : m.secao === 'aguardando' ? 'aguardando' : 'aberto';
-    m.revisar = false; }
-  if (m.apto && !/^\d{1,4}$/.test(m.apto)) { toast('Apto: digite só o número, como 212.'); return; }
-  if (S.itens.some(i => i.status === 'aberto' && feedMeta(i).categoria === m.categoria &&
-      String(feedMeta(i).apto || '') === String(m.apto || '') &&
-      String(i.descricao).toLowerCase() === ds.toLowerCase())) {
-    toast('Esse registro já existe em aberto.'); return; }
-  const item = {id:uid(), categoria:m.categoria, apto:m.apto || '', descricao:ds, status:'aberto',
-    data:hoje(), turno:turnoAgora(), plantonista:S.eu.nome, criado_em:new Date().toISOString(),
-    resolvido_em:'', resolvido_por:'', nota:'FEED1:' + JSON.stringify(m)};
-  const botoes = [$('#nr-salvar'), $('#nr-outro')]; botoes.forEach(b => { if (b) b.disabled = true; });
-  try {
-    await api('addItem', {item});
-    S.itens.push(item); tocarCache();
-    if (outro) { $('#nr-ds').value = '';
-      ['nr-ca','nr-ap','nr-pe','nr-pr','nr-se','nr-pz','nr-lo'].forEach(id => {
-        const el = document.getElementById(id); if (el) delete el.dataset.manual; });
-      feedIaPrevia(); botoes.forEach(b => { if (b) b.disabled = false; });
-      confirmacao('Registro salvo no feed. Pode adicionar o próximo.'); $('#nr-ds').focus();
-    } else { fecharNovoRegistro(); render('painel');
-      confirmacao(m.revisar ? 'Registro salvo e marcado para revisar.' : 'Registro salvo e organizado no feed.'); }
-  } catch (err) {
-    botoes.forEach(b => { if (b) b.disabled = false; });
-    toast('Erro ao salvar: ' + err.message);
-  }
-}
-window.__feedEtapas = {analisar:feedAnalisar, secao:feedSecao, meta:feedMeta,
-  turnoPorHora, resumo:feedResumoTexto, abertosContaveis:feedAbertosContaveis};
-
-
 /* ---------- nova passagem ---------- */
 function nova() {
   const ab = S.itens.filter(i => i.status === 'aberto');
@@ -2972,7 +2547,7 @@ function nova() {
   <div class="card"><div class="fr">
     <div><label for="pl">Plantonista</label><input id="pl" name="plantonista" value="${esc(S.eu.nome)}" readonly></div>
     <div><label for="dt">Data</label><input id="dt" type="date" name="data" required value="${hoje()}"></div>
-    <div><label for="tu">Turno</label><select id="tu" name="turno">${TURNOS.map(t => `<option ${t === turnoAgora() ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div><label for="tu">Turno</label><select id="tu" name="turno">${TURNOS.map(t => `<option ${t === 'Noturno' ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div><label for="cx">Caixa do dia (R$)</label><input id="cx" name="caixa" type="number" step="0.01" min="0" placeholder="0,00"></div></div></div>
   <div class="card"><h3>Itens em aberto de plantões anteriores</h3>${ab.length ? '<p class="meta" style="margin-top:-6px">Marque o que foi resolvido neste plantão. O restante segue para o próximo.</p>' + ab.map(i => `<label class="chk" style="font-weight:400;color:inherit;font-size:15px"><input class="res" type="checkbox" value="${i.id}"><span><span class="b" style="background:${cat(i.categoria)[1]}">${esc(cat(i.categoria)[0])}</span> ${i.apto ? '<b>Apto ' + esc(i.apto) + '</b> — ' : ''}${esc(i.descricao)}<small class="meta" style="display:block">${fmt(i.data)} · ${esc(i.plantonista)}</small></span></label>`).join('') : '<div class="empty">Nenhum item em aberto.</div>'}</div>
   <div class="card"><h3>Novos registros</h3><div class="add">
@@ -2986,9 +2561,7 @@ function nova() {
 }
 const norm = s => { s = String(s).replace(/\s+/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 function addStage() {
-  const ds = norm($('#ds').value); let ap = $('#ap').value.trim(), ca = $('#ca').value;
-  try { const ia = feedAnalisar(ds); if (!ap && ia.apto) ap = ia.apto;
-    if (ca === 'informacao' && ia.categoria) ca = ia.categoria; } catch (e) {}
+  const ds = norm($('#ds').value), ap = $('#ap').value.trim(), ca = $('#ca').value;
   if (!ds) { toast('Escreva a descrição antes de adicionar.'); $('#ds').focus(); return; }
   if (ap && !/^\d{1,4}$/.test(ap)) { toast('Apto: digite só o número, como 212.'); $('#ap').focus(); return; }
   const igual = i => i.categoria === ca && String(i.apto || '') === ap && String(i.descricao).toLowerCase() === ds.toLowerCase();
@@ -5245,7 +4818,7 @@ async function fdSalvarFechamento(btn) {
   } catch (e) { audMsg = 'Passagem não salvou: ' + e.message; }
   const dados = AuditoriaMod.payload();
   if (dados) {
-    try { await api('saveAuditoria', {auditoria:dados}); audOk = true; await invalidarOcupacaoAposAuditoria(); }
+    try { await api('saveAuditoria', {auditoria:dados}); audOk = true; }
     catch (e) { audMsg += (/desconhecida/i.test(e.message || '')
       ? ' A auditoria detalhada ainda não salva na planilha (backend antigo, publicação aguardando aprovação); baixe o CSV na tela de Auditoria.'
       : ' Auditoria detalhada não salvou: ' + e.message); }
@@ -5338,10 +4911,8 @@ window.salvarAuditoriaUnificada=async function(){
   AuditoriaMod.ocupando();
   try{
     const r=await api('saveAuditoria',{auditoria:dados});
-    await invalidarOcupacaoAposAuditoria();
-    const ocTxt=(dados.totais&&dados.totais.ocupados!=null)?' Ocupação agora: '+dados.totais.ocupados+'/'+(dados.totais.total_uhs||totalUhs())+' (auditoria de '+fmt(dados.data)+').':'';
-    if(r&&r.jaExistia){AuditoriaMod.marcarSalvo('A auditoria de '+fmt(dados.data)+' já existia na planilha; os números enviados agora valem nesta tela.'+ocTxt);confirmacao('Auditoria de '+fmt(dados.data)+' já existia; ocupação desta tela atualizada.'+ocTxt)}
-    else{AuditoriaMod.marcarSalvo('Auditoria de '+fmt(dados.data)+' salva na planilha do sistema (abas Auditoria, Alertas e Caixa por hóspede), no seu nome.'+ocTxt);confirmacao('Auditoria salva e ocupação atualizada.'+ocTxt)}
+    if(r&&r.jaExistia){AuditoriaMod.marcarSalvo('A auditoria de '+fmt(dados.data)+' já estava salva na planilha. Nada foi repetido.');confirmacao('Auditoria já estava salva na planilha. Nada foi repetido.')}
+    else{AuditoriaMod.marcarSalvo('Auditoria de '+fmt(dados.data)+' salva na planilha do sistema (abas Auditoria, Alertas e Caixa por hóspede), no seu nome.');confirmacao('Auditoria salva na planilha e conferida.')}
   }catch(e){
     if(/desconhecida/i.test(e.message||'')){
       AuditoriaMod.marcarErro('Ainda não salvou: o backend publicado é a versão anterior e não conhece a ação de salvar auditoria. A publicação da versão nova está aguardando aprovação. Enquanto isso, baixe o CSV ou imprima o relatório.');
@@ -6590,7 +6161,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0107-ocup1";
+var VERSAO_LOCAL="2026-12-21.0044-claro1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
