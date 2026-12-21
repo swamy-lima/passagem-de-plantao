@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0406-urgente2">
+<meta name="pdv-versao" content="2026-12-21.0439-vazia1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2713,8 +2713,10 @@ function painel() {
   let last = null; for (const t of S.turnos) if (!last || String(t.data + t.registrado_em) > String(last.data + last.registrado_em)) last = t;
   const dens = 'compacto'; /* cards compactos (Chefe 21/12) */
   const cont = {}; for (const i of ab) { const oc = orgCategoria(i); cont[oc] = (cont[oc] || 0) + 1; }
+  /* Categoria sem observacao aberta nao aparece (Chefe 21/12): nem card, nem filtro. */
+  if (S.feed.cat && !cont[S.feed.cat]) S.feed.cat = '';
   const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`]
-    .concat(feedOrdemCategorias(ab).map(k =>
+    .concat(feedOrdemCategorias(ab).filter(k => cont[k] > 0).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
@@ -2906,11 +2908,12 @@ async function enviar(e) {
 
 /* ---------- consulta ---------- */
 function consulta() {
-  const F = S.f, inp = (k, t) => `<input type="${t}" value="${esc(F[k])}" oninput="S.f.${k}=this.value;S.limite=100;listaDeb()">`;
+  const F = S.f, catsAbertas = Object.keys(CAT).filter(k => feedAbertos().some(i => i.categoria === k));
+  if (F.cat && !catsAbertas.includes(F.cat)) F.cat = ''; inp = (k, t) => `<input type="${t}" value="${esc(F[k])}" oninput="S.f.${k}=this.value;S.limite=100;listaDeb()">`;
   return `<h2>Consulta</h2><div class="seg"><button class="${S.tab === 'itens' ? 'on' : ''}" onclick="S.tab='itens';go('consulta')">Itens</button><button class="${S.tab === 'turnos' ? 'on' : ''}" onclick="S.tab='turnos';go('consulta')">Plantões</button></div>
   ${S.tab === 'itens' ? `<div class="card"><div class="fr">
     <div><label>Buscar (texto, apto, nome)</label>${inp('q', 'search')}</div>
-    <div><label>Categoria</label><select onchange="S.f.cat=this.value;S.limite=100;lista()"><option value="">Todas</option>${Object.keys(CAT).map(k => `<option value="${k}" ${F.cat === k ? 'selected' : ''}>${esc(CAT[k][0])}</option>`).join('')}</select></div>
+    <div><label>Categoria</label><select onchange="S.f.cat=this.value;S.limite=100;lista()"><option value="">Todas</option>${catsAbertas.map(k => `<option value="${k}" ${F.cat === k ? 'selected' : ''}>${esc(CAT[k][0])}</option>`).join('')}</select></div>
     <div><label>Situação</label><select onchange="S.f.st=this.value;S.limite=100;lista()">${[['', 'Todas'], ['aberto', 'Em aberto'], ['resolvido', 'Resolvidas']].map(o => `<option value="${o[0]}" ${F.st === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
     <div><label>De</label>${inp('de', 'date')}</div><div><label>Até</label>${inp('ate', 'date')}</div></div></div>` : ''}
   <div class="card" id="lista"></div>`;
@@ -6476,7 +6479,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0406-urgente2";
+var VERSAO_LOCAL="2026-12-21.0439-vazia1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
