@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0036-login1">
+<meta name="pdv-versao" content="2026-12-21.0044-claro1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6161,7 +6161,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0036-login1";
+var VERSAO_LOCAL="2026-12-21.0044-claro1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6363,6 +6363,18 @@ aside{background:rgba(255,255,255,.54)}
 .login-form .meta{color:#667085}
 .login-form input{color:#232946;background:#fff}
 .login-credito small{color:#667085}
+
+/* Vidro claro 21/12: foto/veu claros mesmo no dark, leitura escura */
+body{background:linear-gradient(135deg,rgba(245,247,255,.72),rgba(238,240,254,.56) 55%,rgba(240,236,255,.70)),var(--fundo) center/cover no-repeat fixed;color:#232946}
+.shell{background:rgba(255,255,255,.68);-webkit-backdrop-filter:blur(12px) saturate(1.25) brightness(1.10);backdrop-filter:blur(12px) saturate(1.25) brightness(1.10);border-color:rgba(255,255,255,.72)}
+aside{background:rgba(255,255,255,.60)}
+.feed-painel .head h2,.feed-painel .feed-resumo{color:#232946}
+@media(prefers-color-scheme:dark){
+ body{background:linear-gradient(135deg,rgba(245,247,255,.76),rgba(238,240,254,.60) 55%,rgba(240,236,255,.74)),var(--fundo) center/cover no-repeat fixed;color:#232946}
+ .shell{background:rgba(255,255,255,.70);border-color:rgba(255,255,255,.75)}
+ aside{background:rgba(255,255,255,.62)}
+ .feed-painel .head h2,.feed-painel .feed-resumo{color:#232946}
+}
 </style>
 
 <script>
