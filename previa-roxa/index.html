@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-20.2157-aviso1">
+<meta name="pdv-versao" content="2026-12-20.2200-auto1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6014,35 +6014,55 @@ aplicar();
 </script>
 
 <script>
-/* ===== Aviso de nova versao (20/12/2026) =====
+/* ===== Atualizacao automatica quando parado (20/12/2026) =====
    A cada publicacao, trocar a versao no <meta name="pdv-versao"> e em VERSAO_LOCAL.
    Verifica a cada 5 min e ao voltar o foco: HEAD (ETag) + GET dos primeiros 2 KB
-   (marcador de versao), sempre sem cache. Nunca recarrega sozinho. */
+   (marcador de versao), sempre sem cache, no MESMO link de sempre.
+   Achou versao nova: se estiver parado ha 60s (sem digitar, sem modal, sem
+   arrastar card, sem bloco de notas aberto), recarrega sozinho ignorando o
+   cache, mantendo o login da sessao. Ocupado: mostra aviso com Atualizar e
+   tenta de novo a cada 15s ate parar. Trava anti-loop: 1 reload automatico
+   por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-20.2157-aviso1";
-var INTERVALO=5*60*1000, MINIMO=60*1000;
+var VERSAO_LOCAL="2026-12-20.2200-auto1";
+var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
+var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
 function urlVerificacao(){
   return location.pathname+"?vcheck="+Date.now();
 }
-function dispensada(chave){
-  try{return sessionStorage.getItem("pdv-versao-dispensada")===chave;}catch(e){return false;}
+function jaRecarregou(chave){
+  try{return sessionStorage.getItem("pdv-auto-reload")===chave;}catch(e){return false;}
 }
 function ocupado(){
-  if(document.querySelector(".arrastando"))return true;
+  if(document.querySelector(".arrastando,.modal-fundo,.notas-painel.aberta"))return true;
   var a=document.activeElement;
-  return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||""));
+  if(!a)return false;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||""))return true;
+  return a.isContentEditable===true;
 }
-function fecharAviso(chave){
+function parado(){
+  return !ocupado()&&(Date.now()-ultimaInteracao>=PARADO);
+}
+function recarregar(chave,automatico){
+  if(automatico){
+    if(jaRecarregou(chave))return false;
+    try{sessionStorage.setItem("pdv-auto-reload",chave);}catch(e){}
+  }
+  var u=new URL(location.href);
+  u.searchParams.set("v",Date.now());
+  location.replace(u.toString());
+  return true;
+}
+function fecharAviso(){
   if(aviso&&aviso.parentNode)aviso.parentNode.removeChild(aviso);
   aviso=null;
-  if(chave){try{sessionStorage.setItem("pdv-versao-dispensada",chave);}catch(e){}}
 }
 function mostrarAviso(chave){
-  if(aviso||dispensada(chave)||ocupado())return false;
+  if(aviso)return true;
   var st=document.createElement("style");
-  st.textContent="#pdv-nova-versao{position:fixed;left:16px;bottom:16px;z-index:90;display:flex;align-items:center;gap:10px;max-width:min(420px,calc(100vw - 32px));padding:10px 12px;border-radius:16px;background:linear-gradient(140deg,rgba(124,77,255,.82),rgba(90,50,200,.78));-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);border:1px solid rgba(255,255,255,.55);box-shadow:0 14px 34px rgba(60,30,140,.35),inset 0 1px 0 rgba(255,255,255,.5);color:#fff;font:600 14px/1.35 system-ui,sans-serif}"
+  st.textContent="#pdv-nova-versao{position:fixed;left:16px;bottom:16px;z-index:90;display:flex;align-items:center;gap:10px;max-width:min(440px,calc(100vw - 32px));padding:10px 12px;border-radius:16px;background:linear-gradient(140deg,rgba(124,77,255,.82),rgba(90,50,200,.78));-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);border:1px solid rgba(255,255,255,.55);box-shadow:0 14px 34px rgba(60,30,140,.35),inset 0 1px 0 rgba(255,255,255,.5);color:#fff;font:600 14px/1.35 system-ui,sans-serif}"
     +"#pdv-nova-versao button{font:inherit;cursor:pointer;border-radius:99px;border:1px solid rgba(255,255,255,.6);min-height:36px;padding:6px 14px}"
     +"#pdv-nova-versao .pdv-atualizar{background:#fff;color:#5b32c8;font-weight:800}"
     +"#pdv-nova-versao .pdv-fechar{background:transparent;color:#fff;padding:6px 10px}";
@@ -6051,22 +6071,44 @@ function mostrarAviso(chave){
   aviso.id="pdv-nova-versao";
   aviso.setAttribute("role","status");
   var txt=document.createElement("span");
-  txt.textContent="Nova versão disponível";
+  txt.textContent=jaRecarregou(chave)
+    ?"Nova versão disponível"
+    :"Nova versão disponível — atualiza sozinho quando parar";
   var btn=document.createElement("button");
   btn.type="button";btn.className="pdv-atualizar";btn.textContent="Atualizar";
-  btn.addEventListener("click",function(){
-    var u=new URL(location.href);
-    u.searchParams.set("v",Date.now());
-    location.replace(u.toString());
-  });
+  btn.addEventListener("click",function(){recarregar(chave,false);});
   var x=document.createElement("button");
   x.type="button";x.className="pdv-fechar";x.textContent="✕";
   x.setAttribute("aria-label","Dispensar aviso de nova versão");
-  x.addEventListener("click",function(){fecharAviso(chave);});
+  x.addEventListener("click",function(){dispensada=chave;fecharAviso();});
   aviso.appendChild(txt);aviso.appendChild(btn);aviso.appendChild(x);
   document.body.appendChild(aviso);
   return true;
 }
+function agendarRetentar(){
+  if(timerRetentar)return;
+  timerRetentar=setTimeout(function(){
+    timerRetentar=null;
+    tentarAtualizar();
+  },RETENTAR);
+}
+function tentarAtualizar(){
+  if(!pendente)return false;
+  if(dispensada===pendente)return false;
+  if(jaRecarregou(pendente)){mostrarAviso(pendente);return false;}
+  if(parado())return recarregar(pendente,true);
+  mostrarAviso(pendente);
+  agendarRetentar();
+  return false;
+}
+function registrarInteracao(){
+  ultimaInteracao=Date.now();
+  if(dispensada)dispensada=null;
+  if(pendente)agendarRetentar();
+}
+["pointerdown","keydown","touchstart","touchmove","wheel","input"].forEach(function(ev){
+  document.addEventListener(ev,registrarInteracao,{passive:true,capture:true});
+});
 function verificar(forcar){
   var agora=Date.now();
   if(verificando||(!forcar&&agora-ultimaVerificacao<MINIMO))return Promise.resolve(false);
@@ -6088,7 +6130,8 @@ function verificar(forcar){
     var mudouVersao=!!versaoRemota&&versaoRemota!==VERSAO_LOCAL;
     var mudouEtag=!!etag&&!!etagBase&&etag!==etagBase;
     if(mudouVersao||mudouEtag){
-      return mostrarAviso(versaoRemota+"|"+etag);
+      pendente=versaoRemota+"|"+etag;
+      return tentarAtualizar();
     }
     return false;
   });
@@ -6096,10 +6139,12 @@ function verificar(forcar){
 setTimeout(function(){verificar(true);},5000);
 setInterval(function(){verificar(false);},INTERVALO);
 document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="visible")verificar(false);
+  if(document.visibilityState==="visible"){verificar(false);tentarAtualizar();}
 });
-window.addEventListener("focus",function(){verificar(false);});
-window.__pdvVersao={versao:VERSAO_LOCAL,verificar:verificar};
+window.addEventListener("focus",function(){verificar(false);tentarAtualizar();});
+window.__pdvVersao={versao:VERSAO_LOCAL,verificar:verificar,tentarAtualizar:tentarAtualizar,
+  _ultimaInteracao:function(ts){ultimaInteracao=ts;},
+  _estado:function(){return{pendente:pendente,dispensada:dispensada,parado:parado(),ocupado:ocupado()};}};
 })();
 </script>
 </body>
