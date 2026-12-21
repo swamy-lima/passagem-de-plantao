@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
+<meta name="pdv-versao" content="2026-12-20.2157-aviso1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6009,6 +6010,96 @@ function fecharSimulador(){
   document.body.style.maxWidth='';document.body.style.margin='';document.body.style.boxShadow='';
 }
 aplicar();
+})();
+</script>
+
+<script>
+/* ===== Aviso de nova versao (20/12/2026) =====
+   A cada publicacao, trocar a versao no <meta name="pdv-versao"> e em VERSAO_LOCAL.
+   Verifica a cada 5 min e ao voltar o foco: HEAD (ETag) + GET dos primeiros 2 KB
+   (marcador de versao), sempre sem cache. Nunca recarrega sozinho. */
+(function(){
+"use strict";
+var VERSAO_LOCAL="2026-12-20.2157-aviso1";
+var INTERVALO=5*60*1000, MINIMO=60*1000;
+var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
+function urlVerificacao(){
+  return location.pathname+"?vcheck="+Date.now();
+}
+function dispensada(chave){
+  try{return sessionStorage.getItem("pdv-versao-dispensada")===chave;}catch(e){return false;}
+}
+function ocupado(){
+  if(document.querySelector(".arrastando"))return true;
+  var a=document.activeElement;
+  return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName||""));
+}
+function fecharAviso(chave){
+  if(aviso&&aviso.parentNode)aviso.parentNode.removeChild(aviso);
+  aviso=null;
+  if(chave){try{sessionStorage.setItem("pdv-versao-dispensada",chave);}catch(e){}}
+}
+function mostrarAviso(chave){
+  if(aviso||dispensada(chave)||ocupado())return false;
+  var st=document.createElement("style");
+  st.textContent="#pdv-nova-versao{position:fixed;left:16px;bottom:16px;z-index:90;display:flex;align-items:center;gap:10px;max-width:min(420px,calc(100vw - 32px));padding:10px 12px;border-radius:16px;background:linear-gradient(140deg,rgba(124,77,255,.82),rgba(90,50,200,.78));-webkit-backdrop-filter:blur(10px) saturate(1.6);backdrop-filter:blur(10px) saturate(1.6);border:1px solid rgba(255,255,255,.55);box-shadow:0 14px 34px rgba(60,30,140,.35),inset 0 1px 0 rgba(255,255,255,.5);color:#fff;font:600 14px/1.35 system-ui,sans-serif}"
+    +"#pdv-nova-versao button{font:inherit;cursor:pointer;border-radius:99px;border:1px solid rgba(255,255,255,.6);min-height:36px;padding:6px 14px}"
+    +"#pdv-nova-versao .pdv-atualizar{background:#fff;color:#5b32c8;font-weight:800}"
+    +"#pdv-nova-versao .pdv-fechar{background:transparent;color:#fff;padding:6px 10px}";
+  document.head.appendChild(st);
+  aviso=document.createElement("div");
+  aviso.id="pdv-nova-versao";
+  aviso.setAttribute("role","status");
+  var txt=document.createElement("span");
+  txt.textContent="Nova versão disponível";
+  var btn=document.createElement("button");
+  btn.type="button";btn.className="pdv-atualizar";btn.textContent="Atualizar";
+  btn.addEventListener("click",function(){
+    var u=new URL(location.href);
+    u.searchParams.set("v",Date.now());
+    location.replace(u.toString());
+  });
+  var x=document.createElement("button");
+  x.type="button";x.className="pdv-fechar";x.textContent="✕";
+  x.setAttribute("aria-label","Dispensar aviso de nova versão");
+  x.addEventListener("click",function(){fecharAviso(chave);});
+  aviso.appendChild(txt);aviso.appendChild(btn);aviso.appendChild(x);
+  document.body.appendChild(aviso);
+  return true;
+}
+function verificar(forcar){
+  var agora=Date.now();
+  if(verificando||(!forcar&&agora-ultimaVerificacao<MINIMO))return Promise.resolve(false);
+  verificando=true;ultimaVerificacao=agora;
+  var url=urlVerificacao();
+  var head=fetch(url,{method:"HEAD",cache:"no-store"}).then(function(r){
+    return r.ok?(r.headers.get("etag")||r.headers.get("last-modified")||""):"";
+  }).catch(function(){return "";});
+  var topo=fetch(url,{method:"GET",cache:"no-store",headers:{"Range":"bytes=0-2047"}})
+    .then(function(r){return r.ok?r.text():"";})
+    .then(function(t){
+      var m=/name="pdv-versao" content="([^"]+)"/.exec(t||"");
+      return m?m[1]:"";
+    }).catch(function(){return "";});
+  return Promise.all([head,topo]).then(function(res){
+    verificando=false;
+    var etag=res[0], versaoRemota=res[1];
+    if(etag&&etagBase===null)etagBase=etag;
+    var mudouVersao=!!versaoRemota&&versaoRemota!==VERSAO_LOCAL;
+    var mudouEtag=!!etag&&!!etagBase&&etag!==etagBase;
+    if(mudouVersao||mudouEtag){
+      return mostrarAviso(versaoRemota+"|"+etag);
+    }
+    return false;
+  });
+}
+setTimeout(function(){verificar(true);},5000);
+setInterval(function(){verificar(false);},INTERVALO);
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible")verificar(false);
+});
+window.addEventListener("focus",function(){verificar(false);});
+window.__pdvVersao={versao:VERSAO_LOCAL,verificar:verificar};
 })();
 </script>
 </body>
