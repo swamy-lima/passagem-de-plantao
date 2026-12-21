@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0439-vazia1">
+<meta name="pdv-versao" content="2026-12-21.0622-audcat1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1281,7 +1281,8 @@ if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded
 const CAT = {
   informacao:['Informação importante','#BE7F24','#CE9738'], pendencia:['Pendência','#5B6FD6','#7A7FD8'],
   chefia:['Para a chefia','#9457D6','#B45AC2'], maleiro:['Maleiro','#9A7350','#B08D67'],
-  enxoval:['Enxoval extra','#338FA6','#53A8BC'], encomenda:['Encomenda','#438F61','#64A374']
+  enxoval:['Enxoval extra','#338FA6','#53A8BC'], encomenda:['Encomenda','#438F61','#64A374'],
+  manutencao:['Manutenção','#6B7C93','#7E93AD'], urgente:['Urgente','#D95763','#D96C7E']
 };
 const CAT0 = {...CAT};
 const TURNOS = ['Manhã','Tarde','Noturno'];
@@ -2161,7 +2162,7 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
 /* ===== Painel em modelo Feed de plantão (leitura de texto primeiro) =====
    Sem cards editáveis nesta prévia: modelo de leitura fixo e responsivo.
    As funções de layout continuam no arquivo, só não são usadas aqui. */
-const FEED_ORDEM = ['urgente', 'informacao', 'pendencia', 'chefia', 'maleiro', 'encomenda', 'enxoval']; /* informação importante abre o feed */
+const FEED_ORDEM = ['urgente', 'informacao', 'pendencia', 'chefia', 'manutencao', 'maleiro', 'encomenda', 'enxoval']; /* informação importante abre o feed */
 const FEED_NOME = {pendencia:'Pendências', encomenda:'Encomendas'};
 const feedNome = k => FEED_NOME[k] || cat(k)[0];
 function feedOrdemCategorias(ab) {
@@ -2220,11 +2221,13 @@ function orgCategoriaBase(i){
   if(tem('toalha','lencol','fronha','cobertor','travesseiro','enxoval','manta','edredom')) return 'enxoval';
   if(tem('maleiro','esquecido','esquecida','guardado','guardada','bagagem','jaqueta','achado')) return 'maleiro';
   if(tem('chefia','gerente','autorizou','autorizado','meia diaria','dona ivanice','dona leila')) return 'chefia';
-  if(tem('ar nao','nao gela','quebrad','lampada','vazamento','entupido','manutencao','consertar','nao funciona','elevador')) return CAT.manutencao?'manutencao':'pendencia';
+  if(tem('ar nao','nao gela','quebrad','lampada','vazamento','entupido','manutencao','consertar','nao funciona','elevador')) return 'manutencao';
   if(tem('pagamento nao passou','nao passou','cobrar','pagamento','pagar','checkout','check-out','estorn','pendencia','conta ')) return 'pendencia';
+  if(tem('aviso','avisar','recado','proibido','atencao','comunicar','interditado')) return 'informacao';
+  if(i.categoria==='importante') return 'informacao';
   /* Urgente NAO troca de categoria (Chefe 21/12 04:04): vira selo
      URGENTE no card da propria categoria (orgUrgente abaixo). */
-  return CAT[i.categoria]?i.categoria:(Object.keys(CAT)[0]||i.categoria);
+  return CAT[i.categoria]?i.categoria:'pendencia';
 }
 /* Encomenda aberta com MAIS de 7 dias vai para o Maleiro (Chefe
    21/12/2026 03:53): regra de exibicao no painel/sino/banner, sem
@@ -2248,6 +2251,7 @@ function turnoDiurnoBrasilia(agora){
 }
 function encomendaParaMaleiro(i,agora){return !!i&&i.status==='aberto'&&dias(i.data)>7&&orgCategoriaBase(i)==='encomenda'&&turnoDiurnoBrasilia(agora);}
 function orgCategoria(i){return encomendaParaMaleiro(i)?'maleiro':orgCategoriaBase(i);}
+function categoriaExibicao(i){return i&&i.status==='aberto'?orgCategoria(i):(i&&i.categoria==='importante'?'informacao':(i?i.categoria:''));}
 function encomendasMaleiro(){return (S.itens||[]).filter(function(i){return encomendaParaMaleiro(i);}).sort((a,b)=>dias(b.data)-dias(a.data)||String(a.data+a.criado_em).localeCompare(String(b.data+b.criado_em)));}
 function bannerEncomendasMaleiroHtml(){const lista=encomendasMaleiro();if(!lista.length)return'';const n=lista.length;return `<div class="maleiro-alerta" role="alert"><span>📦 <b>${n} ${n===1?'encomenda':'encomendas'} com mais de 7 dias ${n===1?'foi':'foram'} para o Maleiro</b> — plantonista de plantão, confira e guarde no maleiro.</span><button type="button" onclick="feedChip('maleiro')">Ver no Maleiro</button></div>`;}
 /* Selo URGENTE por prazo/impacto (Chefe 21/12 04:03-04:04): nao troca
@@ -2459,8 +2463,8 @@ function mensagemDoDia() {
 }
 
 /* ---------- Ocupação do hotel (19/12): última auditoria salva ---------- */
-let ocupacaoServidor = null, ocupacaoCarregando = false;
-function ocupacaoNormalizar(a) {
+let ocupacaoServidor = null, ocupacaoCarregando = false, ocupacaoSeq = 0;
+function ocupacaoNormalizar(a, fonte) {
   if (!a) return null;
   const t = a.totais || a;
   const n = v => (v == null || v === '' || !isFinite(Number(v))) ? null : Math.trunc(Number(v));
@@ -2468,28 +2472,41 @@ function ocupacaoNormalizar(a) {
   if (!a.data || ocupados == null) return null;
   return { data: String(a.data).slice(0, 10), ocupados,
     livres: n(t.livres), total: n(t.total_uhs != null ? t.total_uhs : t.total),
-    saindo: n(t.saindo_hoje), plantonista: a.plantonista || '' };
+    saindo: n(t.saindo_hoje), plantonista: a.plantonista || '',
+    registrado_em: a.registrado_em || a.criado_em || '', fonte: fonte || '' };
 }
 function ocupacaoUltima() {
   const todas = [];
-  (ocupacaoServidor || []).forEach(a => { const o = ocupacaoNormalizar(a); if (o) todas.push(o); });
-  auditoriasLocais().forEach(a => { const o = ocupacaoNormalizar(a); if (o) todas.push(o); });
-  todas.sort((x, y) => String(x.data).localeCompare(String(y.data)));
-  /* mesma data: vale a que tem livres/total (listagem completa) */
+  (ocupacaoServidor || []).forEach(a => { const o = ocupacaoNormalizar(a, 'servidor'); if (o) todas.push(o); });
+  auditoriasLocais().forEach(a => { const o = ocupacaoNormalizar(a, 'local'); if (o) todas.push(o); });
+  /* vale a data mais nova; na mesma data, a auditoria registrada por
+     ultimo (reauditoria corrige a ocupacao na hora, sem F5; a local
+     recem-feita sempre tem carimbo). Sem carimbo dos dois lados, a
+     local vence; completude (saindo) e so o ultimo desempate. */
   let melhor = null;
-  todas.forEach(o => { if (!melhor || o.data > melhor.data ||
-    (o.data === melhor.data && o.saindo != null && melhor.saindo == null)) melhor = o; });
+  todas.forEach(o => {
+    if (!melhor || o.data > melhor.data) { melhor = o; return; }
+    if (o.data < melhor.data) return;
+    const ro = String(o.registrado_em || ''), rm = String(melhor.registrado_em || '');
+    if (ro && rm && ro !== rm) { if (ro > rm) melhor = o; return; }
+    if (ro && !rm) { melhor = o; return; }
+    if (!ro && rm) return;
+    if (o.fonte === 'local' && melhor.fonte !== 'local') { melhor = o; return; }
+    if (o.fonte === melhor.fonte && o.saindo != null && melhor.saindo == null) melhor = o;
+  });
   return melhor;
 }
 async function carregarOcupacao(forcar) {
-  if (ocupacaoCarregando || (!forcar && ocupacaoServidor !== null)) return;
+  if ((ocupacaoCarregando && !forcar) || (!forcar && ocupacaoServidor !== null)) return;
+  const seq = ++ocupacaoSeq;
   ocupacaoCarregando = true;
   try {
     const r = await api('listAuditorias', {});
+    if (seq !== ocupacaoSeq) return; /* reload mais novo ja assumiu */
     ocupacaoServidor = (r && Array.isArray(r.auditorias)) ? r.auditorias : [];
-  } catch (e) { ocupacaoServidor = []; }
-  ocupacaoCarregando = false;
-  if (S.view === 'painel') render('painel');
+  } catch (e) { if (seq === ocupacaoSeq) ocupacaoServidor = []; }
+  if (seq === ocupacaoSeq) ocupacaoCarregando = false;
+  if (seq === ocupacaoSeq && S.view === 'painel') render('painel');
 }
 /* Auditoria enviada: ocupação e data atualizam na hora, sem F5 (21/12). */
 async function atualizarOcupacaoAposAuditoria() {
@@ -2866,7 +2883,7 @@ function nova() {
     <div><label for="dt">Data</label><input id="dt" type="date" name="data" required value="${hoje()}"></div>
     <div><label for="tu">Turno</label><select id="tu" name="turno">${TURNOS.map(t => `<option ${t === 'Noturno' ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
     <div><label for="cx">Caixa do dia (R$)</label><input id="cx" name="caixa" type="number" step="0.01" min="0" placeholder="0,00"></div></div></div>
-  <div class="card"><h3>Itens em aberto de plantões anteriores</h3>${ab.length ? '<p class="meta" style="margin-top:-6px">Marque o que foi resolvido neste plantão. O restante segue para o próximo.</p>' + ab.map(i => `<label class="chk" style="font-weight:400;color:inherit;font-size:15px"><input class="res" type="checkbox" value="${i.id}"><span><span class="b" style="background:${cat(i.categoria)[1]}">${esc(cat(i.categoria)[0])}</span> ${i.apto ? '<b>Apto ' + esc(i.apto) + '</b> — ' : ''}${esc(i.descricao)}<small class="meta" style="display:block">${fmt(i.data)} · ${esc(i.plantonista)}</small></span></label>`).join('') : '<div class="empty">Nenhum item em aberto.</div>'}</div>
+  <div class="card"><h3>Itens em aberto de plantões anteriores</h3>${ab.length ? '<p class="meta" style="margin-top:-6px">Marque o que foi resolvido neste plantão. O restante segue para o próximo.</p>' + ab.map(i => `<label class="chk" style="font-weight:400;color:inherit;font-size:15px"><input class="res" type="checkbox" value="${i.id}"><span><span class="b" style="background:${cat(categoriaExibicao(i))[1]}">${esc(cat(categoriaExibicao(i))[0])}</span> ${i.apto ? '<b>Apto ' + esc(i.apto) + '</b> — ' : ''}${esc(i.descricao)}<small class="meta" style="display:block">${fmt(i.data)} · ${esc(i.plantonista)}</small></span></label>`).join('') : '<div class="empty">Nenhum item em aberto.</div>'}</div>
   <div class="card"><h3>Novos registros</h3><div class="add">
     <div><label for="ca">Categoria</label><select id="ca" onchange="atualizarDicaStage()">${Object.keys(CAT).map(k => `<option value="${k}">${esc(CAT[k][0])}</option>`).join('')}</select></div>
     <div><label for="ap">Apto</label><input id="ap" inputmode="numeric" maxlength="4" placeholder="212"></div>
@@ -2908,7 +2925,7 @@ async function enviar(e) {
 
 /* ---------- consulta ---------- */
 function consulta() {
-  const F = S.f, catsAbertas = Object.keys(CAT).filter(k => feedAbertos().some(i => i.categoria === k));
+  const F = S.f, catsAbertas = feedOrdemCategorias(feedAbertos());
   if (F.cat && !catsAbertas.includes(F.cat)) F.cat = ''; inp = (k, t) => `<input type="${t}" value="${esc(F[k])}" oninput="S.f.${k}=this.value;S.limite=100;listaDeb()">`;
   return `<h2>Consulta</h2><div class="seg"><button class="${S.tab === 'itens' ? 'on' : ''}" onclick="S.tab='itens';go('consulta')">Itens</button><button class="${S.tab === 'turnos' ? 'on' : ''}" onclick="S.tab='turnos';go('consulta')">Plantões</button></div>
   ${S.tab === 'itens' ? `<div class="card"><div class="fr">
@@ -2931,9 +2948,9 @@ function lista() {
       + (ts.length > vis.length ? `<button class="btn ghost more" onclick="S.limite+=100;lista()">Mostrar mais (${ts.length - vis.length} restantes)</button>` : '')
       : '<div class="empty">Nenhum plantão registrado.</div>'); return;
   }
-  const q = F.q.toLowerCase(), r = S.itens.filter(i => (!F.cat || i.categoria === F.cat) && (!F.st || i.status === F.st) && (!F.de || String(i.data).slice(0, 10) >= F.de) && (!F.ate || String(i.data).slice(0, 10) <= F.ate) && (!q || [i.descricao, i.apto, i.plantonista].join(' ').toLowerCase().includes(q))).sort((a, b) => String(b.data + b.criado_em).localeCompare(String(a.data + a.criado_em)));
+  const q = F.q.toLowerCase(), r = S.itens.filter(i => (!F.cat || categoriaExibicao(i) === F.cat) && (!F.st || i.status === F.st) && (!F.de || String(i.data).slice(0, 10) >= F.de) && (!F.ate || String(i.data).slice(0, 10) <= F.ate) && (!q || [i.descricao, i.apto, i.plantonista].join(' ').toLowerCase().includes(q))).sort((a, b) => String(b.data + b.criado_em).localeCompare(String(a.data + a.criado_em)));
   const vis = r.slice(0, S.limite);
-  el.innerHTML = `<div class="meta" style="margin-bottom:6px">${r.length} resultado(s)${r.length > vis.length ? ' · mostrando ' + vis.length : ''}</div>` + (r.length ? vis.map(i => `<div class="row ${i.status}"><div><span class="b" style="background:${cat(i.categoria)[1]}">${esc(cat(i.categoria)[0])}</span>${i.apto ? `<span class="apto">Apto ${esc(i.apto)}</span>` : ''}</div>
+  el.innerHTML = `<div class="meta" style="margin-bottom:6px">${r.length} resultado(s)${r.length > vis.length ? ' · mostrando ' + vis.length : ''}</div>` + (r.length ? vis.map(i => `<div class="row ${i.status}"><div><span class="b" style="background:${cat(categoriaExibicao(i))[1]}">${esc(cat(categoriaExibicao(i))[0])}</span>${i.apto ? `<span class="apto">Apto ${esc(i.apto)}</span>` : ''}</div>
     <div class="desc">${esc(i.descricao)}${i.status === 'resolvido' ? `<small>Resolvido em ${fmt(i.resolvido_em)} por ${esc(i.resolvido_por)}</small>` : ''}</div>
     <div class="meta">${fmt(i.data)} · ${esc(i.turno)}<br>${esc(i.plantonista)}</div>
     <div class="act">${!ehAvisoFixo(i) && pode('resolver') ? `<button class="btn ghost" onclick="alternar('${i.id}')">${i.status === 'aberto' ? 'Resolver' : 'Reabrir'}</button>` : ''}${pode('cadastros') ? `<button class="btn ghost del" onclick="excluir('${i.id}')">Excluir</button>` : ''}</div></div>`).join('') + (r.length > vis.length ? `<button class="btn ghost more" onclick="S.limite+=100;lista()">Mostrar mais (${r.length - vis.length} restantes)</button>` : '') : '<div class="empty">Nada encontrado com esses filtros.</div>');
@@ -3575,6 +3592,7 @@ function showResults(impact,nApt,checked,ctx){
   view={sev:"all",type:"",apt:"",q:""};vouch=carregarVouch();carregarVouchPlanilha();
   renderDash();showSend();
   if(window.registrarAuditoriaLocal)window.registrarAuditoriaLocal();
+  if(typeof S!=='undefined'&&S.view==='painel'&&typeof render==='function')render('painel');
   $("au-out").hidden=false;$("au-out").scrollIntoView({behavior:"smooth"});
 }
 function renderDash(){
@@ -4309,7 +4327,7 @@ function ocupacaoDaLista(){
     recs.forEach(function(r){var a=analyse(r);if(a.ds.length>=2&&a.ds[1].getTime()<=hojeUtc)saiMap[String(r.apt)]=1});
     saindo=Object.keys(saiMap).length;
   }
-  return {ocupados:ocupados,livres:livres,total_uhs:total,saindo_hoje:saindo,
+  return {ocupados:recs.length?ocupados:null,livres:recs.length?livres:null,total_uhs:total,saindo_hoje:saindo,
     livres_lista:livresList,ocupados_lista:Object.keys(ocupListMap)};
 }
 
@@ -5200,7 +5218,7 @@ function gerencia() {
     (u ? '' : '<section class="card ger-vazio"><h3>Nenhuma auditoria registrada ainda</h3><p>Rode a primeira auditoria com os 2 PDFs do Silbeck e este painel passa a mostrar divergências e dinheiro detectado com números reais.</p>' +
       '<button type="button" class="btn" onclick="abrirFecharDia()">Fechar o dia agora</button></section>') +
     '<section class="card"><h3>Pendências mais antigas</h3>' +
-    (r.antigas.length ? r.antigas.map(i => '<div class="ger-linha"><span class="b" style="background:' + cat(i.categoria)[1] + '">' + esc(cat(i.categoria)[0]) + '</span>' +
+    (r.antigas.length ? r.antigas.map(i => '<div class="ger-linha"><span class="b" style="background:' + cat(categoriaExibicao(i))[1] + '">' + esc(cat(categoriaExibicao(i))[0]) + '</span>' +
       '<div style="flex:1"><b>' + (i.apto ? 'Apto ' + esc(i.apto) + ' — ' : '') + esc(i.descricao) + '</b><small class="meta" style="display:block">' +
       fmt(i.data) + ' · há ' + dias(i.data) + ' dia(s) · ' + esc(i.plantonista || '') + '</small></div></div>').join('')
       : '<div class="empty">Nenhuma pendência em aberto. Operação limpa.</div>') +
@@ -5265,14 +5283,15 @@ function waTurnoSugerido(agora) {
   return (h >= 7 && h < 19) ? 'diurno' : 'noturno';
 }
 function waPrioridade(item, idade) {
-  return item.categoria === 'informacao' || idade >= 7 ||
-    (item.categoria === 'pendencia' && idade >= 3);
+  const oc = categoriaExibicao(item);
+  return oc === 'informacao' || idade >= 7 ||
+    (oc === 'pendencia' && idade >= 3);
 }
 function waGrupos(itens) {
   const ab = (itens || []).filter(i => i.status === 'aberto');
   return feedOrdemCategorias(ab).map(k => ({
     categoria: k, nome: feedNome(k), cor: cat(k)[1],
-    itens: ab.filter(i => i.categoria === k)
+    itens: ab.filter(i => orgCategoria(i) === k)
       .sort((a, b) => String(a.data + a.criado_em).localeCompare(String(b.data + b.criado_em)))
   })).filter(g => g.itens.length);
 }
@@ -6479,7 +6498,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0439-vazia1";
+var VERSAO_LOCAL="2026-12-21.0622-audcat1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
