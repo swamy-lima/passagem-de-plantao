@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0220-gradiente1">
+<meta name="pdv-versao" content="2026-12-21.0230-vidro1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1241,9 +1241,9 @@ function dedupeIssues(lista) {
 }
 if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () { carregarRegras(); });
 const CAT = {
-  informacao:['Informação importante','#B45309','#EA580C'], pendencia:['Pendência','#1D4ED8'],
-  chefia:['Para a chefia','#9333EA','#DB2777'], maleiro:['Maleiro','#451A03'],
-  enxoval:['Enxoval extra','#0891B2','#2563EB'], encomenda:['Encomenda','#15803D']
+  informacao:['Informação importante','#BE7F24','#CE9738'], pendencia:['Pendência','#5B6FD6','#7A7FD8'],
+  chefia:['Para a chefia','#9457D6','#B45AC2'], maleiro:['Maleiro','#9A7350','#B08D67'],
+  enxoval:['Enxoval extra','#338FA6','#53A8BC'], encomenda:['Encomenda','#438F61','#64A374']
 };
 const CAT0 = {...CAT};
 const TURNOS = ['Manhã','Tarde','Noturno'];
@@ -2140,15 +2140,15 @@ function feedFiltrados() {
     (!q || [i.descricao, i.apto, i.plantonista, cat(orgCategoria(i))[0]].join(' ').toLowerCase().includes(q)));
 }
 const FEED_VISUAL = {
-  urgente:['#DC2626','#FECACA','#991B1B','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>','#F97316'],
-  informacao:['#B45309','#FDE68A','#854D0E','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
-  importante:['#B45309','#FDE68A','#854D0E','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>','#EA580C'],
-  manutencao:['#475569','#CBD5E1','#1E293B','<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>','#0284C7'],
-  chefia:['#9333EA','#E9D5FF','#581C87','<path d="m4 18-1.2-9L8 13l4-6.5L16 13l5.2-4L20 18z"/><path d="M4 21h16"/>'],
-  encomenda:['#15803D','#BBF7D0','#14532D','<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>','#65A30D'],
-  enxoval:['#0891B2','#A5F3FC','#155E75','<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'],
-  pendencia:['#1D4ED8','#BFDBFE','#1E3A8A','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>','#7C3AED'],
-  maleiro:['#451A03','#EAD2B0','#451A03','<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>','#B45309']
+  urgente:['#D95763','#FDECEC','#9B2C3D','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>','#D96C7E'],
+  informacao:['#BE7F24','#FBF3DF','#8A5A14','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>','#CE9738'],
+  importante:['#BE7F24','#FBF3DF','#8A5A14','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>','#CE9738'],
+  manutencao:['#6B7C93','#E8EEF4','#3E4E63','<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>','#7E93AD'],
+  chefia:['#9457D6','#F0E4FA','#5E2E8C','<path d="m4 18-1.2-9L8 13l4-6.5L16 13l5.2-4L20 18z"/><path d="M4 21h16"/>','#B45AC2'],
+  encomenda:['#438F61','#EAF5EE','#2F6B45','<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>','#64A374'],
+  enxoval:['#338FA6','#DFF2F5','#1F6B7D','<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>','#53A8BC'],
+  pendencia:['#5B6FD6','#E6E9FA','#35418F','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>','#7A7FD8'],
+  maleiro:['#9A7350','#F5EDE3','#66452A','<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>','#B08D67']
 };
 function feedVisual(k) {
   if (FEED_VISUAL[k]) return FEED_VISUAL[k];
@@ -2232,7 +2232,7 @@ function feedGruposHtml() {
     .filter(g => g.itens.length);
   const grupoHtml = g => {
     const v = feedVisual(g.k), urgente = g.k === 'urgente' || /urgente/i.test(feedNome(g.k));
-    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat:${v[0]};--cat-fim:${v[4]||v[0]};--cat-escuro:${v[2]};background:linear-gradient(118deg,color-mix(in srgb,${v[0]} 68%,#fff),${v[0]} 34%,${v[4]||v[0]} 78%,color-mix(in srgb,${v[4]||v[0]} 72%,#1B1440))"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
+    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat:${v[0]};--cat-fim:${v[4]||v[0]};--cat-escuro:${v[2]};background:linear-gradient(118deg,color-mix(in srgb,${v[0]} 80%,#fff),${v[0]} 45%,${v[4]||v[0]} 100%)"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
   };
   const cols = [[], [], []];
   grupos.forEach((g, idx) => cols[idx % 3].push(g));
@@ -6184,7 +6184,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0220-gradiente1";
+var VERSAO_LOCAL="2026-12-21.0230-vidro1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6388,6 +6388,28 @@ body:not(.out) .shell{transition:grid-template-columns .4s cubic-bezier(.22,.9,.
 .feed-painel .fchip.on{background:linear-gradient(120deg,color-mix(in srgb,var(--chip,var(--purple)) 72%,#fff),var(--chip,var(--purple)) 38%,var(--chip-fim,var(--purple)) 82%,color-mix(in srgb,var(--chip-fim,var(--purple)) 76%,#1B1440));box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 20px color-mix(in srgb,var(--chip-fim,var(--purple)) 42%,transparent)}
 .feed-painel .fchip.on .cont{background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.14))}
 .feed-item{background:linear-gradient(150deg,rgba(255,255,255,.82),var(--cat-pastel,#F1EBFF) 62%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 18%,#fff))}
+</style>
+<style id="gradiente-suave-2026-12-21">
+/* Gradiente suave (Chefe 21/12 02:29): pastel refinado, sem grosseiro.
+   Paleta dessaturada, pastel quase branco, fim analogo, sombra leve. */
+.feed-grupo-head{box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 16px -8px rgba(60,45,110,.35)}
+.feed-grupo-head .cat-ic{background:linear-gradient(145deg,rgba(255,255,255,.5),rgba(255,255,255,.14));border-color:rgba(255,255,255,.55)}
+.feed-grupo-head .cont{background:linear-gradient(145deg,#fff,color-mix(in srgb,var(--cat-escuro,#333) 10%,#fff))}
+.feed-painel .fchip{background:linear-gradient(125deg,rgba(255,255,255,.94),var(--chip-pastel,#F1EBFF) 60%,color-mix(in srgb,var(--chip-fim,var(--chip,#7C4DFF)) 20%,#fff));border-color:color-mix(in srgb,var(--chip,#7C4DFF) 32%,#fff)}
+.feed-painel .fchip .cont{background:linear-gradient(145deg,#fff,color-mix(in srgb,var(--chip-fim,var(--chip,#7C4DFF)) 14%,#fff))}
+.feed-painel .fchip.on{background:linear-gradient(120deg,color-mix(in srgb,var(--chip,var(--purple)) 82%,#fff),var(--chip,var(--purple)) 48%,var(--chip-fim,var(--purple)) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 16px -6px color-mix(in srgb,var(--chip-fim,var(--purple)) 45%,transparent)}
+.feed-item{background:linear-gradient(150deg,rgba(255,255,255,.9),var(--cat-pastel,#F1EBFF) 68%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 10%,#fff))}
+.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(155deg,rgba(255,255,255,.88),var(--cat-pastel,#F1EBFF) 72%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 10%,#fff))}
+</style>
+<style id="cards-vidro-2026-12-21">
+/* Cards vidro (Chefe 21/12 02:30): pastel translucido, foto atraves, blur leve.
+   Painel deixa a foto passar; card mantem veu claro p/ leitura. Sem will-change. */
+body:not(.out) .shell{background:rgba(255,255,255,.34)}
+body:not(.out) main{background:linear-gradient(180deg,rgba(253,253,255,.28),rgba(247,248,254,.18))}
+.feed-item{background:linear-gradient(150deg,rgba(255,255,255,.58),color-mix(in srgb,var(--cat-pastel,#F1EBFF) 62%,transparent) 62%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 16%,transparent));backdrop-filter:blur(8px) saturate(1.55);-webkit-backdrop-filter:blur(8px) saturate(1.55);border:1px solid rgba(255,255,255,.72);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 26px -12px rgba(50,35,110,.32)}
+.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(155deg,rgba(255,255,255,.56),color-mix(in srgb,var(--cat-pastel,#F1EBFF) 64%,transparent) 70%,color-mix(in srgb,var(--cat-fim,var(--cat,#7C4DFF)) 16%,transparent))}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.92),var(--cat-pastel,#F1EBFF))}}
+@media(prefers-reduced-transparency:reduce){body:not(.out) .shell{background:#fff}body:not(.out) main{background:linear-gradient(180deg,#FDFDFF,#F7F8FE)}.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.94),var(--cat-pastel,#F1EBFF));backdrop-filter:none;-webkit-backdrop-filter:none}}
 </style>
 </body>
 
