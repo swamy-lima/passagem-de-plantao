@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0645-arq2041">
+<meta name="pdv-versao" content="2026-12-21.1705-fecharsemupload1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -4962,6 +4962,18 @@ function auditoriasLocais() { try { return JSON.parse(localStorage.getItem('audi
 /* ---------- fluxo guiado: Fechar o dia ---------- */
 const fecharKey = () => 'fechar_dia_' + ((S.eu && S.eu.login) || '');
 let FD = null;
+let FD_AUD_SALVA = null; /* última auditoria salva (servidor), sem reupload */
+function fdEstadoAuditoria() {
+  const atual = AuditoriaMod.estado();
+  if (atual.payload) return atual;
+  const locais = auditoriasLocais();
+  const salva = FD_AUD_SALVA || locais.slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))||String(a.registrado_em||'').localeCompare(String(b.registrado_em||''))).pop() || null;
+  if (!salva || !salva.data) return {issues:[],data:'',totalCaixa:0,payload:null,divergencias:0};
+  const issues = (salva.alertas||[]).map(x=>({apt:x.apto,sev:/diverg/i.test(x.gravidade||'')?'bad':'warn',t:x.tipo,m:x.detalhe,diff:Number(x.diferenca)||0,val:x.valor_lancado,obs:x.observacao||''}));
+  const total = (salva.caixa||[]).filter(x=>x.tipo==='Pagamento').reduce((a,x)=>a+(Number(x.valor)||0),0);
+  return {issues,data:salva.data,totalCaixa:Math.round(total*100)/100,payload:salva,divergencias:issues.filter(x=>x.sev==='bad').length,salva:true};
+}
+function fdIrAuditoria(){ fecharFecharDia(); go('auditoria'); }
 function fdNovo() { return {passo:1, decisoes:{}, contado:'', dataAuditoria:'', salvoEm:''}; }
 function fdCarregar() {
   if (FD) return FD;
@@ -4979,6 +4991,10 @@ function fdSalvar() {
 function abrirFecharDia() {
   if (!exigir('fecharDia', 'Fechar o dia')) return;
   fdCarregar();
+  if (API_URL && S.token && !AuditoriaMod.estado().payload) api('listAuditorias', {}).then(r => {
+    const lista = (r && Array.isArray(r.auditorias)) ? r.auditorias.filter(a=>a&&a.data) : [];
+    if (lista.length) { FD_AUD_SALVA = lista.slice().sort((a,b)=>String(a.data).localeCompare(String(b.data))||String(a.registrado_em||'').localeCompare(String(b.registrado_em||''))).pop(); if (document.getElementById('fd-corpo')) fdRender(); }
+  }).catch(() => {});
   if (API_URL && S.token) api('listFecharDia', {}).then(r => {
     if (r && r.estado && r.estado.decisoes && JSON.stringify(r.estado) !== JSON.stringify(FD)) {
       FD = r.estado; try { localStorage.setItem(fecharKey(), JSON.stringify(FD)); } catch (e) {}
@@ -5002,7 +5018,7 @@ function fecharFecharDia() {
 }
 function fdIr(passo) { FD.passo = passo; fdSalvar(); fdRender(); }
 function fdCabecalho() {
-  const nomes = ['Enviar os PDFs', 'Conferir as exceções', 'Fechar o caixa', 'Resumo e assinatura'];
+  const nomes = ['Auditoria pronta', 'Conferir as exceções', 'Fechar o caixa', 'Resumo e assinatura'];
   return '<div class="fd-topo"><div><h3>Fechar o dia</h3><p class="meta">Fechamento guiado da meia-noite, no nome de ' + esc(S.eu.nome) + '. Pode fechar no meio: nada se perde.</p></div>' +
     '<button type="button" class="btn ghost" onclick="fecharFecharDia()">Fechar</button></div>' +
     '<ol class="fd-passos">' + nomes.map((n, i) =>
@@ -5011,15 +5027,14 @@ function fdCabecalho() {
 function fdRender() {
   const corpo = document.getElementById('fd-corpo');
   if (!corpo) return;
-  const est = AuditoriaMod.estado();
+  const est = fdEstadoAuditoria();
   let h = fdCabecalho();
   if (FD.passo === 1) {
-    h += '<div class="fd-passo-corpo"><h4>1 · Envie os 2 PDFs do Silbeck</h4>' +
-      '<p>Lista geral de apartamentos e fechamento do caixa, do mesmo dia. O sistema descobre qual é qual e audita sozinho.</p>' +
-      (est.payload ? '<p class="fd-ok">✓ Auditoria de ' + fmt(est.data) + ' pronta: ' + est.issues.length + ' exceção(ões) para conferir.</p>'
-                   : '<p class="fd-aviso">Nenhuma auditoria rodada ainda neste aparelho.</p>') +
-      '<label class="fd-upload">Escolher os 2 PDFs<input id="fd-arquivos" type="file" accept=".pdf,application/pdf" multiple hidden onchange="fdEnviarArquivos(this)"></label>' +
-      '<p class="au-status'+(est.payload?' estado-ok':'')+'" id="fd-status" role="status">'+(est.payload?'✓ Tudo ok, arquivo fixado · arquivos fixados. Auditoria de '+fmt(est.data)+' pronta: '+est.issues.length+' exceção(ões). Próxima ação: toque em Avançar.':'')+'</p></div>' +
+    h += '<div class="fd-passo-corpo"><h4>1 · Auditoria já colocada</h4>' +
+      (est.payload ? '<p class="fd-ok">✓ Usando a auditoria de ' + fmt(est.data) + ' já feita: ' + est.issues.length + ' exceção(ões) para conferir. Não precisa enviar os PDFs de novo.</p>'
+                   : '<p class="fd-aviso">Nenhuma auditoria encontrada ainda. Faça a auditoria uma vez e volte aqui — o fechamento reaproveita ela, sem enviar de novo.</p>' +
+                     '<button type="button" class="btn fd-grande" onclick="fdIrAuditoria()">Ir para a Auditoria</button>') +
+      '</div>' +
       '<div class="fd-acoes"><span></span><button type="button" class="btn fd-grande" ' + (est.payload ? '' : 'disabled') + ' onclick="fdIr(2)">Avançar →</button></div>';
   } else if (FD.passo === 2) {
     const total = est.issues.length;
@@ -5042,7 +5057,7 @@ function fdRender() {
     const total = est.totalCaixa, contado = parseFloat(String(FD.contado).replace(',', '.'));
     const dif = isFinite(contado) ? contado - total : null;
     h += '<div class="fd-passo-corpo"><h4>3 · Feche o caixa</h4>' +
-      '<p>Total do fechamento lido no PDF: <b class="fd-valor">' + brl(total) + '</b></p>' +
+      '<p>Total do fechamento da auditoria: <b class="fd-valor">' + brl(total) + '</b></p>' +
       '<label for="fd-contado">Valor contado por você (R$)</label>' +
       '<input id="fd-contado" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00" value="' + esc(FD.contado) + '" oninput="fdContado(this)">' +
       '<p id="fd-dif" class="' + (dif === null ? 'meta' : Math.abs(dif) < 0.005 ? 'fd-ok' : 'fd-aviso') + '">' +
@@ -5072,22 +5087,8 @@ function fdRender() {
   }
   corpo.innerHTML = h;
 }
-async function fdEnviarArquivos(input) {
-  const arquivos = Array.prototype.slice.call(input.files || []);
-  input.value = '';
-  if (!arquivos.length) return;
-  const st = document.getElementById('fd-status');
-  if (st) { st.className = 'au-status'; st.textContent = 'Arquivo(s) selecionado(s): ' + arquivos.map(f => f.name).join(' · ') + '. Lendo e auditando…'; }
-  try { await AuditoriaMod.enviarArquivos(arquivos); } catch (e) { const detalhe = (e && e.message) ? e.message : String(e); if (st) { st.className = 'au-status estado-erro'; st.textContent = 'Arquivo não fixado · Erro ARQ-204: não consegui ler os PDFs (' + detalhe + '). Eles precisam ter texto selecionável.'; } erroArquivo('ARQ-204', 'não consegui ler os PDFs do fechamento (' + detalhe + ')', 'Confira os arquivos e tente de novo.', arquivos.map(f => f.name).join(' · ')); return; }
-  const est = AuditoriaMod.estado();
-  if (est.payload) { FD.dataAuditoria = est.data; fdSalvar(); }
-  fdRender();
-  const st2 = document.getElementById('fd-status');
-  if (st2 && est.payload) { st2.className = 'au-status estado-ok'; st2.textContent = '✓ Tudo ok, arquivo fixado · ' + arquivos.map(f => f.name).join(' · ') + ' fixado(s). Auditoria de ' + fmt(est.data) + ' pronta: ' + est.issues.length + ' exceção(ões). Próxima ação: toque em Avançar.'; }
-  else if (st2) { st2.className = 'au-status estado-erro'; st2.textContent = 'Arquivo não fixado · Erro ARQ-205: os arquivos não ficaram utilizáveis para a auditoria. Confira se são a lista geral e o fechamento do mesmo dia e tente de novo.'; }
-}
 async function fdDecidir(idx, acao, btn) {
-  const est = AuditoriaMod.estado();
+  const est = fdEstadoAuditoria();
   const x = est.issues[idx];
   if (!x) return;
   if (acao === 'proximo') {
@@ -5099,7 +5100,7 @@ async function fdDecidir(idx, acao, btn) {
   if (acao !== 'proximo') confirmacao('Decisão registrada: ' + ACOES_EXCECAO[acao] + ' (apto ' + x.apt + ').');
 }
 async function fdRestantesProximo(btn) {
-  const est = AuditoriaMod.estado();
+  const est = fdEstadoAuditoria();
   btn.disabled = true; btn.textContent = 'Passando…';
   for (const x of est.issues) {
     const chave = chaveAlerta(est.data, x);
@@ -5109,14 +5110,14 @@ async function fdRestantesProximo(btn) {
   fdSalvar(); fdRender();
 }
 async function fdAvancarExcecoes() {
-  const est = AuditoriaMod.estado();
+  const est = fdEstadoAuditoria();
   const faltam = est.issues.filter(x => !FD.decisoes[chaveAlerta(est.data, x)]).length;
   if (faltam && !await confirmar(faltam + ' exceção(ões) sem decisão. Avançar mesmo assim? Elas continuam aqui quando você voltar.')) return;
   fdIr(3);
 }
 function fdContado(input) {
   FD.contado = input.value; fdSalvar();
-  const est = AuditoriaMod.estado();
+  const est = fdEstadoAuditoria();
   const contado = parseFloat(String(input.value).replace(',', '.'));
   const el = document.getElementById('fd-dif');
   if (!el) return;
@@ -5127,16 +5128,16 @@ function fdContado(input) {
     : 'Diferença de ' + brl(dif) + (dif < 0 ? ' (faltando)' : ' (sobrando)') + '. Confira de novo; se continuar, registre como pendência no próximo passo.';
 }
 async function fdDiferencaPendencia(btn) {
-  const est = AuditoriaMod.estado();
+  const est = fdEstadoAuditoria();
   const contado = parseFloat(String(FD.contado).replace(',', '.'));
   const dif = contado - est.totalCaixa;
   const x = {apt:'—', sev:'bad', t:'Diferença no fechamento do caixa',
-    m:'Fechamento de ' + fmt(est.data) + ': PDF ' + brl(est.totalCaixa) + ', contado ' + brl(contado) + ', diferença ' + brl(dif) + '.', diff:dif};
+    m:'Fechamento de ' + fmt(est.data) + ': auditoria ' + brl(est.totalCaixa) + ', contado ' + brl(contado) + ', diferença ' + brl(dif) + '.', diff:dif};
   await criarPendenciaDoAlerta(est.data, x, btn);
 }
 async function fdSalvarFechamento(btn) {
   if (FD.salvoEm && !await confirmar('Este fechamento já foi salvo em ' + FD.salvoEm + '. Salvar de novo cria outro registro na passagem. Continuar?')) return;
-  const est = AuditoriaMod.estado();
+  const est = fdEstadoAuditoria();
   const st = document.getElementById('fd-salvar-status');
   btn.disabled = true; btn.textContent = 'Salvando…';
   const cont = {};
@@ -5144,7 +5145,7 @@ async function fdSalvarFechamento(btn) {
   const contado = parseFloat(String(FD.contado).replace(',', '.'));
   const texto = 'Fechamento guiado da auditoria de ' + fmt(est.data) + ': ' + est.issues.length + ' exceção(ões)' +
     Object.keys(ACOES_EXCECAO).filter(a => cont[a]).map(a => ', ' + ACOES_EXCECAO[a].toLowerCase() + ' ' + cont[a]).join('') +
-    '. Caixa do PDF ' + brl(est.totalCaixa) + (isFinite(contado) ? ', contado ' + brl(contado) + ', diferença ' + brl(contado - est.totalCaixa) : '') + '.';
+    '. Caixa da auditoria ' + brl(est.totalCaixa) + (isFinite(contado) ? ', contado ' + brl(contado) + ', diferença ' + brl(contado - est.totalCaixa) : '') + '.';
   let turnoOk = false, audOk = false, audMsg = '';
   try {
     const t = {id:uid(), data:est.data || hoje(), turno:'Noturno', plantonista:S.eu.nome,
@@ -5153,7 +5154,7 @@ async function fdSalvarFechamento(btn) {
     await api('saveTurno', {turno:t, itens:[], resolver:[]});
     S.turnos.push(t); tocarCache(); turnoOk = true; FD.registroFechamento = t;
   } catch (e) { audMsg = 'Passagem não salvou: ' + e.message; }
-  const dados = AuditoriaMod.payload();
+  const dados = est.payload;
   if (dados) {
     try { await api('saveAuditoria', {auditoria:dados}); audOk = true; await atualizarOcupacaoAposAuditoria(); }
     catch (e) { audMsg += (/desconhecida/i.test(e.message || '')
@@ -6499,7 +6500,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0645-arq2041";
+var VERSAO_LOCAL="2026-12-21.1705-fecharsemupload1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
