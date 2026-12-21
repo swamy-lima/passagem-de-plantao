@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0136-ocup-data1">
+<meta name="pdv-versao" content="2026-12-21.0152-cores1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2409,7 +2409,7 @@ function painel() {
   const cont = {}; for (const i of ab) { const oc = orgCategoria(i); cont[oc] = (cont[oc] || 0) + 1; }
   const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
     .concat(feedOrdemCategorias(ab).map(k =>
-      `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" onclick="feedChip('${esc(k)}')"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
+      `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]}" onclick="feedChip('${esc(k)}')"><i style="background:${feedVisual(k)[0]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
     <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}
@@ -6169,7 +6169,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0136-ocup-data1";
+var VERSAO_LOCAL="2026-12-21.0152-cores1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6345,5 +6345,24 @@ body:not(.out) .shell{transition:grid-template-columns .4s cubic-bezier(.22,.9,.
  #pdv.aberto #pdv-caixa,.modal-card{animation:none}
 }
 </style>
+<style id="cores-categoria-2026-12-21">
+/* ===== Cores por categoria (Chefe 21/12/2026 01:52) =====
+   Uma cor por categoria em tudo: filtro = cabecalho = card pastel.
+   Causa dos amarelos fora de ordem: .parado3 pintava o fundo de
+   amarelo (#FFFBEB) por cima do pastel da categoria, .parado7 de
+   rosa e .importante de azul — idade continua no selo/borda, mas
+   o fundo do card volta a ser sempre o pastel da sua categoria. */
+.feed-painel .fchip{background:linear-gradient(160deg,rgba(255,255,255,.78),var(--chip-pastel,#F1EBFF));border:1px solid color-mix(in srgb,var(--chip,#7C4DFF) 38%,#fff)}
+.feed-painel .fchip .cont{background:rgba(255,255,255,.92);color:var(--chip-escuro,var(--purple))}
+.feed-painel .fchip.on{background:linear-gradient(140deg,color-mix(in srgb,var(--chip,var(--purple)) 82%,#fff),var(--chip,var(--purple)) 55%,color-mix(in srgb,var(--chip,var(--purple)) 78%,#1B1440));color:#fff;border-color:transparent;box-shadow:0 8px 18px color-mix(in srgb,var(--chip,var(--purple)) 38%,transparent)}
+.feed-painel .fchip.on i{background:#fff!important;box-shadow:0 0 0 2px rgba(255,255,255,.45)}
+.feed-painel .fchip.on .cont{background:rgba(255,255,255,.28);color:#fff}
+.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(160deg,rgba(255,255,255,.72),var(--cat-pastel,#F1EBFF))}
+.feed-item.parado3,.feed-item.importante{border-color:color-mix(in srgb,var(--cat) 42%,#fff)}
+.feed-item.parado7{border-color:color-mix(in srgb,#E5484D 55%,#fff);box-shadow:0 8px 22px rgba(214,69,91,.16)}
+.feed-item.importante::before{background:linear-gradient(180deg,var(--cat),var(--cat-escuro),var(--cat));background-size:100% 300%}
+.feed-item:hover{border-color:color-mix(in srgb,var(--cat,#7C4DFF) 48%,#fff)}
+</style>
 </body>
+
 </html>
