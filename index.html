@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0622-audcat1">
+<meta name="pdv-versao" content="2026-12-21.0645-arq2041">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -3630,10 +3630,11 @@ function renderDash(){
 var lastSb=null;
 function showSend(){
   var c=$("au-sendCard");
+  if(!c)return; /* fechamento (modal) nao tem o card da auditoria: nao e erro de PDF */
   if(!lastSb&&!dash){c.hidden=true;return}
   c.hidden=false;
-  $("au-sendInfo").textContent=lastSb?("Caixa de "+fmtDate(lastSb.date)+" pronto: "+lastSb.pays.length+" pagamentos e "+lastSb.folios.length+" fechamentos de hóspedes. Salva na mesma planilha da passagem, nas abas Auditoria, Alertas e Caixa por hóspede."):"Resultado pronto para salvar na mesma planilha da passagem, nas abas Auditoria e Alertas.";
-  $("au-sendBtn").disabled=false;$("au-sendBtn").textContent="Salvar auditoria";
+  if($("au-sendInfo"))$("au-sendInfo").textContent=lastSb?("Caixa de "+fmtDate(lastSb.date)+" pronto: "+lastSb.pays.length+" pagamentos e "+lastSb.folios.length+" fechamentos de hóspedes. Salva na mesma planilha da passagem, nas abas Auditoria, Alertas e Caixa por hóspede."):"Resultado pronto para salvar na mesma planilha da passagem, nas abas Auditoria e Alertas.";
+  if($("au-sendBtn")){$("au-sendBtn").disabled=false;$("au-sendBtn").textContent="Salvar auditoria";}
 }
 function aptDetail(apt){
   var rs=recs.filter(function(x){return x.apt===apt});
@@ -5077,7 +5078,7 @@ async function fdEnviarArquivos(input) {
   if (!arquivos.length) return;
   const st = document.getElementById('fd-status');
   if (st) { st.className = 'au-status'; st.textContent = 'Arquivo(s) selecionado(s): ' + arquivos.map(f => f.name).join(' · ') + '. Lendo e auditando…'; }
-  try { await AuditoriaMod.enviarArquivos(arquivos); } catch (e) { if (st) { st.className = 'au-status estado-erro'; st.textContent = 'Arquivo não fixado · Erro ARQ-204: não consegui ler os PDFs. Eles precisam ter texto selecionável.'; } erroArquivo('ARQ-204', 'não consegui ler os PDFs do fechamento', 'Confira os arquivos e tente de novo.', arquivos.map(f => f.name).join(' · ')); return; }
+  try { await AuditoriaMod.enviarArquivos(arquivos); } catch (e) { const detalhe = (e && e.message) ? e.message : String(e); if (st) { st.className = 'au-status estado-erro'; st.textContent = 'Arquivo não fixado · Erro ARQ-204: não consegui ler os PDFs (' + detalhe + '). Eles precisam ter texto selecionável.'; } erroArquivo('ARQ-204', 'não consegui ler os PDFs do fechamento (' + detalhe + ')', 'Confira os arquivos e tente de novo.', arquivos.map(f => f.name).join(' · ')); return; }
   const est = AuditoriaMod.estado();
   if (est.payload) { FD.dataAuditoria = est.data; fdSalvar(); }
   fdRender();
@@ -6498,7 +6499,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0622-audcat1";
+var VERSAO_LOCAL="2026-12-21.0645-arq2041";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
