@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-20.2305-corte-suave1">
+<meta name="pdv-versao" content="2026-12-20.2321-zoom75-1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6161,7 +6161,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-20.2305-corte-suave1";
+var VERSAO_LOCAL="2026-12-20.2321-zoom75-1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6337,5 +6337,40 @@ body:not(.out) .shell{transition:grid-template-columns .4s cubic-bezier(.22,.9,.
  #pdv.aberto #pdv-caixa,.modal-card{animation:none}
 }
 </style>
+
+<style id="zoom-padrao-75">
+/* ===== Zoom padrao 75% ao entrar (Chefe 20/12/2026 23:21) =====
+   Escala visual do painel logado via CSS zoom (layout reflui, toque e
+   fixos acompanham; sem transform, que quebraria modal/menu/rolagem).
+   So telas >=900px: no celular mantem 100% p/ leitura e alvo de toque.
+   Login (body.out) e simulador Developer ficam em 100%. */
+:root{--pdv-zoom:.75}
+@media(min-width:900px){
+ html:has(>body:not(.out):not(.pdv-em-simulador)){zoom:var(--pdv-zoom)}
+}
+@media print{html{zoom:1!important}}
+</style>
+<script>
+/* Zoom padrao 75% (20/12/2026): preferencia lembrada neste aparelho;
+   sem tela Personalizar no sistema, ajuste fica pronto p/ ela via
+   window.__pdvZoom.set(0.75|0.9|1) e persiste em localStorage. */
+(function(){
+ var CHAVE='passagem-zoom-v1', PADRAO=0.75;
+ function valido(v){v=Number(v);return isFinite(v)&&v>=0.5&&v<=1.25?v:null;}
+ function aplicar(v){
+   v=valido(v); if(v===null)v=PADRAO;
+   document.documentElement.style.setProperty('--pdv-zoom',String(v));
+   document.documentElement.dataset.pdvZoom=String(v);
+   return v;
+ }
+ var salvo=null; try{salvo=valido(localStorage.getItem(CHAVE));}catch(e){}
+ aplicar(salvo===null?PADRAO:salvo);
+ window.__pdvZoom={
+   get:function(){return Number(document.documentElement.dataset.pdvZoom||PADRAO);},
+   set:function(v){v=aplicar(v);try{localStorage.setItem(CHAVE,String(v));}catch(e){}return v;},
+   padrao:PADRAO
+ };
+})();
+</script>
 </body>
 </html>
