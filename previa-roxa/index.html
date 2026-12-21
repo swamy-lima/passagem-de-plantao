@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-20.2305-corte-suave1">
+<meta name="pdv-versao" content="2026-12-21.0136-ocup-data1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2344,14 +2344,21 @@ function ocupacaoUltima() {
     (o.data === melhor.data && o.saindo != null && melhor.saindo == null)) melhor = o; });
   return melhor;
 }
-async function carregarOcupacao() {
-  if (ocupacaoCarregando || ocupacaoServidor !== null) return;
+async function carregarOcupacao(forcar) {
+  if (ocupacaoCarregando || (!forcar && ocupacaoServidor !== null)) return;
   ocupacaoCarregando = true;
   try {
     const r = await api('listAuditorias', {});
     ocupacaoServidor = (r && Array.isArray(r.auditorias)) ? r.auditorias : [];
   } catch (e) { ocupacaoServidor = []; }
   ocupacaoCarregando = false;
+  if (S.view === 'painel') render('painel');
+}
+/* Auditoria enviada: ocupação e data atualizam na hora, sem F5 (21/12). */
+async function atualizarOcupacaoAposAuditoria() {
+  try { if (typeof registrarAuditoriaLocal === 'function') registrarAuditoriaLocal(); } catch (e) {}
+  ocupacaoServidor = null;
+  await carregarOcupacao(true);
   if (S.view === 'painel') render('painel');
 }
 function ocupacaoCardHtml() {
@@ -2392,7 +2399,7 @@ function ocupacaoVelocimetroHtml(){
   }catch(e){}
   return '<div class="vel-ocup'+pulso+'" role="img" aria-label="Ocupação '+pct+'%, '+o.ocupados+' de '+total+' ocupadas, '+livres+' livres'+(o.saindo!=null?', '+o.saindo+' saindo hoje':'')+'" title="Ocupação da auditoria de '+fmt(o.data)+(o.plantonista?' · '+esc(o.plantonista):'')+'">'+selo+
   '<svg viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#7C4DFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+arco.toFixed(1)+' 75.4"/><line x1="30" y1="30" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#3B2A6B" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="30" r="3" fill="#3B2A6B"/></svg>'+
-  '<div class="vel-txt"><b>Ocupação '+pct+'%</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+'</span></div></div>';
+  '<div class="vel-txt"><b>Ocupação '+pct+'% · '+fmt(o.data).slice(0,5)+'</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+' · auditoria '+fmt(o.data)+'</span></div></div>';
 }
 function painel() {
   const ab = feedAbertos();
@@ -4818,7 +4825,7 @@ async function fdSalvarFechamento(btn) {
   } catch (e) { audMsg = 'Passagem não salvou: ' + e.message; }
   const dados = AuditoriaMod.payload();
   if (dados) {
-    try { await api('saveAuditoria', {auditoria:dados}); audOk = true; }
+    try { await api('saveAuditoria', {auditoria:dados}); audOk = true; await atualizarOcupacaoAposAuditoria(); }
     catch (e) { audMsg += (/desconhecida/i.test(e.message || '')
       ? ' A auditoria detalhada ainda não salva na planilha (backend antigo, publicação aguardando aprovação); baixe o CSV na tela de Auditoria.'
       : ' Auditoria detalhada não salvou: ' + e.message); }
@@ -4913,6 +4920,7 @@ window.salvarAuditoriaUnificada=async function(){
     const r=await api('saveAuditoria',{auditoria:dados});
     if(r&&r.jaExistia){AuditoriaMod.marcarSalvo('A auditoria de '+fmt(dados.data)+' já estava salva na planilha. Nada foi repetido.');confirmacao('Auditoria já estava salva na planilha. Nada foi repetido.')}
     else{AuditoriaMod.marcarSalvo('Auditoria de '+fmt(dados.data)+' salva na planilha do sistema (abas Auditoria, Alertas e Caixa por hóspede), no seu nome.');confirmacao('Auditoria salva na planilha e conferida.')}
+    await atualizarOcupacaoAposAuditoria();
   }catch(e){
     if(/desconhecida/i.test(e.message||'')){
       AuditoriaMod.marcarErro('Ainda não salvou: o backend publicado é a versão anterior e não conhece a ação de salvar auditoria. A publicação da versão nova está aguardando aprovação. Enquanto isso, baixe o CSV ou imprima o relatório.');
@@ -6161,7 +6169,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-20.2305-corte-suave1";
+var VERSAO_LOCAL="2026-12-21.0136-ocup-data1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
