@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-20.2200-auto1">
+<meta name="pdv-versao" content="2026-12-20.2255-conjunto1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1202,6 +1202,7 @@ async function carregarRegras(forcar) {
     if (j && j.ok) {
       regrasPublicadas = (j.config && j.config.regras) || null;
       ocupacaoPublicada = (j.config && j.config.ocupacao) || null;
+      if (typeof organizadorPublicado !== "undefined") { organizadorPublicado = (j.config && j.config.organizador) || organizadorPublicado; try { localStorage.setItem("organizador-regras-v1", JSON.stringify(organizadorPublicado)); } catch (e) {} }
       ocupacaoConfigTentou = true;
       try { localStorage.setItem("regras-auditoria-publicadas-v1", JSON.stringify(regrasPublicadas)); } catch (e) {}
       try { localStorage.setItem("ocupacao-total-uhs-v1", JSON.stringify(ocupacaoPublicada)); } catch (e) {}
@@ -2110,7 +2111,7 @@ const FEED_ORDEM = ['urgente', 'informacao', 'pendencia', 'chefia', 'maleiro', '
 const FEED_NOME = {pendencia:'Pendências', encomenda:'Encomendas'};
 const feedNome = k => FEED_NOME[k] || cat(k)[0];
 function feedOrdemCategorias(ab) {
-  const vistos = new Set(ab.map(i => i.categoria));
+  const vistos = new Set(ab.map(i => orgCategoria(i)));
   const ordem = FEED_ORDEM.filter(k => vistos.has(k));
   for (const k of Object.keys(CAT)) if (vistos.has(k) && !ordem.includes(k)) ordem.push(k);
   for (const k of vistos) if (!ordem.includes(k)) ordem.push(k);
@@ -2120,8 +2121,8 @@ function feedAbertos() { return S.itens.filter(i => i.status === 'aberto'); }
 function feedFiltrados() {
   const q = S.feed.q.toLowerCase();
   return feedAbertos().filter(i =>
-    (!S.feed.cat || i.categoria === S.feed.cat) &&
-    (!q || [i.descricao, i.apto, i.plantonista, cat(i.categoria)[0]].join(' ').toLowerCase().includes(q)));
+    (!S.feed.cat || orgCategoria(i) === S.feed.cat) &&
+    (!q || [i.descricao, i.apto, i.plantonista, cat(orgCategoria(i))[0]].join(' ').toLowerCase().includes(q)));
 }
 const FEED_VISUAL = {
   urgente:['#E5484D','#FDECEA','#C62F3B','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'],
@@ -2145,15 +2146,63 @@ function feedHora(i) {
   const d = new Date(i.criado_em || '');
   return isNaN(d) ? '' : ' às ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
-function feedItemHtml(i) {
-  const d = dias(i.data), v = feedVisual(i.categoria);
-  const cls = (d >= 7 ? ' parado7' : d >= 3 ? ' parado3' : '') + (i.categoria === 'informacao' ? ' importante' : '');
+
+/* ===== Organizador automático invisível (20/12/2026) =====
+   Não grava nem apaga observação: só organiza a exibição. Autor/data/turno intactos. */
+var organizadorPublicado=null;
+try{organizadorPublicado=JSON.parse(localStorage.getItem("organizador-regras-v1")||"null");}catch(e){}
+function orgRegras(){return ((organizadorPublicado&&organizadorPublicado.regras)||[]).filter(r=>r&&r.palavra&&r.categoria&&CAT[r.categoria]);}
+function orgNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function orgCategoria(i){
+  const t=' '+orgNorm(i.descricao)+' ';
+  for(const r of orgRegras()) if(t.includes(orgNorm(r.palavra))) return r.categoria;
+  const tem=(...ps)=>ps.some(p=>t.includes(p));
+  if(tem('entrada antecipada')) return 'informacao';
+  if(tem('encomenda','envelope','pacote','apostila','sacola')) return 'encomenda';
+  if(tem('toalha','lencol','fronha','cobertor','travesseiro','enxoval','manta','edredom')) return 'enxoval';
+  if(tem('maleiro','esquecido','esquecida','guardado','guardada','bagagem','jaqueta','achado')) return 'maleiro';
+  if(tem('chefia','gerente','autorizou','autorizado','meia diaria','dona ivanice','dona leila')) return 'chefia';
+  if(tem('ar nao','nao gela','quebrad','lampada','vazamento','entupido','manutencao','consertar','nao funciona','elevador')) return CAT.manutencao?'manutencao':'pendencia';
+  if(tem('pagamento nao passou','nao passou','cobrar','pagamento','pagar','checkout','check-out','estorn','pendencia','conta ')) return (CAT.urgente&&tem('checkout hoje','sai hoje','saindo hoje','nao passou'))?'urgente':'pendencia';
+  if(tem('urgente')) return CAT.urgente?'urgente':'informacao';
+  return CAT[i.categoria]?i.categoria:(Object.keys(CAT)[0]||i.categoria);
+}
+function orgScore(i){
+  const t=orgNorm(i.descricao), d=dias(i.data); let s=0;
+  if(/checkout hoje|sai hoje|saindo hoje|saiu hoje/.test(t)&&/pag|cobr|conta|vale|fatur/.test(t)) s+=100;
+  else if(/pagamento nao passou|nao passou/.test(t)) s+=90;
+  if(i.categoria==='urgente'||/\burgente\b/.test(t)) s+=80;
+  if(/entrada antecipada/.test(t)) s+=60;
+  if(/\bvale\b/.test(t)&&/checkout|saida|saiu/.test(t)) s+=55; else if(/\bvale\b/.test(t)) s-=10;
+  if(d>=7)s+=30; else if(d>=3)s+=15;
+  return s;
+}
+function orgDuplicadas(lista){
+  const vistos={}, dup=new Set();
+  lista.forEach(i=>{const k=orgNorm(i.apto)+'|'+orgNorm(i.descricao).replace(/\s+/g,' ').trim(); if(vistos[k])dup.add(i.id); else vistos[k]=1;});
+  return dup;
+}
+var _orgLogSig='';
+function orgRegistrar(lista){
+  try{
+    const mov=lista.filter(i=>orgCategoria(i)!==i.categoria).map(i=>({id:i.id,apto:i.apto||'',de:feedNome(i.categoria),para:feedNome(orgCategoria(i)),porque:'regra do organizador',plantonista:i.plantonista||''}));
+    const sig=mov.map(m=>m.id+m.para).join(',')+'|'+lista.length;
+    if(sig===_orgLogSig) return; _orgLogSig=sig;
+    const log=JSON.parse(localStorage.getItem('organizador-log-v1')||'[]');
+    log.unshift({em:new Date().toISOString(),total:lista.length,movimentos:mov});
+    localStorage.setItem('organizador-log-v1',JSON.stringify(log.slice(0,50)));
+  }catch(e){}
+}
+window.__organizador={categoria:orgCategoria,score:orgScore,regras:orgRegras};
+function feedItemHtml(i, dup) {
+  const d = dias(i.data), oc = orgCategoria(i), v = feedVisual(oc);
+  const cls = (d >= 7 ? ' parado7' : d >= 3 ? ' parado3' : '') + (oc === 'informacao' ? ' importante' : '') + (orgScore(i) >= 80 ? ' urgente-glow' : '');
   const idade = d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
     : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
-  const urgente = i.categoria === 'urgente' || /urgente/i.test(feedNome(i.categoria));
+  const urgente = oc === 'urgente' || orgScore(i) >= 80 || /urgente/i.test(feedNome(oc));
   return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]}">
     <div class="feed-topo">${i.apto ? `<span class="feed-apto">Apto ${esc(i.apto)}</span>` : '<span class="feed-apto geral">Geral</span>'}${urgente ? '<span class="feed-excl" role="img" aria-label="Urgente">!</span>' : ''}</div>
-    <div class="feed-desc">${esc(i.descricao)}</div>
+    <div class="feed-desc">${esc(i.descricao)}${dup ? '<span class="feed-dup">possível duplicada</span>' : ''}</div>
     <div class="feed-rodape"><div class="feed-meta">${miniAvatarHtml(i.plantonista)}<span class="feed-autor-txt"><b>${esc(i.plantonista)}</b><span>${fmt(i.data).slice(0, 5)}${feedHora(i)} · <span class="turno">Turno ${esc(String(i.turno || '').toLowerCase())}</span></span></span>${idade}</div>
     ${pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">Resolver</button>` : ''}</div></article>`;
 }
@@ -2161,12 +2210,14 @@ function feedGruposHtml() {
   const ab = feedAbertos(), lista = feedFiltrados();
   if (!ab.length) return '<div class="feed-vazio"><b>Nada em aberto. Bom plantão!</b>Nenhuma observação esperando o próximo plantão.</div>';
   if (!lista.length) return `<div class="feed-vazio"><b>Nada encontrado neste filtro.</b>Nenhuma observação em aberto combina com a busca ou o filtro atual.<br><br><button type="button" class="btn ghost" onclick="limparFeed()">Limpar filtro</button></div>`;
-  const grupos = feedOrdemCategorias(lista).map(k => ({k, itens: lista.filter(i => i.categoria === k)
-    .sort((a, b) => String(a.data + a.criado_em).localeCompare(String(b.data + b.criado_em)))}))
+  orgRegistrar(feedAbertos());
+  const dup = orgDuplicadas(lista);
+  const grupos = feedOrdemCategorias(lista).map(k => ({k, itens: lista.filter(i => orgCategoria(i) === k)
+    .sort((a, b) => orgScore(b) - orgScore(a) || String(a.data + a.criado_em).localeCompare(String(b.data + b.criado_em)))}))
     .filter(g => g.itens.length);
   const grupoHtml = g => {
     const v = feedVisual(g.k), urgente = g.k === 'urgente' || /urgente/i.test(feedNome(g.k));
-    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat-escuro:${v[2]};background:linear-gradient(120deg,color-mix(in srgb,${v[0]} 82%,#fff),${v[0]} 45%,color-mix(in srgb,${v[0]} 78%,#1B1440))"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(feedItemHtml).join('')}</section>`;
+    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat-escuro:${v[2]};background:linear-gradient(120deg,color-mix(in srgb,${v[0]} 82%,#fff),${v[0]} 45%,color-mix(in srgb,${v[0]} 78%,#1B1440))"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
   };
   const cols = [[], [], []];
   grupos.forEach((g, idx) => cols[idx % 3].push(g));
@@ -2323,18 +2374,38 @@ function ocupacaoCardHtml() {
     ' · total de ' + total + ' UHs (editável no Painel Developer &gt; Ocupação) · atualiza a cada auditoria salva.</div></section>';
 }
 
+
+var _velUltimo=null;
+function ocupacaoVelocimetroHtml(){
+  if(ocupacaoServidor===null) setTimeout(carregarOcupacao,60);
+  if(!ocupacaoConfigTentou){ocupacaoConfigTentou=true;setTimeout(function(){carregarRegras();},60);}
+  const total=totalUhs(), o=ocupacaoUltima();
+  if(!o) return '<div class="vel-ocup" title="Ocupação: sem auditoria salva ainda. Total '+total+' UHs"><svg viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/></svg><div class="vel-txt"><b>Ocupação —</b><span>—/'+total+' · sem auditoria</span></div></div>';
+  const livres=Math.max(0,total-o.ocupados), pct=Math.min(100,Math.round(o.ocupados/total*100));
+  const ang=-90+pct*1.8, rad=ang*Math.PI/180, x=30+19*Math.sin(rad+Math.PI/2)*0+19*Math.cos((ang-90)*Math.PI/180), y=30+19*Math.sin((ang-90)*Math.PI/180);
+  const arco=75.4*pct/100;
+  let pulso='',selo='';
+  try{
+    const ant=JSON.parse(localStorage.getItem('ocupacao-vel-ultimo-v1')||'null');
+    if(ant&&ant.ocupados!==o.ocupados){pulso=' pulso';const dif=o.ocupados-ant.ocupados;selo='<span class="vel-selo">'+(dif>0?'▲ +':'▼ ')+dif+' UHs · '+pct+'%</span>';}
+    if(!ant||ant.ocupados!==o.ocupados) localStorage.setItem('ocupacao-vel-ultimo-v1',JSON.stringify({ocupados:o.ocupados,total:total,em:new Date().toISOString()}));
+  }catch(e){}
+  return '<div class="vel-ocup'+pulso+'" role="img" aria-label="Ocupação '+pct+'%, '+o.ocupados+' de '+total+' ocupadas, '+livres+' livres'+(o.saindo!=null?', '+o.saindo+' saindo hoje':'')+'" title="Ocupação da auditoria de '+fmt(o.data)+(o.plantonista?' · '+esc(o.plantonista):'')+'">'+selo+
+  '<svg viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#7C4DFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+arco.toFixed(1)+' 75.4"/><line x1="30" y1="30" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#3B2A6B" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="30" r="3" fill="#3B2A6B"/></svg>'+
+  '<div class="vel-txt"><b>Ocupação '+pct+'%</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+'</span></div></div>';
+}
 function painel() {
   const ab = feedAbertos();
   const late = ab.filter(i => dias(i.data) >= 7).length;
   let last = null; for (const t of S.turnos) if (!last || String(t.data + t.registrado_em) > String(last.data + last.registrado_em)) last = t;
   const dens = densidade(ab.length);
-  const cont = {}; for (const i of ab) cont[i.categoria] = (cont[i.categoria] || 0) + 1;
+  const cont = {}; for (const i of ab) { const oc = orgCategoria(i); cont[oc] = (cont[oc] || 0) + 1; }
   const chips = [`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${ab.length}</span></button>`]
     .concat(feedOrdemCategorias(ab).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" onclick="feedChip('${esc(k)}')"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
-    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>
+    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}
     <button type="button" class="refresh btn-ic" onclick="atualizar(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
     <button type="button" class="btn btn-ic" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)" aria-label="Sincronizar com planilha" title="Sincronizar com planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg></button>
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar btn-ic" onclick="abrirFecharDia()" aria-label="Fechar o dia" title="Fechar o dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/><path d="m15.5 16.5 2 2 3.5-3.5"/></svg></button>' : ''}
@@ -2343,7 +2414,6 @@ function painel() {
   <div class="feed-resumo"><span><b>${ab.length}</b> ${ab.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>
     ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
     <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)} · caixa ${brl(last.caixa)}` : 'Nenhuma passagem registrada ainda'}</span></div>
-  ${ocupacaoCardHtml()}
   <div class="feed-layout"><div class="feed-col">
     <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
@@ -5424,6 +5494,40 @@ function pedirTexto(msg) {
   });
 }
 </script>
+<style id="conjunto-vidro-organizador">
+/* ===== Conjunto autorizado 20/12/2026: vidro iOS do Chefe, sem sobreposição ===== */
+.efeito-vidro-ios{background:rgba(255,255,255,0.25);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);border:1px solid rgba(255,255,255,0.4);border-radius:20px;box-shadow:0 8px 32px rgba(0,0,0,0.1);transform:translateZ(0);will-change:backdrop-filter}
+/* um só blur: filhos de vidro e superfícies antigas não desfocam de novo */
+.efeito-vidro-ios *,.feed-painel .search,.feed-painel .head-tools .refresh,.feed-painel .head-tools .btn.ghost,.feed-painel .fchip,.notas-painel .note-clear,.notas-painel .note-ic{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.feed-painel .feed-resumo,.feed-painel .fchip,.notas-fab,section.notas-painel{background:rgba(255,255,255,0.25);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);border:1px solid rgba(255,255,255,0.4);box-shadow:0 8px 32px rgba(0,0,0,0.1);transform:translateZ(0);will-change:backdrop-filter}
+section.notas-painel{background:linear-gradient(160deg,rgba(196,165,255,.45),rgba(124,77,255,.42))}
+.notas-fab{background:linear-gradient(150deg,rgba(196,165,255,.55),rgba(124,77,255,.5))}
+.feed-painel .fchip.on{background:linear-gradient(140deg,var(--purple2),var(--purple));color:#fff;border-color:transparent}
+.feed-desc{font-weight:500}
+.feed-dup{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#FFF3CD;color:#7A5200;font:700 11px 'Public Sans',sans-serif}
+@keyframes urgenteGlow{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.0),0 8px 20px rgba(35,41,70,.15)}50%{box-shadow:0 0 22px 4px rgba(229,72,77,.55),0 8px 20px rgba(35,41,70,.15)}}
+.feed-grupo-head.urgente{animation:urgenteGlow 2.8s cubic-bezier(.45,0,.55,1) infinite}
+.feed-item.urgente-glow{animation:urgenteGlow 2.8s cubic-bezier(.45,0,.55,1) infinite;border-color:rgba(229,72,77,.55)}
+/* velocímetro dentro do cabeçalho D, mesma altura dos botões */
+.feed-painel .head-tools{flex:1;min-width:0}
+.feed-painel .search{flex:1 1 auto;min-width:90px}
+.feed-painel .search input{width:100%!important;min-width:0}
+.vel-ocup{position:relative;flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:2px 10px 2px 6px;border-radius:14px;color:#3B2A6B;background:rgba(255,255,255,0.25);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);border:1px solid rgba(255,255,255,0.4);box-shadow:0 8px 32px rgba(0,0,0,0.1);transform:translateZ(0);will-change:backdrop-filter}
+.vel-ocup svg{width:44px;height:26px;flex:none;overflow:visible}
+.vel-txt{line-height:1.05;white-space:nowrap}.vel-txt b{font-size:12.5px}.vel-txt span{display:block;font-size:10.5px;color:#5B4A8A}
+.vel-selo{position:absolute;right:4px;top:-14px;background:linear-gradient(120deg,#7C4DFF,#FF7EB6);color:#fff;font:800 10.5px 'Public Sans',sans-serif;padding:2px 8px;border-radius:99px;box-shadow:0 6px 16px rgba(124,77,255,.45);z-index:3}
+@keyframes velPulso{0%{transform:translateZ(0) scale(1);box-shadow:0 8px 32px rgba(0,0,0,.1)}35%{transform:translateZ(0) scale(1.07);box-shadow:0 0 30px 6px rgba(255,126,182,.75),0 8px 32px rgba(124,77,255,.4)}100%{transform:translateZ(0) scale(1);box-shadow:0 8px 32px rgba(0,0,0,.1)}}
+.vel-ocup.pulso{animation:velPulso 1.5s cubic-bezier(.22,.9,.32,1) 2}
+@media(max-width:760px){.vel-txt span{display:none}.vel-ocup{padding-right:6px}}
+@media(prefers-reduced-motion:reduce){.feed-grupo-head.urgente,.feed-item.urgente-glow,.vel-ocup.pulso{animation:none}}
+@media(prefers-reduced-transparency:reduce){.efeito-vidro-ios,.feed-painel .feed-resumo,.feed-painel .fchip,.vel-ocup{background:rgba(255,255,255,.94);backdrop-filter:none;-webkit-backdrop-filter:none}}
+/* Developer organizado */
+#pdv-busca{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font:600 13.5px 'Public Sans',sans-serif;margin-bottom:8px}
+#pdv-menu details{border:1px solid #EDE8FA;border-radius:14px;padding:4px 6px;background:#FBFAFF}
+#pdv-menu summary{cursor:pointer;font:800 13px 'Public Sans',sans-serif;color:var(--purple);padding:8px 6px;list-style:none}
+#pdv-menu details button{width:100%}
+.org-treino select{padding:7px;border-radius:9px;border:1px solid var(--line)}
+</style>
 <!-- ===== 17/12/2026 (ordem 16:39): menu em seta p/ todos os logins + Painel Developer (só perfil developer) ===== -->
 <style id="seta-developer-roxa">
 /* botão com hidden tem de sumir de verdade (nav button é display:flex) */
@@ -5715,9 +5819,11 @@ setMe=function(){setMeOriginal();aplicar();};
 var caixa=document.createElement('div');caixa.id='pdv';
 caixa.innerHTML='<div id="pdv-caixa"><div id="pdv-faixa"><span>🛠️ SANDBOX DEVELOPER — dados do plantão não gravam no oficial · alterações só valem para todos após Publicar</span><button type="button" id="pdv-fechar" class="pdv-btn2">Fechar ✕</button></div><div id="pdv-corpo"><nav id="pdv-menu"></nav><main id="pdv-centro"></main></div></div>';
 document.body.appendChild(caixa);
-var ITENS=[['status','📊 Status'],['regras','📜 Regras da auditoria'],['ocupacao','🏨 Ocupação / total UHs'],['suporte','🆘 Suporte / Publicar'],['cadastros','👥 Cadastros / perfis'],['logs','🧾 Logs / erros'],['testes','🧪 Limpar testes'],['vercomo','👁 Ver como (leitura)'],['dispositivos','📱 Simular dispositivos'],['sandbox','🛡 Sandbox']];
+var ITENS=[['agente','🤖 Agente organizador'],['status','📊 Status'],['regras','📜 Regras da auditoria'],['ocupacao','🏨 Ocupação / total UHs'],['suporte','🆘 Suporte / Publicar'],['cadastros','👥 Cadastros / perfis'],['logs','🧾 Logs / erros'],['testes','🧪 Limpar testes'],['vercomo','👁 Ver como (leitura)'],['dispositivos','📱 Simular dispositivos'],['sandbox','🛡 Sandbox']];
+var PDV_GRUPOS=[['Agente',['agente']],['Regras',['regras']],['Ocupação',['ocupacao']],['Interface',['vercomo','dispositivos']],['Sistema',['status','suporte','cadastros','logs','testes','sandbox']]];
 var menuEl=caixa.querySelector('#pdv-menu'),centroEl=caixa.querySelector('#pdv-centro');
-menuEl.innerHTML=ITENS.map(function(i){return '<button type="button" data-pdv="'+i[0]+'">'+i[1]+'</button>';}).join('');
+menuEl.innerHTML='<input id="pdv-busca" type="search" placeholder="Buscar ferramenta…" aria-label="Buscar ferramenta">'+PDV_GRUPOS.map(function(g){return '<details class="pdv-grupo"><summary>'+g[0]+'</summary>'+g[1].map(function(k){var i=ITENS.filter(function(x){return x[0]===k;})[0];return '<button type="button" data-pdv="'+i[0]+'">'+i[1]+'</button>';}).join('')+'</details>';}).join('');
+menuEl.querySelector('#pdv-busca').addEventListener('input',function(){var q=this.value.toLowerCase();menuEl.querySelectorAll('.pdv-grupo').forEach(function(d){var algum=false;d.querySelectorAll('button').forEach(function(b){var v=!q||b.textContent.toLowerCase().includes(q);b.style.display=v?'':'none';if(v)algum=true;});d.style.display=algum?'':'none';if(q&&algum)d.open=true;});});
 menuEl.querySelectorAll('button').forEach(function(b){b.addEventListener('click',function(){mostrar(b.dataset.pdv);});});
 caixa.querySelector('#pdv-fechar').addEventListener('click',function(){fecharPainel();});
 function abrirPainel(){if(!ehDev()||emSimulador)return;caixa.classList.add('aberto');mostrar('status');}
@@ -5734,6 +5840,36 @@ async function mostrar(sec){
 }
 async function configPublicada(){var r=await direto('getConfig',{});return r.config||null;}
 var secoes={
+agente:async function(tk){
+  var abertos=(typeof S!=='undefined'?S.itens:[]).filter(function(i){return i.status==='aberto';});
+  var regras=orgRegras();
+  var log=[]; try{log=JSON.parse(localStorage.getItem('organizador-log-v1')||'[]');}catch(e){}
+  var opts=function(sel){return Object.keys(CAT).map(function(k){return '<option value="'+esc(k)+'"'+(k===sel?' selected':'')+'>'+esc(feedNome(k))+'</option>';}).join('');};
+  centroTk(tk,'<h2>🤖 Agente organizador</h2><p class="meta">Automático e invisível para a recepção. Corrija a categoria aqui: ele aprende a palavra-chave, reaplica na hora e registra a execução. Nada é apagado; autor/data/turno não mudam.</p>'
+  +'<h3>Treinar</h3><div class="pdv-lista org-treino">'+(abertos.length?abertos.map(function(i){return '<div class="pdv-item"><b>'+(i.apto?'Apto '+esc(i.apto)+' — ':'')+'</b>'+esc(i.descricao)+'<br><small>agente: '+esc(feedNome(orgCategoria(i)))+' · original: '+esc(feedNome(i.categoria))+' · '+esc(i.plantonista||'')+'</small> <select data-org-treino="'+esc(i.id)+'" aria-label="Categoria correta">'+opts(orgCategoria(i))+'</select></div>';}).join(''):'<div class="pdv-item">Nenhuma observação aberta.</div>')+'</div>'
+  +'<h3>Regras aprendidas</h3><div class="pdv-lista">'+(regras.length?regras.map(function(r,idx){return '<div class="pdv-item">“'+esc(r.palavra)+'” → <b>'+esc(feedNome(r.categoria))+'</b> <button type="button" class="btn ghost" data-org-apagar="'+idx+'">Apagar regra</button></div>';}).join(''):'<div class="pdv-item">Nenhuma regra aprendida ainda.</div>')+'</div>'
+  +'<h3>Registro de execução</h3><div class="pdv-lista">'+(log.length?log.slice(0,10).map(function(e){return '<div class="pdv-item"><b>'+esc(new Date(e.em).toLocaleString('pt-BR'))+'</b> · '+e.total+' observações · '+((e.movimentos||[]).length)+' movimento(s)'+((e.movimentos||[]).map(function(m){return '<br><small>'+(m.apto?'Apto '+esc(m.apto)+' · ':'')+esc(m.de)+' → '+esc(m.para)+' · '+esc(m.porque)+'</small>';}).join(''))+'</div>';}).join(''):'<div class="pdv-item">Sem execução registrada neste aparelho ainda. Abra o painel de observações.</div>')+'</div><p class="meta" id="org-msg"></p>');
+  async function salvarRegras(novas){
+    organizadorPublicado={regras:novas};
+    try{localStorage.setItem('organizador-regras-v1',JSON.stringify(organizadorPublicado));}catch(e){}
+    var msg=centroEl.querySelector('#org-msg');
+    try{var r=await direto('saveConfig',{config:{organizador:organizadorPublicado}}); if(msg)msg.textContent=(r&&r.ok)?'Regra salva no servidor (vale para todos).':'Servidor não confirmou; regra guardada neste aparelho.';}
+    catch(e){if(msg)msg.textContent='Sem servidor agora; regra guardada neste aparelho.';}
+    _orgLogSig=''; if(typeof render==='function'&&S.view==='painel')render('painel');
+  }
+  centroEl.querySelectorAll('[data-org-treino]').forEach(function(sel){sel.addEventListener('change',async function(){
+    var item=abertos.filter(function(i){return i.id===sel.dataset.orgTreino;})[0]; if(!item)return;
+    var palavras=orgNorm(item.descricao).split(/[^a-z0-9]+/).filter(function(w){return w.length>=5;});
+    var palavra=palavras.slice(0,2).join(' ')||orgNorm(item.descricao).slice(0,24);
+    var novas=orgRegras().filter(function(r){return orgNorm(r.palavra)!==palavra;});
+    novas.push({palavra:palavra,categoria:sel.value,em:new Date().toISOString()});
+    await salvarRegras(novas); await mostrar('agente');
+  });});
+  centroEl.querySelectorAll('[data-org-apagar]').forEach(function(b){b.addEventListener('click',async function(){
+    var novas=orgRegras(); novas.splice(Number(b.dataset.orgApagar),1);
+    await salvarRegras(novas); await mostrar('agente');
+  });});
+},
 status:async function(tk){
   var ping=null,erros=null,publicado=null;
   try{ping=await direto('ping',{});}catch(e){}
@@ -6025,7 +6161,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-20.2200-auto1";
+var VERSAO_LOCAL="2026-12-20.2255-conjunto1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
