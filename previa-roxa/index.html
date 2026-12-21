@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0340-sino3">
+<meta name="pdv-versao" content="2026-12-21.0406-urgente2">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -59,6 +59,11 @@
 .notif-meta{display:block;margin-top:3px;font-size:11.5px;opacity:.74;line-height:1.35}
 .notif-vazio{padding:16px 12px;text-align:center;font-size:13px;line-height:1.45;opacity:.82}
 .feed-item.notif-destaque{outline:3px solid color-mix(in srgb,var(--cat,#7C4DFF) 72%,#fff);outline-offset:2px;box-shadow:0 0 0 7px color-mix(in srgb,var(--cat,#7C4DFF) 18%,transparent),0 16px 34px -14px rgba(40,20,90,.5)}
+.maleiro-alerta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:9px 14px;border-radius:14px;font-size:13.5px;color:#4A2E14;background:linear-gradient(150deg,rgba(255,244,224,.82),rgba(245,222,188,.66));border:1px solid rgba(154,115,80,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 20px -10px rgba(102,69,42,.45);backdrop-filter:blur(10px) saturate(1.5);-webkit-backdrop-filter:blur(10px) saturate(1.5)}
+.maleiro-alerta button{margin-left:auto;flex:none;border:0;border-radius:10px;padding:7px 12px;background:linear-gradient(145deg,#B08D67,#8A5A2B);color:#fff;font:700 12.5px 'Public Sans',sans-serif;cursor:pointer}
+.maleiro-alerta button:active{transform:scale(.97)}
+.feed-idade.maleiro7{background:linear-gradient(145deg,#F5EDE3,#EAD2B0);color:#66452A;border:1px solid #C9A87C}
+.notif-secao{margin:2px 4px 8px;font:800 12px 'Public Sans',sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#8A5A2B}
 @media(max-width:640px){.notif-wrap{right:16px;bottom:152px}.notif-wrap.sem-notas{bottom:84px}.notif-painel{right:16px;left:16px;width:auto;bottom:220px;max-height:calc(100dvh - 240px)}.notif-wrap.sem-notas .notif-painel{bottom:152px;max-height:calc(100dvh - 172px)}}
 @media(prefers-reduced-motion:reduce){.notif-painel{animation:none}.notif-btn{transition:none}}
 @media(prefers-reduced-transparency:reduce){.notif-painel{background:rgba(250,249,255,.97);backdrop-filter:none;-webkit-backdrop-filter:none}.notif-btn{background:linear-gradient(150deg,rgba(155,109,255,.95),rgba(109,61,245,.95));backdrop-filter:none;-webkit-backdrop-filter:none}}
@@ -2206,7 +2211,7 @@ var organizadorPublicado=null;
 try{organizadorPublicado=JSON.parse(localStorage.getItem("organizador-regras-v1")||"null");}catch(e){}
 function orgRegras(){return ((organizadorPublicado&&organizadorPublicado.regras)||[]).filter(r=>r&&r.palavra&&r.categoria&&CAT[r.categoria]);}
 function orgNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
-function orgCategoria(i){
+function orgCategoriaBase(i){
   const t=' '+orgNorm(i.descricao)+' ';
   for(const r of orgRegras()) if(t.includes(orgNorm(r.palavra))) return r.categoria;
   const tem=(...ps)=>ps.some(p=>t.includes(p));
@@ -2216,29 +2221,106 @@ function orgCategoria(i){
   if(tem('maleiro','esquecido','esquecida','guardado','guardada','bagagem','jaqueta','achado')) return 'maleiro';
   if(tem('chefia','gerente','autorizou','autorizado','meia diaria','dona ivanice','dona leila')) return 'chefia';
   if(tem('ar nao','nao gela','quebrad','lampada','vazamento','entupido','manutencao','consertar','nao funciona','elevador')) return CAT.manutencao?'manutencao':'pendencia';
-  if(tem('pagamento nao passou','nao passou','cobrar','pagamento','pagar','checkout','check-out','estorn','pendencia','conta ')) return (CAT.urgente&&tem('checkout hoje','sai hoje','saindo hoje','nao passou'))?'urgente':'pendencia';
-  if(tem('urgente')) return CAT.urgente?'urgente':'informacao';
+  if(tem('pagamento nao passou','nao passou','cobrar','pagamento','pagar','checkout','check-out','estorn','pendencia','conta ')) return 'pendencia';
+  /* Urgente NAO troca de categoria (Chefe 21/12 04:04): vira selo
+     URGENTE no card da propria categoria (orgUrgente abaixo). */
   return CAT[i.categoria]?i.categoria:(Object.keys(CAT)[0]||i.categoria);
 }
+/* Encomenda aberta com MAIS de 7 dias vai para o Maleiro (Chefe
+   21/12/2026 03:53): regra de exibicao no painel/sino/banner, sem
+   gravar nem apagar nada no banco; categoria original intacta no
+   historico/consulta. 7 dias exatos ainda e Encomenda; 8+ Maleiro.
+   Resolvida sai da regra e do aviso na hora.
+   SO NO TURNO DIURNO (Chefe 21/12 03:53): regra e aviso valem das
+   07:00 as 18:59 de Brasilia (America/Sao_Paulo, independente do
+   aparelho); a noite nada acontece -- a encomenda fica em
+   Encomendas, sem banner, sem secao/contagem no sino e sem selo,
+   porque a noite e mais dificil entregar/guardar. As 07:00 a regra
+   volta no proximo render/sync, sem timer novo. */
+var _maleiroFmtHora=null;
+function turnoDiurnoBrasilia(agora){
+  var d=agora?new Date(agora):new Date(), h;
+  try{
+    if(!_maleiroFmtHora)_maleiroFmtHora=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',hourCycle:'h23'});
+    h=parseInt(_maleiroFmtHora.format(d),10)%24;
+  }catch(e){ h=((d.getUTCHours()-3)%24+24)%24; }
+  return h>=7&&h<19;
+}
+function encomendaParaMaleiro(i,agora){return !!i&&i.status==='aberto'&&dias(i.data)>7&&orgCategoriaBase(i)==='encomenda'&&turnoDiurnoBrasilia(agora);}
+function orgCategoria(i){return encomendaParaMaleiro(i)?'maleiro':orgCategoriaBase(i);}
+function encomendasMaleiro(){return (S.itens||[]).filter(function(i){return encomendaParaMaleiro(i);}).sort((a,b)=>dias(b.data)-dias(a.data)||String(a.data+a.criado_em).localeCompare(String(b.data+b.criado_em)));}
+function bannerEncomendasMaleiroHtml(){const lista=encomendasMaleiro();if(!lista.length)return'';const n=lista.length;return `<div class="maleiro-alerta" role="alert"><span>📦 <b>${n} ${n===1?'encomenda':'encomendas'} com mais de 7 dias ${n===1?'foi':'foram'} para o Maleiro</b> — plantonista de plantão, confira e guarde no maleiro.</span><button type="button" onclick="feedChip('maleiro')">Ver no Maleiro</button></div>`;}
+/* Selo URGENTE por prazo/impacto (Chefe 21/12 04:03-04:04): nao troca
+   de categoria, so poe o selo no card da propria categoria e sobe no
+   topo dela. Sinais fortes valem sozinhos; medios somam. Resolvida e
+   aviso fixo nao ganham selo. Nada gravado/apagado no banco. */
+function orgHoraBrasilia(agora){
+  var d=agora?new Date(agora):new Date();
+  try{var p=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+    var h=0,m=0; p.forEach(x=>{if(x.type==='hour')h=parseInt(x.value,10)%24; if(x.type==='minute')m=parseInt(x.value,10);});
+    return h*60+m;
+  }catch(e){return ((d.getUTCHours()-3)%24+24)%24*60+d.getUTCMinutes();}
+}
+function orgUrgente(i,agora){
+  var motivos=[],pontos=0;
+  if(!i||i.status!=='aberto') return {urgente:false,motivos:motivos,pontos:0};
+  var t=' '+orgNorm(i.descricao)+' ', d=dias(i.data);
+  var add=function(p,m){pontos+=p; if(motivos.indexOf(m)<0)motivos.push(m);};
+  /* Urgente financeiro (Chefe 21/12 04:06, apto 122): cobranca
+     pendente (ex.: aguardando o setor responsavel) e o hospede JA
+     SAIU / ja fez check-out = selo URGENTE na propria categoria,
+     sem agrupar com outra observacao do mesmo apto. */
+  var temCobranca=/(cobranca|cobrar|sera cobrad|tera cobranca)/.test(t)&&!/(sem cobranca|nao havera cobranca|sem custo|isento de cobranca)/.test(t);
+  var jaSaiu=/(ja saiu|saiu do hotel|ja fez check-?out|fez check-?out|check-?out feito|pax ja fez)/.test(t);
+  var aguardandoSetor=/aguardando (o )?setor/.test(t);
+  if(temCobranca&&jaSaiu) add(100,aguardandoSetor?'cobranca aguardando setor, hospede ja saiu':'cobranca, hospede ja saiu');
+  if(i.categoria==='urgente'||orgCategoriaBase(i)==='urgente') add(100,'categoria urgente');
+  if(/\b(urgente|urgencia|emergencia|imediato|imediatamente)\b/.test(t)) add(90,'marcado urgente');
+  var saiHoje=/(checkout|check-out|sai|saindo|saiu|saida) hoje|hoje (checkout|check-out|sai|saida)/.test(t);
+  if(saiHoje&&/(pag|cobr|conta|vale|fatur|deve|divida)/.test(t)) add(100,'checkout hoje com cobranca');
+  else if(saiHoje) add(65,'checkout hoje');
+  if(/pagamento (nao passou|recusado|negado)|cartao (recusado|negado|nao passou)|nao passou/.test(t)) add(90,'pagamento recusado');
+  if(/sem (agua|luz|energia|ar)|falta de (agua|luz|energia)|ar nao (gela|funciona|liga)|ar-condicionado (quebrado|nao)/.test(t)) add(85,'sem agua/luz/ar');
+  if(/vazamento|vazando|entupido|entupiu|transbordando|inund/.test(t)) add(90,'vazamento/entupimento');
+  if(/porta (aberta|nao fecha|nao tranca)|chave (nao abre|nao funciona)|cartao (nao abre|nao funciona|falhando)|trancad[oa] (fora|dentro)|nao consegue entrar/.test(t)) add(85,'porta/chave');
+  if(/elevador (parado|quebrado|nao funciona)|sem internet|internet (fora|caiu|nao funciona)/.test(t)) add(75,'elevador/internet');
+  if(/(hospede|cliente|pax) (esperando|aguardando|reclamando)|esperando na recepcao|aguardando na recepcao/.test(t)) add(85,'hospede esperando');
+  if(/reclam(ou|acao|ando).*(de novo|novamente|segunda|outra vez)|reclamacao repetida/.test(t)) add(80,'reclamacao repetida');
+  else if(/reclam(ou|acao|ando)/.test(t)) add(45,'reclamacao');
+  if(/barulho|som alto|festa no quarto/.test(t)) add(50,'barulho');
+  if(/passando mal|ambulancia|seguranca|policia|remedio|medicamento/.test(t)) add(85,'saude/seguranca');
+  if(/(crianca|idoso|idosa).*(sozinh|ajuda|doente|chorando|perdid)/.test(t)) add(80,'crianca/idoso');
+  if(/(voo|taxi|transfer|aeroporto)/.test(t)&&/(hoje|agora|cedo|horario|\d{1,2}h|\d{1,2}:\d{2})/.test(t)) add(80,'voo/taxi com horario');
+  if(/(check-in|checkin|entrada antecipada|grupo)/.test(t)&&/(chegando|chegou|chega hoje|hoje|agora|aguardando|esperando)/.test(t)) add(75,'chegada hoje');
+  if(/late checkout|late check-out|saida tardia/.test(t)&&/hoje/.test(t)) add(70,'late checkout hoje');
+  if(/(documento|passaporte|carteira|celular) esquecid/.test(t)) add(70,'documento esquecido');
+  if(/cafe da manha (cedo|antecipado)|cafe cedo/.test(t)) add(55,'cafe cedo');
+  var valor=t.match(/r\$\s*([\d.]+)(?:,(\d{2}))?/);
+  if(valor){var v=parseFloat(valor[1].replace(/\./g,''))+parseFloat('0.'+(valor[2]||'0'));
+    if(v>=500&&(/(cobr|pag|conta|deve|pendencia|fatur)/.test(t))) add(70,'valor alto em aberto');}
+  /* horario citado vencendo: nas proximas 2h ou ja passou hoje */
+  var hm=t.match(/\b(\d{1,2})(?:h(\d{2})?|:(\d{2}))\b/);
+  if(hm&&d<=1){var alvo=(parseInt(hm[1],10)%24)*60+parseInt(hm[2]||hm[3]||'0',10), agoraMin=orgHoraBrasilia(agora), dif=alvo-agoraMin;
+    if(dif>=-120&&dif<=120) add(75,'horario vencendo');}
+  /* sem agrupar (Chefe 21/12 04:05): mesmo apto nao soma nem marca */
+  if(d>=14) add(70,'parado ha '+d+' dias');
+  else if(d>=7&&pontos>=35) add(35,'parado ha '+d+' dias');
+  return {urgente:pontos>=70,motivos:motivos,pontos:pontos};
+}
 function orgScore(i){
-  const t=orgNorm(i.descricao), d=dias(i.data); let s=0;
-  if(/checkout hoje|sai hoje|saindo hoje|saiu hoje/.test(t)&&/pag|cobr|conta|vale|fatur/.test(t)) s+=100;
-  else if(/pagamento nao passou|nao passou/.test(t)) s+=90;
-  if(i.categoria==='urgente'||/\burgente\b/.test(t)) s+=80;
-  if(/entrada antecipada/.test(t)) s+=60;
-  if(/\bvale\b/.test(t)&&/checkout|saida|saiu/.test(t)) s+=55; else if(/\bvale\b/.test(t)) s-=10;
+  const t=orgNorm(i.descricao), d=dias(i.data);
+  let s=orgUrgente(i).pontos;
+  if(/entrada antecipada/.test(t)) s+=25;
+  if(/\bvale\b/.test(t)&&/checkout|saida|saiu/.test(t)) s+=30; else if(/\bvale\b/.test(t)) s-=10;
   if(d>=7)s+=30; else if(d>=3)s+=15;
   return s;
 }
-function orgDuplicadas(lista){
-  const vistos={}, dup=new Set();
-  lista.forEach(i=>{const k=orgNorm(i.apto)+'|'+orgNorm(i.descricao).replace(/\s+/g,' ').trim(); if(vistos[k])dup.add(i.id); else vistos[k]=1;});
-  return dup;
-}
+/* Sem agrupar e sem banner de duplicada (Chefe 21/12 04:05):
+   cada observacao fica sozinha no seu card, nada e agrupado. */
 var _orgLogSig='';
 function orgRegistrar(lista){
   try{
-    const mov=lista.filter(i=>orgCategoria(i)!==i.categoria).map(i=>({id:i.id,apto:i.apto||'',de:feedNome(i.categoria),para:feedNome(orgCategoria(i)),porque:'regra do organizador',plantonista:i.plantonista||''}));
+    const mov=lista.filter(i=>orgCategoria(i)!==i.categoria).map(i=>({id:i.id,apto:i.apto||'',de:feedNome(i.categoria),para:feedNome(orgCategoria(i)),porque:encomendaParaMaleiro(i)?'encomenda aberta ha mais de 7 dias -> Maleiro (turno diurno)':'regra do organizador',plantonista:i.plantonista||''}));
     const sig=mov.map(m=>m.id+m.para).join(',')+'|'+lista.length;
     if(sig===_orgLogSig) return; _orgLogSig=sig;
     const log=JSON.parse(localStorage.getItem('organizador-log-v1')||'[]');
@@ -2246,17 +2328,19 @@ function orgRegistrar(lista){
     localStorage.setItem('organizador-log-v1',JSON.stringify(log.slice(0,50)));
   }catch(e){}
 }
-window.__organizador={categoria:orgCategoria,score:orgScore,regras:orgRegras};
-function feedItemHtml(i, dup) {
+window.__organizador={categoria:orgCategoria,score:orgScore,regras:orgRegras,urgente:orgUrgente};
+function feedItemHtml(i) {
   const d = dias(i.data), oc = orgCategoria(i), v = feedVisual(oc), fixo = ehAvisoFixo(i);
-  const cls = (!fixo && d >= 7 ? ' parado7' : !fixo && d >= 3 ? ' parado3' : '') + (fixo ? ' importante aviso-fixo' : '') + (!fixo && orgScore(i) >= 80 ? ' urgente-glow' : '');
+  const urg = fixo ? {urgente:false,motivos:[]} : orgUrgente(i);
+  const cls = (!fixo && d >= 7 ? ' parado7' : !fixo && d >= 3 ? ' parado3' : '') + (fixo ? ' importante aviso-fixo' : '') + (urg.urgente ? ' urgente-glow' : '');
   const idade = fixo ? '<span class="feed-idade fixo">aviso fixo</span>'
+    : encomendaParaMaleiro(i) ? `<span class="feed-idade maleiro7">encomenda há ${d} dias → Maleiro</span>`
     : d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
     : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
-  const urgente = oc === 'urgente' || orgScore(i) >= 80 || /urgente/i.test(feedNome(oc));
+  const seloUrgente = urg.urgente ? `<span class="selo-urgente" title="Motivo: ${esc(urg.motivos.join(', '))}">⚠ URGENTE${urg.motivos[0] ? ' · ' + esc(urg.motivos[0]) : ''}</span>` : '';
   return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]};--cat-fim:${v[4]||v[0]}">
-    <div class="feed-topo">${i.apto ? `<span class="feed-apto">Apto ${esc(i.apto)}</span>` : '<span class="feed-apto geral">Geral</span>'}${urgente ? '<span class="feed-excl" role="img" aria-label="Urgente">!</span>' : ''}</div>
-    <div class="feed-desc">${esc(i.descricao)}${dup ? '<span class="feed-dup">possível duplicada</span>' : ''}</div>
+    <div class="feed-topo">${i.apto ? `<span class="feed-apto">Apto ${esc(i.apto)}</span>` : '<span class="feed-apto geral">Geral</span>'}${seloUrgente}</div>
+    <div class="feed-desc">${esc(i.descricao)}</div>
     <div class="feed-rodape"><div class="feed-meta">${miniAvatarHtml(i.plantonista)}<span class="feed-autor-txt"><b>${esc(i.plantonista)}</b><span>${fmt(i.data).slice(0, 5)}${feedHora(i)} · <span class="turno">Turno ${esc(String(i.turno || '').toLowerCase())}</span></span></span>${idade}</div>
     ${!fixo && pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">Resolver</button>` : ''}</div></article>`;
 }
@@ -2265,13 +2349,12 @@ function feedGruposHtml() {
   if (!ab.length) return '<div class="feed-vazio"><b>Nada em aberto. Bom plantão!</b>Nenhuma observação esperando o próximo plantão.</div>';
   if (!lista.length) return `<div class="feed-vazio"><b>Nada encontrado neste filtro.</b>Nenhuma observação em aberto combina com a busca ou o filtro atual.<br><br><button type="button" class="btn ghost" onclick="limparFeed()">Limpar filtro</button></div>`;
   orgRegistrar(feedAbertos());
-  const dup = orgDuplicadas(lista);
   const grupos = feedOrdemCategorias(lista).map(k => ({k, itens: lista.filter(i => orgCategoria(i) === k)
     .sort((a, b) => orgScore(b) - orgScore(a) || String(a.data + a.criado_em).localeCompare(String(b.data + b.criado_em)))}))
     .filter(g => g.itens.length);
   const grupoHtml = g => {
     const v = feedVisual(g.k), urgente = g.k === 'urgente' || /urgente/i.test(feedNome(g.k));
-    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat:${v[0]};--cat-fim:${v[4]||v[0]};--cat-escuro:${v[2]};background:linear-gradient(118deg,color-mix(in srgb,${v[0]} 80%,#fff),${v[0]} 45%,${v[4]||v[0]} 100%)"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.k === 'informacao' || g.k === 'importante' ? (g.itens.length === 1 ? 'aviso' : 'avisos') : (g.itens.length === 1 ? 'aberta' : 'abertas')}</span></h3>${g.itens.map(i => feedItemHtml(i, dup.has(i.id))).join('')}</section>`;
+    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat:${v[0]};--cat-fim:${v[4]||v[0]};--cat-escuro:${v[2]};background:linear-gradient(118deg,color-mix(in srgb,${v[0]} 80%,#fff),${v[0]} 45%,${v[4]||v[0]} 100%)"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.k === 'informacao' || g.k === 'importante' ? (g.itens.length === 1 ? 'aviso' : 'avisos') : (g.itens.length === 1 ? 'aberta' : 'abertas')}</span></h3>${g.itens.map(i => feedItemHtml(i)).join('')}</section>`;
   };
   const cols = [[], [], []];
   grupos.forEach((g, idx) => cols[idx % 3].push(g));
@@ -2563,20 +2646,40 @@ function _notifFmt(ts){
 function sinoNotificacoesHtml(comNotas){
   _notifVistoAgora(false); /* online agora: marca visto, janela nao anda */
   var agora=Date.now(),lista=notifRecentes(agora),n=lista.length,j=_notifSessao;
-  var itens=lista.slice(0,30).map(function(i){
+  /* Encomenda >7 dias no Maleiro avisa o plantonista de plantao no sino
+     mesmo fora da janela offline e mesmo se ja vista: so some ao resolver.
+     Sem duplicar quem ja esta na lista do periodo offline. */
+  var maleiro=(typeof encomendasMaleiro==='function')?encomendasMaleiro():[];
+  var idsOffline={}; lista.forEach(function(i){idsOffline[String(i.id)]=1;});
+  var maleiroExtra=maleiro.filter(function(i){return !idsOffline[String(i.id)];});
+  var total=n+maleiroExtra.length;
+  function itemHtml(i,ehMaleiro){
     var oc=orgCategoria(i),v=feedVisual(oc),q=_notifQuando(i);
+    var urgSino=(typeof orgUrgente==='function'&&orgUrgente(i).urgente)?'⚠ URGENTE · ':'';
+    var meta=urgSino+(ehMaleiro
+      ? 'Maleiro · encomenda há '+dias(i.data)+' dias'+(i.apto?' · Apto '+esc(i.apto):' · Geral')+' · '+esc(i.plantonista||'')+' · '+fmt(i.data)
+      : esc(feedNome(oc))+(i.apto?' · Apto '+esc(i.apto):' · Geral')+' · '+esc(i.plantonista||'')+' · '+fmt(i.data)+(i.criado_em?feedHora(i):'')+' · '+_notifRelativo(q,agora));
     return '<button type="button" class="notif-item" style="--cat:'+v[0]+';--cat-pastel:'+v[1]+';--cat-fim:'+(v[4]||v[0])+'" onclick="abrirNotifItem(decodeURIComponent(\''+encodeURIComponent(String(i.id))+'\'))">'
       +'<span class="notif-ponto" aria-hidden="true"></span><span class="notif-corpo"><b>'+esc(i.descricao)+'</b>'
-      +'<span class="notif-meta">'+esc(feedNome(oc))+(i.apto?' · Apto '+esc(i.apto):' · Geral')+' · '+esc(i.plantonista||'')+' · '+fmt(i.data)+(i.criado_em?feedHora(i):'')+' · '+_notifRelativo(q,agora)+'</span></span></button>';
-  }).join('');
+      +'<span class="notif-meta">'+meta+'</span></span></button>';
+  }
+  var itensMaleiro=maleiroExtra.length
+    ? '<div class="notif-secao">📦 Encomendas no Maleiro (+7 dias)</div>'+maleiroExtra.slice(0,30).map(function(i){return itemHtml(i,true);}).join('')
+      +(maleiroExtra.length>30?'<div class="notif-vazio">E mais '+(maleiroExtra.length-30)+' encomendas no Maleiro.</div>':'')
+    : '';
+  var itens=lista.slice(0,30).map(function(i){return itemHtml(i,encomendaParaMaleiro(i));}).join('');
   var periodo=(j&&j.de<j.ate)?'Desde seu último login ('+_notifFmt(j.de)+') · só o período offline':'Só o período em que você estava offline';
-  var painel=_notifAberto?'<section class="notif-painel" aria-label="Notificações do período offline"><div class="notif-topo"><div><b>Enquanto você estava fora</b><span>'+esc(periodo)+' · resolvida não aparece</span></div>'
+  if(maleiro.length)periodo+=' · '+maleiro.length+' encomenda(s) +7 dias no Maleiro';
+  var corpo=itensMaleiro
+    +(n?itens+(n>30?'<div class="notif-vazio">E mais '+(n-30)+' entradas do período offline.</div>':'')
+        :(maleiroExtra.length?'':'<div class="notif-vazio"><b>Nada novo enquanto você estava offline.</b><br>Entrada resolvida é anulada e não aparece aqui.</div>'));
+  var painel=_notifAberto?'<section class="notif-painel" aria-label="Notificações do período offline e encomendas no Maleiro"><div class="notif-topo"><div><b>Enquanto você estava fora</b><span>'+esc(periodo)+' · resolvida não aparece</span></div>'
     +(n?'<button type="button" class="notif-vistas" onclick="marcarNotifsVistas()">Marcar vistas</button>':'')+'</div>'
-    +(n?itens+(n>30?'<div class="notif-vazio">E mais '+(n-30)+' entradas do período offline.</div>':''):'<div class="notif-vazio"><b>Nada novo enquanto você estava offline.</b><br>Entrada resolvida é anulada e não aparece aqui.</div>')
+    +corpo
     +'</section>':'';
-  return '<div class="notif-wrap'+(comNotas===false?' sem-notas':'')+'"><button type="button" class="notif-btn" id="notif-fab" onclick="alternarNotificacoes(event)" aria-label="Notificações: '+n+' entrada(s) do período offline em aberto" aria-expanded="'+(_notifAberto?'true':'false')+'">'
+  return '<div class="notif-wrap'+(comNotas===false?' sem-notas':'')+'"><button type="button" class="notif-btn" id="notif-fab" onclick="alternarNotificacoes(event)" aria-label="Notificações: '+total+' em aberto'+(maleiro.length?', '+maleiro.length+' encomenda(s) com mais de 7 dias no Maleiro':'')+'" aria-expanded="'+(_notifAberto?'true':'false')+'">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>'
-    +(n?'<span class="notif-badge" aria-hidden="true">'+(n>99?'99+':n)+'</span>':'')+'</button>'+painel+'</div>';
+    +(total?'<span class="notif-badge" aria-hidden="true">'+(total>99?'99+':total)+'</span>':'')+'</button>'+painel+'</div>';
 }
 function alternarNotificacoes(ev){if(ev)ev.stopPropagation();_notifAberto=!_notifAberto;if(_notifAberto)S.notasAberto=false;render('painel');}
 function fecharNotificacoes(){if(!_notifAberto)return;_notifAberto=false;if(S.view==='painel')render('painel');}
@@ -2624,6 +2727,7 @@ function painel() {
   <div class="feed-resumo"><span><b>${reais.length}</b> ${reais.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>${fixos ? `<span>${fixos} ${fixos === 1 ? 'aviso fixo' : 'avisos fixos'}</span>` : ''}
     ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
     <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)}` : 'Nenhuma passagem registrada ainda'}</span></div>
+  ${bannerEncomendasMaleiroHtml()}
   <div class="feed-layout"><div class="feed-col">
     <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
@@ -5716,7 +5820,6 @@ section.notas-painel{background:linear-gradient(160deg,rgba(196,165,255,.45),rgb
 .notas-fab{background:linear-gradient(150deg,rgba(196,165,255,.55),rgba(124,77,255,.5))}
 .feed-painel .fchip.on{background:linear-gradient(140deg,var(--purple2),var(--purple));color:#fff;border-color:transparent}
 .feed-desc{font-weight:500}
-.feed-dup{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:#FFF3CD;color:#7A5200;font:700 11px 'Public Sans',sans-serif}
 @keyframes urgenteGlow{0%,100%{box-shadow:0 0 0 0 rgba(229,72,77,.0),0 8px 20px rgba(35,41,70,.15)}50%{box-shadow:0 0 22px 4px rgba(229,72,77,.55),0 8px 20px rgba(35,41,70,.15)}}
 .feed-grupo-head.urgente{animation:urgenteGlow 2.8s cubic-bezier(.45,0,.55,1) infinite}
 .feed-item.urgente-glow{animation:urgenteGlow 2.8s cubic-bezier(.45,0,.55,1) infinite;border-color:rgba(229,72,77,.55)}
@@ -6373,7 +6476,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0340-sino3";
+var VERSAO_LOCAL="2026-12-21.0406-urgente2";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6628,6 +6731,12 @@ body:not(.out) aside{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba
 .feed-autor-txt span{color:#454D68;text-shadow:0 1px 0 rgba(255,255,255,.72)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){body:not(.out) .shell{background:rgba(255,255,255,.88)}body:not(.out) aside{background:rgba(255,255,255,.92)}.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.92),var(--cat-pastel,#F1EBFF))}}
 @media(prefers-reduced-transparency:reduce){body:not(.out) .shell{background:#fff}body:not(.out) main{background:linear-gradient(180deg,#FDFDFF,#F7F8FE)}body:not(.out) aside{background:#fff;backdrop-filter:none;-webkit-backdrop-filter:none}.feed-item,.feed-item.parado3,.feed-item.parado7,.feed-item.importante{background:linear-gradient(150deg,rgba(255,255,255,.94),var(--cat-pastel,#F1EBFF));backdrop-filter:none;-webkit-backdrop-filter:none}}
+</style>
+<style id="selo-urgente-2026-12-21">
+/* Selo URGENTE (Chefe 21/12 04:04-04:06): gradiente vermelho, motivo
+   ao lado; categoria do card nao muda. Sem agrupar, sem banner duplicada. */
+.selo-urgente{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#F26D7D,#D92D20 55%,#9B1C1C);color:#fff;font:800 11px 'Public Sans',sans-serif;letter-spacing:.03em;border-radius:99px;padding:2px 10px;box-shadow:0 4px 12px rgba(217,45,32,.45),inset 0 1px 0 rgba(255,255,255,.45);white-space:nowrap}
+.feed-topo{flex-wrap:wrap}
 </style>
 </body>
 
