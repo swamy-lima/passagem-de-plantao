@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0318-translucido1">
+<meta name="pdv-versao" content="2026-12-21.0340-sino3">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1458,6 +1458,7 @@ function entrarPainel() { /* entra na hora: cache local do login ou esqueleto; '
   document.querySelectorAll('nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'painel'));
   document.body.classList.remove('out');
   const login = S.eu.login || loginDoToken();
+  if (login && typeof _notifEntrar === 'function') _notifEntrar(login); /* sino: janela offline congela neste login */
   const cache = login ? lerCacheLocal(login) : null;
   if (cache) {
     if (!S.eu.login && cache.eu) S.eu = cache.eu;
@@ -2495,23 +2496,59 @@ function dataBrasiliaHtml(){
   return '<div class="data-brasilia" role="timer" aria-label="Data e hora de Brasília: '+p.data+', '+p.hora+'" title="Horário de Brasília (America/Sao_Paulo), atualizado ao vivo"><b data-brasilia-data>'+p.data+'</b><span data-brasilia-hora>'+p.hora+' · Brasília</span></div>';
 }
 
-/* ===== Sino de notificacoes (Chefe 21/12/2026 03:08) =====
-   Ao entrar, mostra entradas recentes ainda ABERTAS: desde a ultima
-   vez que este login marcou como vistas (1a vez: ultimas 48h).
+/* ===== Sino de notificacoes (Chefe 21/12/2026 03:40, corrigido) =====
+   Regra: ao ENTRAR, o sino mostra SOMENTE o que entrou no periodo em
+   que este login estava OFFLINE: de (ultimo momento online da sessao
+   anterior) ate (momento deste login). A janela congela no login:
+   item criado com a pessoa online NAO entra no sino (ela ve no feed),
+   e recarregar a pagina (mesma sessao) nao encolhe a janela.
    Resolvida anula: status != 'aberto' nunca aparece. Entrada do
-   proprio plantonista nao notifica. Toque abre o item no feed. */
+   proprio plantonista nao notifica. Toque abre o item no feed.
+   Estado por login neste aparelho (localStorage); sessao da aba em
+   sessionStorage separa "recarregou" de "voltou depois de sair".
+   1a vez neste aparelho: janela vazia (sem historico inventado). */
 var _notifAberto=false;
-function _notifChave(){return 'passagem_notif_'+((S.eu&&S.eu.login)||'recepcao');}
-function _notifEstado(){try{var o=JSON.parse(localStorage.getItem(_notifChave())||'null');if(o&&typeof o==='object')return{desde:Number(o.desde)||0,vistos:Array.isArray(o.vistos)?o.vistos:[]};}catch(e){}return{desde:0,vistos:[]};}
-function _notifSalvar(e){try{localStorage.setItem(_notifChave(),JSON.stringify({desde:e.desde||0,vistos:(e.vistos||[]).slice(-200)}));}catch(x){}}
+var _notifSessao=null; /* {login,de,ate} da sessao atual, congelado */
+var _notifVistoEm=0;
+function _notifChave(login){return 'passagem_notif_'+(login||(S.eu&&S.eu.login)||'recepcao');}
+function _notifEstado(login){try{var o=JSON.parse(localStorage.getItem(_notifChave(login))||'null');if(o&&typeof o==='object')return{ultimoVisto:Number(o.ultimoVisto)||0,janelaDe:Number(o.janelaDe)||0,janelaAte:Number(o.janelaAte)||0,vistos:Array.isArray(o.vistos)?o.vistos:[]};}catch(e){}return{ultimoVisto:0,janelaDe:0,janelaAte:0,vistos:[]};}
+function _notifSalvar(e,login){try{localStorage.setItem(_notifChave(login),JSON.stringify({ultimoVisto:e.ultimoVisto||0,janelaDe:e.janelaDe||0,janelaAte:e.janelaAte||0,vistos:(e.vistos||[]).slice(-200)}));}catch(x){}}
 function _notifQuando(i){var t=Date.parse(i.criado_em||'');if(isFinite(t))return t;t=Date.parse(String(i.data||'').slice(0,10)+'T03:00:00Z');return isFinite(t)?t:0;}
+function _notifEntrar(login,agora){
+  login=login||(S.eu&&S.eu.login)||'';if(!login)return null;
+  agora=agora||Date.now();
+  if(_notifSessao&&_notifSessao.login===login)return _notifSessao;
+  try{var s=JSON.parse(sessionStorage.getItem(_notifChave(login)+'_sessao')||'null');
+    if(s&&isFinite(s.de)&&isFinite(s.ate)){_notifSessao={login:login,de:Number(s.de),ate:Number(s.ate)};return _notifSessao;}}catch(e){}
+  var e=_notifEstado(login),de=e.ultimoVisto||0;
+  if(!de){try{var c=(typeof lerCacheLocal==='function')?lerCacheLocal(login):null;if(c&&Number(c.em)>0)de=Number(c.em);}catch(x){}}
+  if(!de||de>agora)de=agora; /* 1a vez: sem periodo offline conhecido */
+  _notifSessao={login:login,de:de,ate:agora};
+  try{sessionStorage.setItem(_notifChave(login)+'_sessao',JSON.stringify({de:de,ate:agora}));}catch(x){}
+  _notifSalvar({ultimoVisto:agora,janelaDe:de,janelaAte:agora,vistos:[]},login);
+  _notifVistoEm=agora;
+  return _notifSessao;
+}
+function _notifVistoAgora(forcar){
+  var login=(S.eu&&S.eu.login)||'';if(!login)return;
+  var agora=Date.now();if(!forcar&&agora-_notifVistoEm<30000)return;
+  _notifVistoEm=agora;
+  var e=_notifEstado(login);e.ultimoVisto=agora;_notifSalvar(e,login);
+}
+function _notifSair(){ /* sair fecha a sessao: proximo login abre janela nova */
+  _notifVistoAgora(true);
+  var login=(S.eu&&S.eu.login)||'';
+  try{if(login)sessionStorage.removeItem(_notifChave(login)+'_sessao');}catch(e){}
+  _notifSessao=null;_notifAberto=false;
+}
 function notifRecentes(agora){
   agora=agora||Date.now();
-  var e=_notifEstado(),desde=e.desde||(agora-48*3600e3),vistos=new Set(e.vistos.map(String));
+  var j=_notifEntrar(null,agora);if(!j)return[];
+  var vistos=new Set(_notifEstado(j.login).vistos.map(String));
   var eu=String((S.eu&&S.eu.nome)||'').trim().toLowerCase();
   return (S.itens||[]).filter(function(i){
     var q=_notifQuando(i);
-    return i.status==='aberto'&&!vistos.has(String(i.id))&&q>desde&&q<=agora+5*60e3&&!(eu&&String(i.plantonista||'').trim().toLowerCase()===eu);
+    return i.status==='aberto'&&!vistos.has(String(i.id))&&q>j.de&&q<=j.ate&&!(eu&&String(i.plantonista||'').trim().toLowerCase()===eu);
   }).sort(function(a,b){return _notifQuando(b)-_notifQuando(a);});
 }
 function _notifRelativo(q,agora){
@@ -2520,25 +2557,35 @@ function _notifRelativo(q,agora){
   var h=Math.round(min/60);if(h<24)return'há '+h+(h===1?' hora':' horas');
   var d=Math.round(h/24);return'há '+d+(d===1?' dia':' dias');
 }
+function _notifFmt(ts){
+  try{return new Date(ts).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}
+}
 function sinoNotificacoesHtml(comNotas){
-  var agora=Date.now(),lista=notifRecentes(agora),n=lista.length;
+  _notifVistoAgora(false); /* online agora: marca visto, janela nao anda */
+  var agora=Date.now(),lista=notifRecentes(agora),n=lista.length,j=_notifSessao;
   var itens=lista.slice(0,30).map(function(i){
     var oc=orgCategoria(i),v=feedVisual(oc),q=_notifQuando(i);
     return '<button type="button" class="notif-item" style="--cat:'+v[0]+';--cat-pastel:'+v[1]+';--cat-fim:'+(v[4]||v[0])+'" onclick="abrirNotifItem(decodeURIComponent(\''+encodeURIComponent(String(i.id))+'\'))">'
       +'<span class="notif-ponto" aria-hidden="true"></span><span class="notif-corpo"><b>'+esc(i.descricao)+'</b>'
       +'<span class="notif-meta">'+esc(feedNome(oc))+(i.apto?' · Apto '+esc(i.apto):' · Geral')+' · '+esc(i.plantonista||'')+' · '+fmt(i.data)+(i.criado_em?feedHora(i):'')+' · '+_notifRelativo(q,agora)+'</span></span></button>';
   }).join('');
-  var painel=_notifAberto?'<section class="notif-painel" aria-label="Notificações de entradas recentes"><div class="notif-topo"><div><b>Entradas recentes</b><span>Só as ainda abertas · resolvida não aparece</span></div>'
+  var periodo=(j&&j.de<j.ate)?'Desde seu último login ('+_notifFmt(j.de)+') · só o período offline':'Só o período em que você estava offline';
+  var painel=_notifAberto?'<section class="notif-painel" aria-label="Notificações do período offline"><div class="notif-topo"><div><b>Enquanto você estava fora</b><span>'+esc(periodo)+' · resolvida não aparece</span></div>'
     +(n?'<button type="button" class="notif-vistas" onclick="marcarNotifsVistas()">Marcar vistas</button>':'')+'</div>'
-    +(n?itens+(n>30?'<div class="notif-vazio">E mais '+(n-30)+' entradas recentes.</div>':''):'<div class="notif-vazio"><b>Nada novo em aberto.</b><br>Entrada recente resolvida é anulada e não aparece aqui.</div>')
+    +(n?itens+(n>30?'<div class="notif-vazio">E mais '+(n-30)+' entradas do período offline.</div>':''):'<div class="notif-vazio"><b>Nada novo enquanto você estava offline.</b><br>Entrada resolvida é anulada e não aparece aqui.</div>')
     +'</section>':'';
-  return '<div class="notif-wrap'+(comNotas===false?' sem-notas':'')+'"><button type="button" class="notif-btn" id="notif-fab" onclick="alternarNotificacoes(event)" aria-label="Notificações: '+n+' entrada(s) recente(s) em aberto" aria-expanded="'+(_notifAberto?'true':'false')+'">'
+  return '<div class="notif-wrap'+(comNotas===false?' sem-notas':'')+'"><button type="button" class="notif-btn" id="notif-fab" onclick="alternarNotificacoes(event)" aria-label="Notificações: '+n+' entrada(s) do período offline em aberto" aria-expanded="'+(_notifAberto?'true':'false')+'">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 1 0-12 0c0 6-2.5 7-2.5 7h17S18 15 18 9"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg>'
     +(n?'<span class="notif-badge" aria-hidden="true">'+(n>99?'99+':n)+'</span>':'')+'</button>'+painel+'</div>';
 }
 function alternarNotificacoes(ev){if(ev)ev.stopPropagation();_notifAberto=!_notifAberto;if(_notifAberto)S.notasAberto=false;render('painel');}
 function fecharNotificacoes(){if(!_notifAberto)return;_notifAberto=false;if(S.view==='painel')render('painel');}
-function marcarNotifsVistas(){_notifSalvar({desde:Date.now(),vistos:[]});_notifAberto=false;render('painel');}
+function marcarNotifsVistas(){
+  var j=_notifEntrar();if(j){j.de=j.ate;
+    try{sessionStorage.setItem(_notifChave(j.login)+'_sessao',JSON.stringify({de:j.de,ate:j.ate}));}catch(e){}
+    var e=_notifEstado(j.login);e.janelaDe=j.de;e.janelaAte=j.ate;e.vistos=[];_notifSalvar(e,j.login);}
+  _notifAberto=false;render('painel');
+}
 function abrirNotifItem(id){
   var e=_notifEstado();if(e.vistos.map(String).indexOf(String(id))<0)e.vistos.push(String(id));_notifSalvar(e);
   _notifAberto=false;S.feed={q:'',cat:''};render('painel');
@@ -2553,6 +2600,8 @@ if(typeof document!=='undefined'&&typeof window!=='undefined'&&!window.__pdvNoti
   window.__pdvNotifListeners=true;
   document.addEventListener('pointerdown',function(e){if(_notifAberto&&!(e.target.closest&&e.target.closest('.notif-wrap')))fecharNotificacoes();});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&_notifAberto)fecharNotificacoes();},true);
+  window.addEventListener('pagehide',function(){_notifVistoAgora(true);});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)_notifVistoAgora(true);});
 }
 
 function painel() {
@@ -3155,7 +3204,7 @@ async function doLogin(e) {
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} setMe(); telaLogin(); }
+function sair() { if (typeof _notifSair === 'function') _notifSair(); aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tk_url'); } catch (x) {} setMe(); telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
@@ -6324,7 +6373,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0318-translucido1";
+var VERSAO_LOCAL="2026-12-21.0340-sino3";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
