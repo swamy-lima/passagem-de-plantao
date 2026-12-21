@@ -413,6 +413,40 @@ aside{height:calc(100dvh - 36px)}
  .feed-grupo-head{top:0}
 }
 @media(prefers-reduced-motion:reduce){.feed-item,.fchip{transition:none!important}}
+/* ===== Layout 5 Compacto visão ampla (aprovado 20/12/2026) =====
+   Categorias em colunas masonry, faixa cheia no topo, card pastel
+   glass na altura natural (sem esticar), sem barra de rolar visível. */
+.feed-layout{grid-template-columns:minmax(0,1fr)}
+.feed-chips{scrollbar-width:none}.feed-chips::-webkit-scrollbar{display:none}
+.feed-lista{scrollbar-width:none;padding-right:2px}
+.feed-lista::-webkit-scrollbar{display:none;width:0;height:0}
+.feed-masonry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.feed-col5{display:flex;flex-direction:column;gap:18px;min-width:0}
+.feed-grupo{margin:0;min-width:0}
+.feed-grupo-head{position:static;display:flex;align-items:center;gap:9px;min-height:42px;margin:0 0 10px;padding:7px 10px 7px 8px;border-radius:12px;color:#fff;font:700 16px 'Bricolage Grotesque',sans-serif;box-shadow:0 8px 20px #23294626}
+.feed-grupo-head.urgente{text-transform:uppercase;letter-spacing:.04em}
+.feed-grupo-head .cat-ic{flex:none;width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.5);display:inline-flex;align-items:center;justify-content:center;color:#fff}
+.feed-grupo-head .cat-ic svg{width:16px;height:16px;display:block}
+.feed-grupo-head .cont{text-transform:none;letter-spacing:0;margin-left:auto;background:rgba(255,255,255,.94);border:0;color:var(--cat-escuro,#333);border-radius:99px;padding:2px 11px;font:700 12.5px 'Public Sans',sans-serif;box-shadow:0 3px 9px #2329462b}
+.feed-item{display:block;height:auto;flex:none;margin:0 0 10px;padding:12px 14px 11px;border-radius:15px;border:1px solid color-mix(in srgb,var(--cat) 34%,#fff);border-left:1px solid color-mix(in srgb,var(--cat) 34%,#fff);background:linear-gradient(160deg,rgba(255,255,255,.72),var(--cat-pastel,#F1EBFF));box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 10px 28px -6px rgba(40,20,90,.28)}
+.feed-item:last-child{margin-bottom:0}
+.feed-item.parado7{border-color:#F0B7C0;background:linear-gradient(160deg,rgba(255,255,255,.72),#FDECEA)}
+.feed-item.parado3{border-color:#EFD9A0}
+.feed-topo{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.feed-apto{flex:none;min-width:0;background:none;color:var(--cat-escuro,var(--purple));font:700 15.5px 'Bricolage Grotesque',sans-serif;border-radius:0;padding:0;text-align:left}
+.feed-apto.geral{background:none;border:0;color:var(--cat-escuro,var(--mut))}
+.feed-excl{flex:none;width:17px;height:17px;border-radius:50%;background:#D92D20;color:#fff;display:inline-flex;align-items:center;justify-content:center;font:800 11.5px 'Public Sans',sans-serif;box-shadow:0 3px 8px #D92D2055}
+.feed-desc{font-size:13.8px;line-height:1.5;color:#26262f}
+.feed-rodape{margin-top:10px;display:flex;align-items:flex-end;gap:10px}
+.feed-meta{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;font-size:12px}
+.feed-autor-txt{min-width:0;line-height:1.3}
+.feed-autor-txt b{display:block;font-size:13px;color:var(--ink)}
+.feed-autor-txt span{display:block;font-size:12px;color:#6B7490;white-space:nowrap}
+.feed-autor-txt .turno{display:inline;color:var(--purple);font-weight:600}
+.feed-resolver{margin:0 0 0 auto;flex:none;min-height:34px;padding:6px 15px!important;font-size:13px!important;font-weight:600;border-radius:99px;white-space:nowrap;background:rgba(255,255,255,.88)!important;box-shadow:0 4px 10px #7C4DFF14}
+@media(max-width:1180px){.feed-masonry{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:860px){.feed-masonry{grid-template-columns:1fr;gap:0}.feed-col5{gap:16px;margin-bottom:16px}.feed-grupo-head{font-size:15.5px}.feed-resolver{width:auto}}
+
 
 
 
@@ -2013,7 +2047,7 @@ if (typeof window !== 'undefined' && window.addEventListener) window.addEventLis
 /* ===== Painel em modelo Feed de plantão (leitura de texto primeiro) =====
    Sem cards editáveis nesta prévia: modelo de leitura fixo e responsivo.
    As funções de layout continuam no arquivo, só não são usadas aqui. */
-const FEED_ORDEM = ['informacao', 'pendencia', 'chefia', 'maleiro', 'encomenda', 'enxoval']; /* informação importante abre o feed */
+const FEED_ORDEM = ['urgente', 'informacao', 'pendencia', 'chefia', 'maleiro', 'encomenda', 'enxoval']; /* informação importante abre o feed */
 const FEED_NOME = {pendencia:'Pendências', encomenda:'Encomendas'};
 const feedNome = k => FEED_NOME[k] || cat(k)[0];
 function feedOrdemCategorias(ab) {
@@ -2030,28 +2064,55 @@ function feedFiltrados() {
     (!S.feed.cat || i.categoria === S.feed.cat) &&
     (!q || [i.descricao, i.apto, i.plantonista, cat(i.categoria)[0]].join(' ').toLowerCase().includes(q)));
 }
+const FEED_VISUAL = {
+  urgente:['#E5484D','#FDECEA','#C62F3B','<path d="M12 6.5v7"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'],
+  informacao:['#C07F13','#FBF2DC','#9A6408','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
+  importante:['#C07F13','#FBF2DC','#9A6408','<path d="m12 4 2.3 4.9 5.4.7-3.9 3.7 1 5.3-4.8-2.6-4.8 2.6 1-5.3L4.3 9.6l5.4-.7z"/>'],
+  manutencao:['#5F7186','#EDF1F5','#47596C','<path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6l-3 3-2.5-.5-.5-2.5z"/>'],
+  chefia:['#7C4DFF','#F1EAFB','#6335D6','<path d="m4 18-1.2-9L8 13l4-6.5L16 13l5.2-4L20 18z"/><path d="M4 21h16"/>'],
+  encomenda:['#1E9E57','#E6F6EC','#147A42','<path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>'],
+  enxoval:['#0E9594','#E1F5F5','#0B7675','<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'],
+  pendencia:['#2F6BDE','#E8EFFE','#2456B8','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],
+  maleiro:['#8A5A2B','#F6EBDD','#6E451F','<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>']
+};
+function feedVisual(k) {
+  if (FEED_VISUAL[k]) return FEED_VISUAL[k];
+  const nome = String(feedNome(k)).toLowerCase();
+  for (const chave of Object.keys(FEED_VISUAL)) if (nome.includes(chave) || (chave === 'informacao' && nome.includes('importante'))) return FEED_VISUAL[chave];
+  const cor = cat(k)[1];
+  return [cor, '#F1EBFF', cor, '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/>'];
+}
+function feedHora(i) {
+  const d = new Date(i.criado_em || '');
+  return isNaN(d) ? '' : ' às ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
 function feedItemHtml(i) {
-  const d = dias(i.data), cor = cat(i.categoria)[1];
+  const d = dias(i.data), v = feedVisual(i.categoria);
   const cls = (d >= 7 ? ' parado7' : d >= 3 ? ' parado3' : '') + (i.categoria === 'informacao' ? ' importante' : '');
   const idade = d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
     : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
-  return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${cor}">
-    ${i.apto ? `<div class="feed-apto">Apto ${esc(i.apto)}</div>` : '<div class="feed-apto geral">Geral</div>'}
-    <div class="feed-corpo"><div class="feed-desc">${esc(i.descricao)}</div>
-    <div class="feed-meta">${i.categoria === 'informacao' ? '<span class="badge-imp"><i></i>Importante</span>' : ''}${idade}<span>${d === 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias'} · ${fmt(i.data)}</span><span>${esc(i.turno)}</span><span class="feed-autor">${miniAvatarHtml(i.plantonista)}${esc(i.plantonista)}</span></div></div>
-    ${pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">Resolver</button>` : ''}</article>`;
+  const urgente = i.categoria === 'urgente' || /urgente/i.test(feedNome(i.categoria));
+  return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]}">
+    <div class="feed-topo">${i.apto ? `<span class="feed-apto">Apto ${esc(i.apto)}</span>` : '<span class="feed-apto geral">Geral</span>'}${urgente ? '<span class="feed-excl" role="img" aria-label="Urgente">!</span>' : ''}</div>
+    <div class="feed-desc">${esc(i.descricao)}</div>
+    <div class="feed-rodape"><div class="feed-meta">${miniAvatarHtml(i.plantonista)}<span class="feed-autor-txt"><b>${esc(i.plantonista)}</b><span>${fmt(i.data).slice(0, 5)}${feedHora(i)} · <span class="turno">Turno ${esc(String(i.turno || '').toLowerCase())}</span></span></span>${idade}</div>
+    ${pode('resolver') ? `<button type="button" class="btn ghost feed-resolver" onclick="alternar('${esc(i.id)}')">Resolver</button>` : ''}</div></article>`;
 }
 function feedGruposHtml() {
   const ab = feedAbertos(), lista = feedFiltrados();
   if (!ab.length) return '<div class="feed-vazio"><b>Nada em aberto. Bom plantão!</b>Nenhuma observação esperando o próximo plantão.</div>';
   if (!lista.length) return `<div class="feed-vazio"><b>Nada encontrado neste filtro.</b>Nenhuma observação em aberto combina com a busca ou o filtro atual.<br><br><button type="button" class="btn ghost" onclick="limparFeed()">Limpar filtro</button></div>`;
-  const ordem = feedOrdemCategorias(lista);
-  return ordem.map(k => {
-    const itens = lista.filter(i => i.categoria === k)
-      .sort((a, b) => String(a.data + a.criado_em).localeCompare(String(b.data + b.criado_em)));
-    if (!itens.length) return '';
-    return `<section class="feed-grupo"><div class="feed-grupo-head"><i style="background:${cat(k)[1]}"></i>${esc(feedNome(k))}<span class="cont">${itens.length}</span></div>${itens.map(feedItemHtml).join('')}</section>`;
-  }).join('');
+  const grupos = feedOrdemCategorias(lista).map(k => ({k, itens: lista.filter(i => i.categoria === k)
+    .sort((a, b) => String(a.data + a.criado_em).localeCompare(String(b.data + b.criado_em)))}))
+    .filter(g => g.itens.length);
+  const grupoHtml = g => {
+    const v = feedVisual(g.k), urgente = g.k === 'urgente' || /urgente/i.test(feedNome(g.k));
+    return `<section class="feed-grupo" aria-label="${esc(feedNome(g.k))}"><h3 class="feed-grupo-head${urgente ? ' urgente' : ''}" style="--cat-escuro:${v[2]};background:linear-gradient(120deg,color-mix(in srgb,${v[0]} 82%,#fff),${v[0]} 45%,color-mix(in srgb,${v[0]} 78%,#1B1440))"><span class="cat-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${v[3]}</svg></span>${esc(feedNome(g.k))}<span class="cont">${g.itens.length} ${g.itens.length === 1 ? 'aberta' : 'abertas'}</span></h3>${g.itens.map(feedItemHtml).join('')}</section>`;
+  };
+  const cols = [[], [], []];
+  grupos.forEach((g, idx) => cols[idx % 3].push(g));
+  const ncols = Math.min(3, grupos.length);
+  return `<div class="feed-masonry" style="grid-template-columns:repeat(${ncols},minmax(0,1fr))">${cols.slice(0, ncols).map(col => `<div class="feed-col5">${col.map(grupoHtml).join('')}</div>`).join('')}</div>`;
 }
 function feedChip(k) {
   S.feed.cat = k;
