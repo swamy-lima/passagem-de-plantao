@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.0031-maisbranco1">
+<meta name="pdv-versao" content="2026-12-21.0036-login1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6161,7 +6161,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.0031-maisbranco1";
+var VERSAO_LOCAL="2026-12-21.0036-login1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6355,6 +6355,14 @@ aside{background:rgba(255,255,255,.54)}
 @media(hover:none),(pointer:coarse),(prefers-reduced-motion:reduce){body::before{display:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.shell{background:rgba(255,255,255,.88)}}
 @media(prefers-reduced-transparency:reduce){.shell{background:rgba(255,255,255,.92);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Login legível 21/12: texto escuro sobre vidro branco, inclusive dark */
+.login-form{color:#232946}
+.login-form h2{color:#232946}
+.login-form label{color:#4B5570}
+.login-form .meta{color:#667085}
+.login-form input{color:#232946;background:#fff}
+.login-credito small{color:#667085}
 </style>
 
 <script>
