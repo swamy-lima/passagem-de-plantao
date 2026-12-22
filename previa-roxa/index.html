@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.1926-previsaoforamenu1">
+<meta name="pdv-versao" content="2026-12-22.1938-semfundo-topovidro1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6414,7 +6414,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.1926-previsaoforamenu1";
+var VERSAO_LOCAL="2026-12-22.1938-semfundo-topovidro1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6701,6 +6701,55 @@ body.out #motiva.card-previsao-fora{display:none!important}
 #motiva.card-previsao-fora.recolhido .cv-palco,#motiva.card-previsao-fora.recolhido .cv-dots,#motiva.card-previsao-fora.recolhido .cv-recolher{display:none}
 #motiva.card-previsao-fora.recolhido .cv-pilula{display:flex}
 @media(max-width:640px){#motiva.card-previsao-fora{left:12px;bottom:12px;width:198px}#motiva.card-previsao-fora .cv-palco{height:164px}#motiva.card-previsao-fora .cv-tempo-conteudo .temp{font-size:30px}}
+/* Chefe 22/12 19:34: sem fundo escuro sobre a foto do card.
+   Veus removidos so neste card; legibilidade por sombra/halo no texto. */
+#motiva.card-previsao-fora .cv-fotos::after{background:none}
+#motiva.card-previsao-fora .cv-motiva::after{background:none}
+#motiva.card-previsao-fora .cv-tempo-conteudo{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+#motiva.card-previsao-fora .cv-tempo-conteudo small{color:#FFE3B3!important;text-shadow:0 1px 3px rgba(0,0,0,.85),0 2px 10px rgba(0,0,0,.75),0 0 22px rgba(0,0,0,.55)}
+#motiva.card-previsao-fora .cv-tempo-conteudo .temp{text-shadow:0 2px 4px rgba(0,0,0,.8),0 4px 18px rgba(0,0,0,.7),0 0 34px rgba(0,0,0,.5)}
+#motiva.card-previsao-fora .cv-tempo-conteudo .cond{font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 12px rgba(0,0,0,.8),0 0 24px rgba(0,0,0,.55)}
+#motiva.card-previsao-fora .cv-tempo-conteudo .det{color:#fff;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 12px rgba(0,0,0,.8),0 0 24px rgba(0,0,0,.55)}
+#motiva.card-previsao-fora .cv-foto-nome{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 10px rgba(0,0,0,.75);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#motiva.card-previsao-fora .cv-foto-credito{color:#fff;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.85)}
+#motiva.card-previsao-fora .cv-motiva-conteudo b{text-shadow:0 1px 3px rgba(0,0,0,.9),0 3px 14px rgba(0,0,0,.8),0 0 28px rgba(0,0,0,.55)}
+#motiva.card-previsao-fora .cv-motiva-conteudo p{color:#fff;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 12px rgba(0,0,0,.8),0 0 24px rgba(0,0,0,.55)}
+#motiva.card-previsao-fora .cv-motiva-conteudo small{color:#FFE3B3;text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 10px rgba(0,0,0,.8)}
+#motiva.card-previsao-fora .cv-recolher{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.85);text-shadow:0 1px 4px rgba(0,0,0,.85);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+#motiva.card-previsao-fora .cv-recolher:hover{background:rgba(255,255,255,.42)}
+#motiva.card-previsao-fora .cv-tempo-conteudo small{display:none}
+#motiva.card-previsao-fora .cv-tempo-conteudo{margin-top:auto}
+/* Chefe 22/12 19:38: menu superior de vidro, nao solido.
+   Pilulas/chips/resumo bem translucidos com blur; faixa de chips
+   sobreposta a lista e, no desktop, lista passa atras de todo o
+   topo ao rolar. Alturas do topo e das observacoes intocadas. */
+.feed-painel .search,.feed-painel .head-tools .refresh,.feed-painel .head-tools .btn.ghost,.feed-painel .head-tools .btn-ic{background:linear-gradient(160deg,rgba(255,255,255,.4),rgba(255,255,255,.18));border:1px solid rgba(255,255,255,.78);backdrop-filter:blur(12px) saturate(1.65) brightness(1.05);-webkit-backdrop-filter:blur(12px) saturate(1.65) brightness(1.05)}
+.feed-painel .feed-resumo{background:linear-gradient(160deg,rgba(255,255,255,.4),rgba(255,255,255,.18));border:1px solid rgba(255,255,255,.78);backdrop-filter:blur(12px) saturate(1.65) brightness(1.05);-webkit-backdrop-filter:blur(12px) saturate(1.65) brightness(1.05);text-shadow:0 1px 0 rgba(255,255,255,.65)}
+.feed-painel .head h2{text-shadow:0 1px 0 rgba(255,255,255,.8),0 0 16px rgba(255,255,255,.55)}
+.feed-painel .caixa-topo{background:rgba(220,252,231,.36);border:1px solid rgba(255,255,255,.7);backdrop-filter:blur(12px) saturate(1.55);-webkit-backdrop-filter:blur(12px) saturate(1.55)}
+.feed-painel .data-brasilia{background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(224,231,255,.2));border:1px solid rgba(255,255,255,.72)}
+.feed-painel .fchip{background:linear-gradient(125deg,rgba(255,255,255,.44),color-mix(in srgb,var(--chip-pastel,#F1EBFF) 42%,transparent) 60%,color-mix(in srgb,var(--chip-fim,var(--chip,#7C4DFF)) 16%,transparent));border:1px solid color-mix(in srgb,var(--chip,#7C4DFF) 34%,rgba(255,255,255,.8));backdrop-filter:blur(10px) saturate(1.6) brightness(1.05);-webkit-backdrop-filter:blur(10px) saturate(1.6) brightness(1.05);text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.feed-painel .fchip .cont{background:rgba(255,255,255,.55)}
+.feed-painel .fchip.on{background:linear-gradient(120deg,color-mix(in srgb,var(--chip,var(--purple)) 78%,transparent),color-mix(in srgb,var(--chip,var(--purple)) 88%,transparent) 48%,color-mix(in srgb,var(--chip-fim,var(--purple)) 88%,transparent));text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.feed-painel .feed-col{position:relative}
+.feed-painel .feed-chips{position:absolute;top:0;left:0;right:0;z-index:6;background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1) 78%,rgba(255,255,255,0));backdrop-filter:blur(10px) saturate(1.55);-webkit-backdrop-filter:blur(10px) saturate(1.55);border-bottom:1px solid rgba(255,255,255,.45);border-radius:0 0 16px 16px}
+.feed-painel .feed-lista{padding-top:47px}
+@media(min-width:1081px){
+ .feed-painel .head,.feed-painel .feed-resumo,.feed-painel .maleiro-alerta{position:relative;z-index:7}
+ .feed-painel .feed-layout{margin-top:-123px}
+ .feed-painel .feed-chips{top:123px}
+ .feed-painel .feed-lista{padding-top:170px}
+ .feed-painel:has(.maleiro-alerta) .feed-layout{margin-top:-177px}
+ .feed-painel:has(.maleiro-alerta) .feed-chips{top:177px}
+ .feed-painel:has(.maleiro-alerta) .feed-lista{padding-top:224px}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .feed-painel .search,.feed-painel .head-tools .btn-ic,.feed-painel .feed-resumo,.feed-painel .fchip,.feed-painel .feed-chips,.feed-painel .caixa-topo,.feed-painel .data-brasilia{background:rgba(255,255,255,.9)}
+}
+@media(prefers-reduced-transparency:reduce){
+ .feed-painel .search,.feed-painel .head-tools .btn-ic,.feed-painel .feed-resumo,.feed-painel .fchip,.feed-painel .feed-chips,.feed-painel .caixa-topo,.feed-painel .data-brasilia{background:rgba(255,255,255,.96);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(max-width:640px){#motiva.card-previsao-fora .cv-foto-nome{top:8px;left:10px;padding:3px 8px;font-size:9.5px}#motiva.card-previsao-fora .cv-tempo-conteudo{padding-bottom:4px}#motiva.card-previsao-fora .cv-tempo-conteudo .det{line-height:1.35}}
 @media print{#motiva.card-previsao-fora{display:none!important}}
 </style>
 </body>
