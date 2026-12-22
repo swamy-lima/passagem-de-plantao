@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.2020-divpfix1">
+<meta name="pdv-versao" content="2026-12-22.2028-cardposlogin1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1176,7 +1176,7 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 </aside>
 <main id="app"><form class="login" onsubmit="doLogin(event)"><div class="login-side"><span class="avatar">P</span><h2>Passagem de Plantão</h2><p class="hotel">Hotel Praia Ponta D'Areia</p><p>Bem-vindo de volta à recepção. A passagem fica no seu nome.</p></div><div class="login-form"><h2>Entrar</h2><p class="meta" style="margin-top:-8px">Entre com seu login e senha.</p><label for="lg">Login</label><input id="lg" autocapitalize="none" autocomplete="off" required><label for="sh" style="margin-top:14px">Senha</label><input id="sh" type="password" autocomplete="off" required><label class="login-cc"><input id="cc" type="checkbox"><span><b>Continuar conectado neste aparelho</b><small>Use só no seu aparelho. Quem abrir continua no seu nome.</small></span></label><button class="btn big" style="width:100%;margin-top:18px">Entrar</button><div class="login-credito"><small>Desenvolvido por</small><span class="logo-ss" aria-label="Swamy Soluções"><span class="mark">SS</span><span class="nome"><b>Swamy</b><span>Soluções</span></span></span></div></div></form></main><script>try{if(localStorage.getItem('continuar_conectado')==='1')document.getElementById('cc').checked=true}catch(e){}</script>
 </div>
-<div class="side-motiva card-previsao-fora" id="motiva"></div>
+<div class="side-motiva card-previsao-fora" id="motiva" hidden></div>
 <div id="toast"></div>
 <script>
 const API_URL = 'https://jubsvztslnsdkfgduotm.supabase.co/functions/v1/passagem-api'; // PRÉVIA 17/12: API Supabase Edge (homologação), sem Apps Script
@@ -1471,6 +1471,7 @@ function entrarPainel() { /* entra na hora: cache local do login ou esqueleto; '
   } else {
     mostrarEsqueleto();
   }
+  montarCardVivo(); /* volta ao entrar, sem recarregar */
   sincronizar('painel', true);
 }
 const proximoFrame = () => new Promise(r => {
@@ -3210,10 +3211,15 @@ function fundoDaFrase(frase) {
   return FUNDOS_MOTIVA.amanhecer; /* começo, dia, coragem, caminho: amanhecer */
 }
 
+function cardVivoMostrar(mostrar) { /* Chefe 22/12 20:28: card so depois do login */
+  const el = document.getElementById('motiva');
+  if (el) el.hidden = !mostrar;
+}
 function montarCardVivo() {
   const el = document.getElementById('motiva');
-  if (!el || !S.eu.login) return;
-  if (el.dataset.login === S.eu.login && el.children.length) return; /* já montado: não reinicia a cada tela */
+  if (!el) return;
+  if (!S.token || !S.eu.login || document.body.classList.contains('out')) { el.hidden = true; return; }
+  if (el.dataset.login === S.eu.login && el.children.length) { el.hidden = false; return; } /* já montado: não reinicia a cada tela */
   el.dataset.login = S.eu.login;
   const m = mensagemDoDia();
   el.innerHTML = `<button type="button" class="cv-recolher" onclick="cvAlternarRecolhido()" aria-label="Recolher card da previsão" title="Recolher">–</button>
@@ -3245,6 +3251,7 @@ function montarCardVivo() {
   montarFotosSlz();
   buscarTempo();
   cvAgendar();
+  el.hidden = false;
 }
 function cvAlternarRecolhido() {
   const el = document.getElementById('motiva'); if (!el) return;
@@ -3370,6 +3377,7 @@ function tokenGuardado() {
 }
 function telaLogin(msg, loginDigitado) {
   desligarObserverCards();
+  cardVivoMostrar(false);
   document.body.classList.add('out');
   $('#app').innerHTML = `<form class="login" onsubmit="doLogin(event)">
     <div class="login-side"><span class="avatar">P</span><h2>Passagem de Plantão</h2><p class="hotel">Hotel Praia Ponta D'Areia</p><p>Bem-vindo de volta à recepção. A passagem fica no seu nome.</p></div>
@@ -6728,7 +6736,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.2020-divpfix1";
+var VERSAO_LOCAL="2026-12-22.2028-cardposlogin1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6995,7 +7003,7 @@ body:not(.out) aside{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba
    (position:fixed, fora do grid/fluxo: observacoes nao redimensionam),
    recolhivel para nao cobrir a tela; frase + previsao. */
 #motiva.card-previsao-fora{position:fixed;left:18px;bottom:18px;z-index:45;width:232px;margin:0;border-radius:22px;border:1px solid rgba(255,255,255,.65);box-shadow:0 22px 48px -16px rgba(40,20,90,.55),inset 0 1px 0 rgba(255,255,255,.8);background:linear-gradient(160deg,rgba(255,255,255,.72),rgba(237,233,254,.55));backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6)}
-body.out #motiva.card-previsao-fora{display:none!important}
+body.out #motiva.card-previsao-fora,#motiva.card-previsao-fora[hidden]{display:none!important}
 #motiva.card-previsao-fora .cv-palco{height:184px;border-radius:22px 22px 0 0}
 #motiva.card-previsao-fora .cv-slide{padding:14px 16px}
 #motiva.card-previsao-fora .cv-slide b{font-size:15px}
