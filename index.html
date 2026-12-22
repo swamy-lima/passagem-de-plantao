@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-21.1705-fecharsemupload1">
+<meta name="pdv-versao" content="2026-12-22.1926-previsaoforamenu1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -515,7 +515,7 @@ aside{height:calc(100dvh - 36px)}
 @media(max-width:900px){.side-motiva{padding:14px 16px}.side-motiva .sol{width:34px;height:34px;margin-bottom:8px}.side-motiva p{font-size:13.5px}}
 
 
-/* card vivo: motivacional, tempo e Spotify alternando */
+/* card vivo fora do menu: motivacional + previsao (22/12) */
 .side-motiva{padding:0;overflow:hidden}
 .cv-palco{position:relative;height:196px}
 .cv-slide{position:absolute;inset:0;padding:18px;opacity:0;transform:translateX(14px);transition:opacity .65s ease,transform .65s ease;pointer-events:none;overflow:hidden}
@@ -528,8 +528,6 @@ aside{height:calc(100dvh - 36px)}
 .cv-tempo .temp{font:700 44px/1 'Bricolage Grotesque',sans-serif;color:var(--ink)}
 .cv-tempo .cond{font-weight:700;margin:4px 0 8px}
 .cv-tempo .det{color:#4A5578;font-size:13px;line-height:1.6}
-.cv-spotify{padding:10px}
-.cv-spotify iframe{width:100%;height:128px;border:0;border-radius:14px;display:block}
 .cv-controles{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
 .cv-controles button{width:38px;height:38px;border-radius:50%;border:1px solid #DCD2FB;background:#fff;color:var(--purple);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .cv-controles button svg{width:17px;height:17px}
@@ -541,28 +539,14 @@ aside{height:calc(100dvh - 36px)}
 @media(prefers-reduced-motion:reduce){.cv-slide{transition:none}}
 
 
-.cv-spotify{cursor:pointer}
-.cv-spotify-link{position:absolute;left:10px;right:10px;top:10px;height:128px;border-radius:14px;z-index:2}
-.cv-spotify-link:focus-visible{outline:2px solid #FFC24D;outline-offset:2px}
 
 
-/* Spotify: login em janela separada, depois só o reprodutor */
-.cv-login{padding:6px 2px}
-.cv-login b{font-size:17px}
-.cv-login p{margin-bottom:14px}
-.cv-login .btn{width:100%;margin-bottom:8px}
-.cv-login .ja{width:100%;background:none;border:0;color:var(--purple);font:700 13.5px 'Public Sans',sans-serif;cursor:pointer;padding:6px}
-.cv-spotify iframe{height:176px}
 .cv-palco{height:224px}
 @media(max-width:900px){.cv-palco{height:216px}}
 
-.cv-spotify .ja{width:100%;background:none;border:0;color:var(--purple);font:700 13px 'Public Sans',sans-serif;cursor:pointer;padding:7px 4px 0}
 
-/* reprodutor do Spotify em tamanho completo, com botões tocáveis */
 .cv-palco{height:404px}
-.cv-spotify iframe{height:352px}
 .cv-slide{display:flex;flex-direction:column;justify-content:center}
-.cv-slide.cv-spotify{justify-content:flex-start}
 @media(max-width:900px){.cv-palco{height:396px}}
 
 
@@ -784,7 +768,6 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 .cv-tempo-conteudo p{color:#EDE9FF}
 .cv-foto-nome{z-index:3;max-width:calc(100% - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#1b1440b3;font-size:10.5px}
 .cv-foto-credito{position:relative;z-index:2;margin:-4px 14px 9px;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#EDE9FF;text-shadow:0 1px 6px #000c}
-.cv-spotify iframe{height:min(352px,calc(100dvh - 482px));min-height:152px}
 @media(max-width:900px){.cv-palco{height:clamp(300px,calc(100dvh - 430px),396px)}}
 @media(max-width:640px){.cv-palco{height:clamp(320px,58dvh,396px)}.cv-tempo-conteudo .temp{font-size:52px}}
 @media(prefers-reduced-motion:reduce){.cv-fotos img{transition:none}}
@@ -1165,7 +1148,6 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 <body class="out">
 <div class="shell">
 <aside>
-  <div class="side-motiva" id="motiva"></div>
   <nav>
     <button data-v="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>Painel</span></button>
     <button data-v="nova"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a3 3 0 0 1 6 0M12 11v6M9 14h6"/></svg><span>Nova passagem</span></button>
@@ -1181,6 +1163,7 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 </aside>
 <main id="app"><form class="login" onsubmit="doLogin(event)"><div class="login-side"><span class="avatar">P</span><h2>Passagem de Plantão</h2><p class="hotel">Hotel Praia Ponta D'Areia</p><p>Bem-vindo de volta à recepção. A passagem fica no seu nome.</p></div><div class="login-form"><h2>Entrar</h2><p class="meta" style="margin-top:-8px">Entre com seu login e senha.</p><label for="lg">Login</label><input id="lg" autocapitalize="none" autocomplete="off" required><label for="sh" style="margin-top:14px">Senha</label><input id="sh" type="password" autocomplete="off" required><button class="btn big" style="width:100%;margin-top:18px">Entrar</button><div class="login-credito"><small>Desenvolvido por</small><span class="logo-ss" aria-label="Swamy Soluções"><span class="mark">SS</span><span class="nome"><b>Swamy</b><span>Soluções</span></span></span></div></div></form></main>
 </div>
+<div class="side-motiva card-previsao-fora" id="motiva"></div>
 <div id="toast"></div>
 <script>
 const API_URL = 'https://ubdcwonaxtwlpdtdlrtd.supabase.co/functions/v1/passagem-api'; // OFICIAL 19/12: API Supabase Edge (produção), sem Apps Script
@@ -3052,9 +3035,8 @@ async function trocaSenha() {
   try { await api('changePass', {atual:$('#sa').value, nova:$('#sn').value}); tocarCache(); confirmacao('Senha alterada e conferida.'); $('#sa').value = ''; $('#sn').value = ''; } catch (e) { erroConfirmacao(e.message); }
 }
 
-/* ---------- card vivo do menu: motivacional + tempo + Spotify ---------- */
-const SPOTIFY_PLAYLIST = 'spotify:playlist:16F6TQwQ1pZGtRn9s9zXpM'; /* música ambiente (salva na conta do Swamy) */
-let cvAtual = 0, cvTimer = null, cvPausado = false, cvTocando = false, spotifyCtrl = null, cvSpotifyLogado = false;
+/* ---------- card vivo fora do menu: motivacional + previsao ---------- */
+let cvAtual = 0, cvTimer = null, cvPausado = false, cvRecolhido = false;
 
 const FOTOS_SLZ = [{"nome": "Rua Portugal", "pos": "50% 50%", "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Rua_Portugal_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-6093.jpg/500px-Rua_Portugal_S%C3%A3o_Lu%C3%ADs_Maranh%C3%A3o_2025-6093.jpg", "credito": "Foto: Prburley · CC BY 4.0 · Wikimedia Commons"}, {"nome": "Ponta d'Areia", "pos": "58% 50%", "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Ponta_D%27areia-4_%2853225927252%29.jpg/960px-Ponta_D%27areia-4_%2853225927252%29.jpg", "credito": "Foto: Otávio Nogueira · CC BY 2.0 · Wikimedia Commons"}, {"nome": "Espigão · pôr do sol", "pos": "50% 50%", "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/P%C3%B4r_do_Sol_no_Espig%C3%A3o_Costeiro.jpg/960px-P%C3%B4r_do_Sol_no_Espig%C3%A3o_Costeiro.jpg", "credito": "Foto: Pedro G. L. F. Marinho · CC BY-SA 4.0 · Wikimedia Commons"}, {"nome": "Praia do Calhau", "pos": "50% 50%", "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/DouglasJunior_Praia_do_Calhau_S%C3%A3o_Luis_MA_%2825992414547%29.jpg/960px-DouglasJunior_Praia_do_Calhau_S%C3%A3o_Luis_MA_%2825992414547%29.jpg", "credito": "Foto: Douglas Junior/MTur · domínio público · Wikimedia Commons"}];
 let cvFotoAtual = 0, cvFotoTimer = null;
@@ -3074,7 +3056,7 @@ function montarFotosSlz() {
   clearInterval(cvFotoTimer);
   cvFotoTimer = setInterval(() => {
     const slide = box.closest('.cv-tempo');
-    if (!slide || !slide.classList.contains('on') || cvPausado || document.hidden) return;
+    if (!slide || !slide.classList.contains('on') || cvPausado || cvRecolhido || document.hidden) return;
     const prox = (cvFotoAtual + 1) % FOTOS_SLZ.length;
     if (prox === cvFotoAtual) return; /* nunca repete a mesma seguida */
     const pre = new Image(); pre.referrerPolicy = 'no-referrer';
@@ -3108,42 +3090,47 @@ function montarCardVivo() {
   if (el.dataset.login === S.eu.login && el.children.length) return; /* já montado: não reinicia a cada tela */
   el.dataset.login = S.eu.login;
   const m = mensagemDoDia();
-  el.innerHTML = `<div class="cv-palco" id="cv-palco">
-    <section class="cv-slide cv-motiva on" aria-label="Mensagem do dia">
+  el.innerHTML = `<button type="button" class="cv-recolher" onclick="cvAlternarRecolhido()" aria-label="Recolher card da previsão" title="Recolher">–</button>
+  <button type="button" class="cv-pilula" onclick="cvAlternarRecolhido()" aria-label="Abrir card da previsão"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span id="cv-pilula-txt">Previsão · São Luís</span></button>
+  <div class="cv-palco" id="cv-palco">
+    <section class="cv-slide cv-motiva" aria-label="Mensagem do dia">
       <img class="cv-motiva-fundo" src="${fundoDaFrase(m.texto)}" alt="">
       <div class="cv-motiva-conteudo">
         <span class="sol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
         <b>${esc(m.saudacao)}</b><p>${esc(m.texto)}</p><small>Mensagem do dia</small>
       </div>
     </section>
-    <section class="cv-slide cv-tempo" aria-label="Previsão do tempo em São Luís">
+    <section class="cv-slide cv-tempo on" aria-label="Previsão do tempo em São Luís">
       <div class="cv-fotos" id="cv-fotos"></div>
       <span class="cv-foto-nome" id="cv-foto-nome">Rua Portugal</span>
       <div class="cv-tempo-conteudo" id="cv-tempo"><b>São Luís</b><p>Buscando a previsão…</p></div>
       <span class="cv-foto-credito" id="cv-foto-credito"></span>
     </section>
-    <section class="cv-slide cv-spotify" aria-label="Spotify">
-      <div id="cv-spotify-box"></div>
-    </section>
   </div>
   <div class="cv-dots" role="tablist" aria-label="Alternar card">
-    <button type="button" class="on" onclick="cvIr(0,true)" aria-label="Mensagem do dia"></button>
-    <button type="button" onclick="cvIr(1,true)" aria-label="Previsão do tempo"></button>
-    <button type="button" onclick="cvIr(2,true)" aria-label="Spotify"></button>
+    <button type="button" onclick="cvIr(0,true)" aria-label="Mensagem do dia"></button>
+    <button type="button" class="on" onclick="cvIr(1,true)" aria-label="Previsão do tempo"></button>
   </div>`;
-  cvAtual = 0;
+  cvAtual = 1; /* abre na previsao (22/12) */
   el.addEventListener('mouseenter', () => { cvPausado = true; });
   el.addEventListener('mouseleave', () => { cvPausado = false; cvAgendar(); });
   el.addEventListener('focusin', () => { cvPausado = true; });
   el.addEventListener('focusout', () => { cvPausado = false; cvAgendar(); });
   montarFotosSlz();
   buscarTempo();
-  montarSpotify();
   cvAgendar();
+}
+function cvAlternarRecolhido() {
+  const el = document.getElementById('motiva'); if (!el) return;
+  cvRecolhido = !cvRecolhido;
+  el.classList.toggle('recolhido', cvRecolhido);
+  if (cvRecolhido) { const t = document.querySelector('#cv-tempo .temp'), p = document.getElementById('cv-pilula-txt');
+    if (p) p.textContent = t ? 'São Luís · ' + t.textContent : 'Previsão · São Luís'; }
+  else cvAgendar();
 }
 function cvIr(n, manual) {
   const palco = document.getElementById('cv-palco'); if (!palco) return;
-  cvAtual = ((n % 3) + 3) % 3;
+  cvAtual = ((n % 2) + 2) % 2;
   [...palco.children].forEach((sl, i) => sl.classList.toggle('on', i === cvAtual));
   document.querySelectorAll('.cv-dots button').forEach((d, i) => d.classList.toggle('on', i === cvAtual));
   if (manual) cvAgendar();
@@ -3151,7 +3138,7 @@ function cvIr(n, manual) {
 function cvAgendar() {
   clearTimeout(cvTimer);
   cvTimer = setTimeout(() => {
-    if (!cvPausado && !(cvAtual === 2 && cvTocando)) cvIr(cvAtual + 1, false); /* música tocando: fica no Spotify */
+    if (!cvPausado && !cvRecolhido) cvIr(cvAtual + 1, false);
     cvAgendar();
   }, 9000);
 }
@@ -3175,79 +3162,6 @@ async function buscarTempo() {
     box.innerHTML = '<b>São Luís</b><p>Previsão indisponível agora. Verifique a internet.</p>';
   }
 }
-function spotifyConectado() {
-  if (cvSpotifyLogado) return true;
-  try { return localStorage.getItem('passagem_spotify_login') === '1'; } catch (e) { return false; }
-}
-function montarSpotify() {
-  const box = document.getElementById('cv-spotify-box'); if (!box) return;
-  if (!spotifyConectado()) {
-    box.innerHTML = `<div class="cv-login">
-      <b>Spotify</b>
-      <p>Entre na sua conta para tocar a playlist ambiente aqui no card.</p>
-      <button type="button" class="btn" onclick="loginSpotify()">Entrar no Spotify</button>
-      <button type="button" class="ja" onclick="spotifyJaEntrei()">Já entrei, mostrar o reprodutor</button>
-    </div>`;
-    return;
-  }
-  mostrarReprodutorSpotify();
-}
-function loginSpotify() {
-  const playlist = 'https://open.spotify.com/playlist/16F6TQwQ1pZGtRn9s9zXpM';
-  const jan = window.open('https://accounts.spotify.com/login?continue=' + encodeURIComponent(playlist),
-    'login-spotify', 'width=520,height=720,noopener');
-  toast('Entre no Spotify na janela que abriu. Depois volte aqui e aperte "Já entrei".');
-  const vigia = setInterval(() => {
-    if (!jan || jan.closed) { clearInterval(vigia); }
-  }, 800);
-}
-function spotifyJaEntrei() {
-  try { localStorage.setItem('passagem_spotify_login', '1'); } catch (e) {}
-  cvSpotifyLogado = true;
-  mostrarReprodutorSpotify();
-  toast('Reprodutor do Spotify liberado. Aperte o play.');
-}
-function mostrarReprodutorSpotify() {
-  const box = document.getElementById('cv-spotify-box'); if (!box) return;
-  /* reprodutor direto do Spotify, sem API intermediária apagando a tela */
-  box.innerHTML = `<iframe title="Spotify" src="https://open.spotify.com/embed/playlist/16F6TQwQ1pZGtRn9s9zXpM?utm_source=generator" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" onload="this.dataset.ok='1'"></iframe>
-    <button type="button" class="ja" onclick="abrirSpotify(event)">Não carregou? Abrir e tocar no Spotify</button>`;
-  setTimeout(() => { const f = box.querySelector('iframe'); if (f && !f.dataset.ok) f.style.display = 'none'; }, 8000);
-}
-function criarCtrlSpotify() {
-  const box = document.getElementById('cv-spotify-box'); if (!box || spotifyCtrl) return;
-  const alvo = document.createElement('div'); box.replaceChildren(alvo);
-  window.SpotifyIframeApi.createController(alvo, {uri:SPOTIFY_PLAYLIST, width:'100%', height:176, theme:0}, ctrl => {
-    spotifyCtrl = ctrl;
-    ctrl.addListener('playback_update', e => {
-      cvTocando = !e.data.isPaused;
-      if (e.data.duration > 31000) cvSpotifyLogado = true; /* faixa inteira: conta conectada (sem login são só trechos de 30s) */
-      const b = document.getElementById('cv-play');
-      if (b) b.innerHTML = cvTocando
-        ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-    });
-  });
-}
-
-function abrirSpotify(e) {
-  if (e && e.target.closest && e.target.closest('button')) return; /* botões de controle não redirecionam */
-  const playlist = 'https://open.spotify.com/playlist/16F6TQwQ1pZGtRn9s9zXpM';
-  let jaFoiAoLogin = false;
-  try { jaFoiAoLogin = localStorage.getItem('passagem_spotify_login') === '1'; } catch (err) {}
-  if (cvSpotifyLogado || jaFoiAoLogin) {
-    window.open(playlist, '_blank', 'noopener'); /* já conectado: abre a página logada da playlist */
-  } else {
-    try { localStorage.setItem('passagem_spotify_login', '1'); } catch (err) {}
-    window.open('https://accounts.spotify.com/login?continue=' + encodeURIComponent(playlist), '_blank', 'noopener'); /* sem conexão: página de login, e depois cai na playlist */
-  }
-}
-
-function spotifyPlayPause() { if (spotifyCtrl) spotifyCtrl.togglePlay(); else toast('Spotify carregando… tente de novo em instantes.'); }
-function spotifyProxima() { if (spotifyCtrl) spotifyCtrl.nextTrack(); }
-function spotifyAnterior() { if (spotifyCtrl) spotifyCtrl.previousTrack(); }
-
-
 /* ---------- presença: quem está conectado agora ---------- */
 let pingTimer = null;
 async function pingPresenca() {
@@ -6500,7 +6414,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-21.1705-fecharsemupload1";
+var VERSAO_LOCAL="2026-12-22.1926-previsaoforamenu1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6761,6 +6675,33 @@ body:not(.out) aside{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba
    ao lado; categoria do card nao muda. Sem agrupar, sem banner duplicada. */
 .selo-urgente{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#F26D7D,#D92D20 55%,#9B1C1C);color:#fff;font:800 11px 'Public Sans',sans-serif;letter-spacing:.03em;border-radius:99px;padding:2px 10px;box-shadow:0 4px 12px rgba(217,45,32,.45),inset 0 1px 0 rgba(255,255,255,.45);white-space:nowrap}
 .feed-topo{flex-wrap:wrap}
+</style>
+<style id="card-previsao-fora-menu-2026-12-22">
+/* Chefe 22/12 19:25: card da previsao fora do menu, flutuante sobreposto
+   (position:fixed, fora do grid/fluxo: observacoes nao redimensionam),
+   recolhivel para nao cobrir a tela; frase + previsao. */
+#motiva.card-previsao-fora{position:fixed;left:18px;bottom:18px;z-index:45;width:232px;margin:0;border-radius:22px;border:1px solid rgba(255,255,255,.65);box-shadow:0 22px 48px -16px rgba(40,20,90,.55),inset 0 1px 0 rgba(255,255,255,.8);background:linear-gradient(160deg,rgba(255,255,255,.72),rgba(237,233,254,.55));backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6)}
+body.out #motiva.card-previsao-fora{display:none!important}
+#motiva.card-previsao-fora .cv-palco{height:184px;border-radius:22px 22px 0 0}
+#motiva.card-previsao-fora .cv-slide{padding:14px 16px}
+#motiva.card-previsao-fora .cv-slide b{font-size:15px}
+#motiva.card-previsao-fora .cv-slide p{font-size:13px;line-height:1.45}
+#motiva.card-previsao-fora .cv-tempo-conteudo{margin:0 8px 8px;padding:9px 12px 8px}
+#motiva.card-previsao-fora .cv-tempo-conteudo .temp{font-size:34px}
+#motiva.card-previsao-fora .cv-tempo-conteudo .cond{font-size:13.5px}
+#motiva.card-previsao-fora .cv-tempo-conteudo .det{font-size:11.5px;line-height:1.45}
+#motiva.card-previsao-fora .cv-dots{position:absolute;right:10px;bottom:8px;margin:0;z-index:6;background:rgba(255,255,255,.85);padding:5px 8px;border-radius:99px;box-shadow:0 6px 16px rgba(124,77,255,.22)}
+#motiva.card-previsao-fora .cv-motiva-conteudo{bottom:34px}
+.cv-recolher{position:absolute;top:8px;right:8px;z-index:7;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(27,20,64,.45);color:#fff;font:700 16px/1 'Public Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cv-recolher:hover{background:rgba(27,20,64,.65)}
+.cv-recolher:focus-visible,.cv-pilula:focus-visible{outline:3px solid #FFD166;outline-offset:2px}
+.cv-pilula{display:none;align-items:center;gap:8px;border:0;background:none;cursor:pointer;padding:11px 16px;color:#312E81;font:700 13.5px 'Public Sans',sans-serif;white-space:nowrap}
+.cv-pilula svg{width:18px;height:18px;color:#B45309;flex:none}
+#motiva.card-previsao-fora.recolhido{width:auto}
+#motiva.card-previsao-fora.recolhido .cv-palco,#motiva.card-previsao-fora.recolhido .cv-dots,#motiva.card-previsao-fora.recolhido .cv-recolher{display:none}
+#motiva.card-previsao-fora.recolhido .cv-pilula{display:flex}
+@media(max-width:640px){#motiva.card-previsao-fora{left:12px;bottom:12px;width:198px}#motiva.card-previsao-fora .cv-palco{height:164px}#motiva.card-previsao-fora .cv-tempo-conteudo .temp{font-size:30px}}
+@media print{#motiva.card-previsao-fora{display:none!important}}
 </style>
 </body>
 
