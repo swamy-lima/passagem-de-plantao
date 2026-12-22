@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.2003-divergencias1">
+<meta name="pdv-versao" content="2026-12-22.2020-divpfix1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1281,6 +1281,7 @@ const CAT = {
   manutencao:['Manutenção','#6B7C93','#7E93AD'], urgente:['Urgente','#D95763','#D96C7E']
 };
 const CAT0 = {...CAT};
+var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
 const TURNOS = ['Manhã','Tarde','Noturno'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -6212,8 +6213,7 @@ function normalizarExibicao(texto) {
 }
 window.normalizarExibicao = normalizarExibicao;
 
-var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false,
-  plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' };
+if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' };
 function divIdsSistema() {
   var s = {};
   DIVP.lista.forEach(function(d){ if (d.sistema && d.sistema.id) s[d.sistema.id] = 1; });
@@ -6728,7 +6728,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.2003-divergencias1";
+var VERSAO_LOCAL="2026-12-22.2020-divpfix1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
