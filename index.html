@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-23.0103-cabecalhovidro1">
+<meta name="pdv-versao" content="2026-12-23.0305-caixasangria1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -28,6 +28,11 @@
 .vel-ocup{position:relative;flex:none;display:flex;align-items:center;gap:7px;height:38px;padding:2px 10px 2px 6px;border-radius:14px;color:#3B2A6B;background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.4);box-shadow:0 8px 32px rgba(0,0,0,0.1)}
 .vel-ocup svg{width:44px;height:26px;flex:none;overflow:visible}
 .caixa-topo{flex:none;display:flex;flex-direction:column;justify-content:center;height:38px;padding:2px 12px;border-radius:14px;color:#14532D;background:rgba(220,252,231,.55);border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 32px rgba(0,0,0,.1);line-height:1.15}.caixa-topo b{font-size:15px;white-space:nowrap}.caixa-topo span{font-size:10.5px;opacity:.75;white-space:nowrap}@media(max-width:760px){.caixa-topo span{display:none}}
+/* Caixa sangria (23/12): pilula clicavel + modal movimentacoes */
+button.caixa-topo{cursor:pointer;font:inherit;text-align:left}button.caixa-topo:hover{filter:brightness(1.04)}button.caixa-topo:focus-visible{outline:3px solid #7C4DFF;outline-offset:2px}
+.cx-saldo{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}.cx-saldo div{flex:1;min-width:120px;background:#f3efff;border-radius:14px;padding:10px 12px}.cx-saldo b{display:block;font-size:18px}.cx-saldo span{font-size:11.5px;opacity:.75}
+.cx-hist{max-height:240px;overflow:auto;margin-top:14px}.cx-linha{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid #eee;font-size:13.5px}.cx-linha small{display:block;opacity:.7}.cx-sangria{color:#b91c1c;font-weight:700;white-space:nowrap}.cx-entrada{color:#15803d;font-weight:700;white-space:nowrap}
+
 .vel-txt{line-height:1.05;white-space:nowrap}.vel-txt b{font-size:12.5px}.vel-txt span{display:block;font-size:10.5px;color:#5B4A8A}
 @media(max-width:760px){.vel-txt span{display:none}.vel-ocup{padding-right:6px}}
 @media(max-width:640px){.vel-ocup{height:38px;padding-right:7px}}
@@ -1481,7 +1486,7 @@ const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', curre
 const dias = d => Math.max(0, Math.round((new Date(hoje()) - new Date(String(d).slice(0, 10))) / 864e5));
 const cat = c => CAT[c] || ['Outro', '#777'];
 let sessaoValidada = false; /* card previsao so nasce apos login validado pelo servidor (22/12 21:12) */
-let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaAutor:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, notasAberto:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
+let S = {turnos:[], itens:[], tipos:[], users:[], caixaMovs:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaAutor:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, notasAberto:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
 
 /* ---------- dados: API Supabase Edge (API_URL) ou modo demonstração ---------- */
 const KEY = 'passagem_demo'; let mem = null;
@@ -1501,6 +1506,9 @@ async function api(a, p = {}) {
     if (a === 'saveTurno') { d.turnos.push(p.turno); d.itens.push(...p.itens);
       (p.resolver || []).forEach(id => Object.assign(d.itens.find(x => x.id === id) || {}, {status:'resolvido', resolvido_em:p.turno.registrado_em, resolvido_por:p.turno.plantonista})); }
     if (a === 'addItem') d.itens.push(p.item);
+    d.caixaMovs = d.caixaMovs || [];
+    if (a === 'caixaMovimentacoes') return {ok:true, movimentacoes:d.caixaMovs};
+    if (a === 'addCaixaMovimentacao') { const m={id:'cx-'+uid(),tipo:p.movimentacao.tipo,valor:Number(p.movimentacao.valor),motivo:p.movimentacao.motivo,responsavel_login:(S.eu&&S.eu.login)||'swamy',responsavel_nome:(S.eu&&S.eu.nome)||'Swamy',data:hoje(),criado_em:new Date().toISOString()}; d.caixaMovs.unshift(m); sv(d); return {ok:true,id:m.id,movimentacao:m}; }
     d.auditorias = d.auditorias || [];
     if (a === 'saveAuditoria') { const ja = d.auditorias.some(x => x.data === p.auditoria.data); if (!ja) d.auditorias.push(p.auditoria); sv(d); return {ok:true, jaExistia:ja}; }
     if (a === 'listAuditorias') return {ok:true, auditorias:d.auditorias};
@@ -1560,9 +1568,9 @@ async function api(a, p = {}) {
 /* cache em memória: navegar não espera a API (TTL 60s, stale-while-revalidate) */
 let cacheAt = 0, carregando = null, assinatura = '';
 const TTL = 60000;
-function assinar() { let h = S.itens.length * 31 + S.turnos.length; for (const i of S.itens) h = (h * 33 + i.id.length + String(i.descricao || '').length * 7 + String(i.apto || '').length * 13 + (i.status === 'aberto' ? 7 : 13)) % 1e9; return h + ':' + S.users.length + ':' + S.tipos.length + ':' + (S.notaEm || '') + ':' + (S.nota ? S.nota.length : 0) + ':' + (S.layoutEm || '') + ':' + (S.fotoEm || '') + ':' + S.fotos.map(f => f.login + f.foto.length).join(','); }
+function assinar() { let h = S.itens.length * 31 + S.turnos.length; for (const i of S.itens) h = (h * 33 + i.id.length + String(i.descricao || '').length * 7 + String(i.apto || '').length * 13 + (i.status === 'aberto' ? 7 : 13)) % 1e9; return h + ':' + (S.caixaMovs||[]).length + ':' + (S.caixaMovs||[]).reduce((a,m)=>a+Number(m.valor||0),0) + ':' + S.users.length + ':' + S.tipos.length + ':' + (S.notaEm || '') + ':' + (S.nota ? S.nota.length : 0) + ':' + (S.layoutEm || '') + ':' + (S.fotoEm || '') + ':' + S.fotos.map(f => f.login + f.foto.length).join(','); }
 function aplicarDados(d) {
-  S.turnos = d.turnos || []; S.itens = d.itens || []; S.tipos = d.tipos || []; S.users = d.usuarios || []; if (d.eu) S.eu = d.eu;
+  S.turnos = d.turnos || []; S.caixaMovs = d.caixaMovimentacoes || d.caixaMovs || []; S.itens = d.itens || []; S.tipos = d.tipos || []; S.users = d.usuarios || []; if (d.eu) S.eu = d.eu;
   Object.keys(CAT).forEach(k => { if (!(k in CAT0)) delete CAT[k]; });
   S.tipos.forEach(t => CAT[t.id] = [t.nome, t.cor || '#6B46C1']);
   adotarNota(d);
@@ -1618,7 +1626,7 @@ function salvarCacheLocal(d) {
   try {
     if (!S.eu.login) return;
     localStorage.setItem(dadosChave(S.eu.login), JSON.stringify({em:Date.now(),
-      turnos:d.turnos || [], itens:d.itens || [], tipos:d.tipos || [], usuarios:d.usuarios || [],
+      turnos:d.turnos || [], caixaMovimentacoes:d.caixaMovimentacoes || [], itens:d.itens || [], tipos:d.tipos || [], usuarios:d.usuarios || [],
       nota:d.nota, nota_em:d.nota_em, nota_autor:d.nota_autor_nome || d.nota_autor || S.notaAutor || '', layout:d.layout, layout_em:d.layout_em, foto:d.foto, foto_em:d.foto_em, fotos:d.fotos, eu:S.eu}));
   } catch (e) {} /* quota cheia: ignora, o sistema segue sem cache local */
 }
@@ -2919,6 +2927,74 @@ if(typeof document!=='undefined'&&typeof window!=='undefined'&&!window.__pdvNoti
   document.addEventListener('visibilitychange',function(){if(document.hidden)_notifVistoAgora(true);});
 }
 
+/* ---------- Caixa: movimentações e sangria (23/12/2026) ----------
+   Saldo da gaveta = caixa da última passagem + entradas − sangrias
+   registradas depois dessa passagem. Nova passagem zera a base. */
+function caixaUltimoTurno(){let last=null;for(const t of S.turnos)if(!last||String(t.data+t.registrado_em)>String(last.data+last.registrado_em))last=t;return last;}
+function caixaResumo(){
+  const last=caixaUltimoTurno();const base=last?Number(last.caixa||0):0;
+  const corte=last?String(last.registrado_em||''):'';
+  let entradas=0,sangrias=0;
+  for(const m of (S.caixaMovs||[])){if(corte&&String(m.criado_em||'')<=corte)continue;
+    if(m.tipo==='entrada')entradas+=Number(m.valor||0);else if(m.tipo==='sangria')sangrias+=Number(m.valor||0);}
+  return {last,base,entradas,sangrias,saldo:base+entradas-sangrias};
+}
+function caixaTopoHtml(){
+  const r=caixaResumo();if(!r.last)return '';
+  return `<button type="button" class="caixa-topo" onclick="abrirCaixa()" title="Caixa na gaveta — toque para registrar sangria ou entrada" aria-label="Caixa ${brl(r.saldo)} na gaveta. Toque para movimentações e sangria"><b>Caixa ${brl(r.saldo)}</b><span>na gaveta · toque p/ sangria</span></button>`;
+}
+function fecharCaixa(){const m=document.getElementById('modal-caixa');if(m)m.remove();}
+function caixaHistHtml(){
+  const movs=S.caixaMovs||[];
+  if(!movs.length)return '<p class="hint">Nenhuma movimentação registrada ainda.</p>';
+  return movs.slice(0,50).map(m=>`<div class="cx-linha"><div>${m.tipo==='sangria'?'Sangria':'Entrada'} — ${esc(m.motivo||'')}<small>${esc(fmt(m.data))} · ${esc(m.responsavel_nome||m.responsavel_login||'')}</small></div><span class="${m.tipo==='sangria'?'cx-sangria':'cx-entrada'}">${m.tipo==='sangria'?'−':'+'} ${brl(m.valor)}</span></div>`).join('');
+}
+async function abrirCaixa(){
+  fecharCaixa();
+  const fundo=document.createElement('div');fundo.className='modal-fundo';fundo.id='modal-caixa';fundo.style.zIndex='86';
+  fundo.innerHTML=`<form class="modal-card" role="dialog" aria-modal="true" aria-label="Movimentações do caixa" onsubmit="salvarCaixaMov(event)">
+    <h3>Caixa — movimentações</h3><p class="meta">Registre a sangria (dinheiro que sai da gaveta) ou uma entrada. O saldo desconta na hora.</p>
+    <div id="cx-resumo"></div>
+    <div class="modal-grade">
+      <div><label for="cx-tipo">Tipo</label><select id="cx-tipo" name="tipo"><option value="sangria" selected>Sangria (saída)</option><option value="entrada">Entrada</option></select></div>
+      <div><label for="cx-valor">Valor (R$)</label><input id="cx-valor" name="valor" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" required></div>
+    </div>
+    <div style="margin-top:14px"><label for="cx-motivo">Motivo</label><input id="cx-motivo" name="motivo" type="text" maxlength="300" placeholder="Ex.: sangria para o cofre / gerente" required></div>
+    <p class="meta" style="margin-top:10px">Responsável: <b>${esc(S.eu.nome||S.eu.login||'')}</b> · Data: <b>${esc(fmt(hoje()))}</b> (registrado pelo servidor)</p>
+    <div class="modal-acoes"><button type="button" class="btn ghost" onclick="fecharCaixa()">Fechar</button><button type="submit" class="btn" id="cx-salvar">Registrar movimentação</button></div>
+    <h4 style="margin:18px 0 2px">Histórico</h4><div class="cx-hist" id="cx-hist"></div></form>`;
+  fundo.addEventListener('pointerdown',e=>{if(e.target===fundo)fecharCaixa();});
+  document.body.appendChild(fundo);
+  pintarCaixa();
+  try{const r=await api('caixaMovimentacoes');S.caixaMovs=r.movimentacoes||[];pintarCaixa();}catch(e){/* mantém o que veio no all */}
+  const v=document.getElementById('cx-valor');if(v)v.focus();
+}
+function pintarCaixa(){
+  const r=caixaResumo();const box=document.getElementById('cx-resumo');const hist=document.getElementById('cx-hist');
+  if(box)box.innerHTML=`<div class="cx-saldo"><div><b>${brl(r.saldo)}</b><span>Saldo na gaveta</span></div><div><b>${brl(r.base)}</b><span>Caixa última passagem</span></div><div><b>${brl(r.entradas)}</b><span>Entradas depois</span></div><div><b>− ${brl(r.sangrias)}</b><span>Sangrias depois</span></div></div>`;
+  if(hist)hist.innerHTML=caixaHistHtml();
+}
+let cxSalvando=false;
+async function salvarCaixaMov(ev){
+  ev.preventDefault();if(cxSalvando)return;cxSalvando=true;
+  const btn=document.getElementById('cx-salvar');if(btn)btn.disabled=true;
+  const tipo=document.getElementById('cx-tipo').value;
+  const valor=Number(document.getElementById('cx-valor').value);
+  const motivo=document.getElementById('cx-motivo').value.trim();
+  try{
+    if(!(valor>0))throw new Error('Informe um valor maior que zero.');
+    if(!motivo)throw new Error('Informe o motivo da movimentação.');
+    const r=await api('addCaixaMovimentacao',{idempotencyKey:'cx-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),movimentacao:{tipo,valor,motivo}});
+    if(r.movimentacao){S.caixaMovs=[r.movimentacao].concat(S.caixaMovs||[]);}
+    else{const l=await api('caixaMovimentacoes');S.caixaMovs=l.movimentacoes||[];}
+    tocarCache();pintarCaixa();
+    document.getElementById('cx-valor').value='';document.getElementById('cx-motivo').value='';
+    if(typeof confirmacao==='function')confirmacao((tipo==='sangria'?'Sangria':'Entrada')+' de '+brl(valor)+' registrada. Saldo na gaveta: '+brl(caixaResumo().saldo)+'.');
+    render(S.view);
+  }catch(e){if(typeof toast==='function')toast(e.message||'Não foi possível registrar.');}
+  finally{cxSalvando=false;const b=document.getElementById('cx-salvar');if(b)b.disabled=false;}
+}
+
 function painel() {
   setTimeout(function(){ carregarDivergencias(false); }, 60);
   const ab = feedAbertos(), reais = feedAbertosReais(), fixos = ab.length - reais.length;
@@ -2934,7 +3010,7 @@ function painel() {
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
-    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}${last?`<div class="caixa-topo" title="Caixa da última passagem"><b>Caixa ${brl(last.caixa)}</b><span>última passagem</span></div>`:''}${dataBrasiliaHtml()}
+    <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}${caixaTopoHtml()}${dataBrasiliaHtml()}
     <button type="button" class="refresh btn-ic" onclick="atualizar(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
     <button type="button" class="btn btn-ic" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)" aria-label="Sincronizar com planilha" title="Sincronizar com planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg></button>
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar btn-ic" onclick="abrirFecharDia()" aria-label="Fechar o dia" title="Fechar o dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/><path d="m15.5 16.5 2 2 3.5-3.5"/></svg></button>' : ''}
