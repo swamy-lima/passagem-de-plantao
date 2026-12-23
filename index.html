@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-23.0024-auditoria1">
+<meta name="pdv-versao" content="2026-12-23.0032-pacote3flutuantes1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1164,6 +1164,23 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 .feed-painel .head-tools .btn-ic.btn-whats{color:#128C4B}
 .feed-painel .head-tools .btn-ic.btn-fechar{color:#7C3AED}
 @media(max-width:640px){.feed-painel .head h2{font-size:18px}.feed-painel .search{flex:1 1 120px}}
+</style>
+<style id="pacote3-flutuantes-2026-12-23">
+/* Pacote 3: flutuantes nao prendem botao no fim da rolagem; seta visual 44px */
+body:not(.out) main{padding-bottom:calc(248px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:248px}
+@media(min-width:861px),(min-width:641px) and (max-width:1180px) and (orientation:portrait){
+ body:not(.out):not(.menu-expandido) aside .seta-menu,body.menu-expandido:not(.out) aside .seta-menu{width:44px!important;left:18px!important}
+ body.menu-expandido:not(.out) aside{padding-left:56px!important}
+}
+@media(max-width:640px){
+ body:not(.out) main{padding-bottom:calc(300px + env(safe-area-inset-bottom))!important}
+ #motiva.card-previsao-fora{width:min(198px,calc(100vw - 112px))!important}
+ .fab-novo{min-height:48px}.notas-fab,.notif-btn{min-width:52px;min-height:52px}
+}
+.fab-novo,.notas-fab,.notif-btn{bottom:calc(22px + env(safe-area-inset-bottom))}
+.notas-fab{bottom:calc(92px + env(safe-area-inset-bottom))}
+.notif-wrap{bottom:calc(160px + env(safe-area-inset-bottom))}
+@media(max-width:640px){.fab-novo{bottom:calc(16px + env(safe-area-inset-bottom))}.notas-fab{bottom:calc(84px + env(safe-area-inset-bottom))}.notif-wrap{bottom:calc(148px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body class="out">
@@ -3301,7 +3318,7 @@ async function cvFotoBuscarPool() {
 }
 function cvFotoCarregar(foto) {
   return new Promise((resolve, reject) => {
-    const img = new Image(); img.referrerPolicy = 'no-referrer';
+    const img = new Image(); img.referrerPolicy = 'no-referrer'; img.decoding = 'async'; img.fetchPriority = 'low';
     img.onload = () => resolve(img); img.onerror = reject; img.src = foto.src;
   });
 }
@@ -6759,7 +6776,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-23.0024-auditoria1";
+var VERSAO_LOCAL="2026-12-23.0032-pacote3flutuantes1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
