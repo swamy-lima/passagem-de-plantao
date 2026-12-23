@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-23.0038-corteinferior1">
+<meta name="pdv-versao" content="2026-12-23.0103-cabecalhovidro1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1186,6 +1186,18 @@ body:not(.out):not([data-view="painel"]) main{padding-bottom:calc(248px + env(sa
 .notas-fab{bottom:calc(92px + env(safe-area-inset-bottom))}
 .notif-wrap{bottom:calc(160px + env(safe-area-inset-bottom))}
 @media(max-width:640px){.fab-novo{bottom:calc(16px + env(safe-area-inset-bottom))}.notas-fab{bottom:calc(84px + env(safe-area-inset-bottom))}.notif-wrap{bottom:calc(148px + env(safe-area-inset-bottom))}}
+</style>
+<style id="cabecalho-vidro-firme-2026-12-23">
+/* Chefe 23/12 01:03: titulo/busca colidiam com cards atras do vidro ao rolar.
+   Faixa do cabecalho ganha vidro firme proprio (fundo+blur+z-index), sem
+   mudar alturas/layout: observacao atras vira borrao, texto legivel. */
+.feed-painel .head{position:relative;z-index:8;padding:8px 12px;border-radius:18px;background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(243,240,255,.84));border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 10px 26px -12px rgba(40,20,90,.35);backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
+.feed-painel .feed-resumo{position:relative;z-index:8;background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(243,240,255,.86));backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
+.feed-painel .feed-chips{z-index:8;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.86) 78%,rgba(255,255,255,.55));backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6)}
+.feed-painel .search{background:rgba(255,255,255,.94)}
+@media(min-width:1081px){.feed-painel .feed-layout{margin-top:-139px}.feed-painel .feed-chips{top:139px}.feed-painel .feed-lista{padding-top:186px}.feed-painel:has(.maleiro-alerta) .feed-layout{margin-top:-193px}.feed-painel:has(.maleiro-alerta) .feed-chips{top:193px}.feed-painel:has(.maleiro-alerta) .feed-lista{padding-top:240px}}
+@media(prefers-reduced-transparency:reduce){.feed-painel .head,.feed-painel .feed-resumo,.feed-painel .feed-chips{background:rgba(255,255,255,.97);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.feed-painel .head,.feed-painel .feed-resumo,.feed-painel .feed-chips{background:rgba(255,255,255,.97)}}
 </style>
 </head>
 <body class="out">
@@ -6781,7 +6793,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-23.0038-corteinferior1";
+var VERSAO_LOCAL="2026-12-23.0103-cabecalhovidro1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
