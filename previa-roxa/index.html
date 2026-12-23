@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.2148-so-seta1">
+<meta name="pdv-versao" content="2026-12-22.2218-notasautor1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1445,7 +1445,7 @@ const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', curre
 const dias = d => Math.max(0, Math.round((new Date(hoje()) - new Date(String(d).slice(0, 10))) / 864e5));
 const cat = c => CAT[c] || ['Outro', '#777'];
 let sessaoValidada = false; /* card previsao so nasce apos login validado pelo servidor (22/12 21:12) */
-let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, notasAberto:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
+let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaAutor:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, notasAberto:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
 
 /* ---------- dados: API Supabase Edge (API_URL) ou modo demonstração ---------- */
 const KEY = 'passagem_demo'; let mem = null;
@@ -1489,7 +1489,7 @@ async function api(a, p = {}) {
     const loginDemo = (S.eu && S.eu.login) || 'swamy';
     if (a === 'saveNota') {
       const em = new Date().toISOString();
-      d.notas[loginDemo] = {texto:String(p.texto == null ? '' : p.texto).slice(0, 20000), atualizado_em:em};
+      d.notas[loginDemo] = {texto:String(p.texto == null ? '' : p.texto).slice(0, 20000), atualizado_em:em, autor:String(p.autor || '').slice(0, 80)};
       sv(d); return {ok:true, atualizado_em:em};
     }
     if (a === 'saveLayout') {
@@ -1510,7 +1510,7 @@ async function api(a, p = {}) {
     if (a === 'all') { const n = d.notas[loginDemo] || {}; const l = d.layouts[loginDemo] || {}; const f = d.fotos[loginDemo] || {};
       const fotos = d.usuarios.filter(u => d.fotos[u.login] && d.fotos[u.login].foto)
         .map(u => ({login:u.login, nome:u.nome, foto:d.fotos[u.login].foto}));
-      return {...d, nota:n.texto || '', nota_em:n.atualizado_em || '', layout:l.layout || '', layout_em:l.atualizado_em || '',
+      return {...d, nota:n.texto || '', nota_em:n.atualizado_em || '', nota_autor:n.autor || '', layout:l.layout || '', layout_em:l.atualizado_em || '',
         foto:f.foto || '', foto_em:f.atualizado_em || '', fotos:fotos}; }
     return {ok:true};
   }
@@ -1583,7 +1583,7 @@ function salvarCacheLocal(d) {
     if (!S.eu.login) return;
     localStorage.setItem(dadosChave(S.eu.login), JSON.stringify({em:Date.now(),
       turnos:d.turnos || [], itens:d.itens || [], tipos:d.tipos || [], usuarios:d.usuarios || [],
-      nota:d.nota, nota_em:d.nota_em, layout:d.layout, layout_em:d.layout_em, foto:d.foto, foto_em:d.foto_em, fotos:d.fotos, eu:S.eu}));
+      nota:d.nota, nota_em:d.nota_em, nota_autor:d.nota_autor || S.notaAutor || '', layout:d.layout, layout_em:d.layout_em, foto:d.foto, foto_em:d.foto_em, fotos:d.fotos, eu:S.eu}));
   } catch (e) {} /* quota cheia: ignora, o sistema segue sem cache local */
 }
 function lerCacheLocal(login) {
@@ -1875,9 +1875,14 @@ let notaTimer = null, notaEnviando = false, notaStatusTxt = '';
 const notaMem = {}; /* reserva se o localStorage estiver indisponível */
 const notaLogin = () => (S.eu && S.eu.login) || '';
 const notaChave = () => 'passagem_rascunho_' + notaLogin();
-function statusNota(t) { notaStatusTxt = t; const st = $('#nota-status'); if (st) st.textContent = t; }
+function statusNota(t) { notaStatusTxt = t; const st = $('#nota-status'); if (st) st.textContent = t; mostrarAutorNota(); }
+/* Identificação de quem inseriu (Chefe 22/12/2026): só o autor, nada mais muda.
+   Nota antiga sem autor gravado: "sem identificação", sem quebrar. */
+const notaAutorAtual = () => String((S.eu && (S.eu.nome || S.eu.login)) || '').trim();
+function notaAutorTxt() { return lerNota() ? ('Inserido por ' + (S.notaAutor || 'sem identificação')) : ''; }
+function mostrarAutorNota() { const el = $('#nota-autor'); if (el) el.textContent = notaAutorTxt(); }
 function backupNota(texto, em) {
-  const reg = {texto:String(texto == null ? '' : texto), em:em || Date.now()};
+  const reg = {texto:String(texto == null ? '' : texto), em:em || Date.now(), autor:String(S.notaAutor || '')};
   notaMem[notaLogin()] = reg;
   try { localStorage.setItem(notaChave(), JSON.stringify(reg)); } catch (e) {}
 }
@@ -1912,7 +1917,7 @@ async function sincronizarNota() {
   notaEnviando = true;
   const enviado = S.nota;
   try {
-    const j = await api('saveNota', {texto:enviado});
+    const j = await api('saveNota', {texto:enviado, autor:S.notaAutor || ''});
     if (j && j.atualizado_em) S.notaEm = j.atualizado_em;
     if (S.nota === enviado) {
       S.notaPendente = false;
@@ -1931,20 +1936,23 @@ function adotarNota(d) {
   if (d.nota === undefined) { /* back antigo, ainda sem a aba Notas */
     if (S.nota === null || S.nota === undefined) {
       S.nota = backup ? backup.texto : (antiga || '');
+      S.notaAutor = (backup && backup.autor) || '';
       if (antiga && !backup) { backupNota(S.nota); apagarNotaAntiga(); }
       if (S.nota) { S.notaPendente = true; statusNota('Salvo neste computador'); agendarSyncNota(900); }
     }
     return;
   }
-  const servidor = String(d.nota || ''), servidorEm = d.nota_em || '';
+  const servidor = String(d.nota || ''), servidorEm = d.nota_em || '', autorServidor = String(d.nota_autor || d.notaAutor || '');
   const emServidor = Date.parse(servidorEm) || 0;
   if ((S.notaPendente || digitando) && S.nota !== null && S.nota !== undefined && S.nota !== servidor) {
+    if (!S.notaAutor && backup && backup.texto === S.nota) S.notaAutor = backup.autor || '';
     apagarNotaAntiga(); /* edição local mais nova vence e sobe para a conta */
+    mostrarAutorNota();
     agendarSyncNota(300);
     return;
   }
   if (backup && backup.texto !== servidor && (!emServidor || (backup.em || 0) > emServidor)) {
-    S.nota = backup.texto; S.notaEm = servidorEm; S.notaPendente = true; /* editado offline / ainda não sincronizado */
+    S.nota = backup.texto; S.notaAutor = backup.autor || ''; S.notaEm = servidorEm; S.notaPendente = true; /* editado offline / ainda não sincronizado */
     apagarNotaAntiga();
     statusNota('Salvando…'); agendarSyncNota(300);
     return;
@@ -1952,18 +1960,18 @@ function adotarNota(d) {
   if (antiga) {
     apagarNotaAntiga();
     if (!servidor && !(backup && backup.texto)) {
-      S.nota = antiga; S.notaEm = servidorEm; S.notaPendente = true; /* migra o rascunho antigo para a conta */
+      S.nota = antiga; S.notaAutor = ''; S.notaEm = servidorEm; S.notaPendente = true; /* migra o rascunho antigo para a conta */
       backupNota(S.nota);
       statusNota('Salvando…'); agendarSyncNota(300);
       return;
     } /* servidor já tem texto: ele vence e a chave antiga some */
   }
-  S.nota = servidor; S.notaEm = servidorEm; S.notaPendente = false;
+  S.nota = servidor; S.notaAutor = autorServidor || ((backup && backup.texto === servidor && backup.autor) || ''); S.notaEm = servidorEm; S.notaPendente = false;
   backupNota(servidor, emServidor || Date.now());
   statusNota(servidor ? 'Salvo na sua conta' : '');
 }
 function salvarNota(el) {
-  S.nota = el.value; S.notaPendente = true;
+  S.nota = el.value; S.notaAutor = el.value ? notaAutorAtual() : ''; S.notaPendente = true;
   backupNota(S.nota); /* backup imediato a cada tecla, na chave do login */
   statusNota('Salvando…');
   agendarSyncNota(900);
@@ -1974,7 +1982,7 @@ async function limparNota() {
   if (!atual) { toast('O bloco de notas já está vazio.'); return; }
   if (!await confirmar('Limpar o bloco de notas? O rascunho será apagado.')) return;
   clearTimeout(notaTimer);
-  S.nota = ''; S.notaPendente = true;
+  S.nota = ''; S.notaAutor = ''; S.notaPendente = true;
   backupNota(''); apagarNotaAntiga();
   if (el) { el.value = ''; el.focus(); }
   statusNota('Rascunho limpo');
@@ -1983,7 +1991,7 @@ async function limparNota() {
 }
 function limparNotaMemoria() { /* sair/trocar de usuário: some da memória, backup e conta ficam */
   clearTimeout(notaTimer);
-  S.nota = null; S.notaEm = ''; S.notaPendente = false; notaStatusTxt = '';
+  S.nota = null; S.notaEm = ''; S.notaAutor = ''; S.notaPendente = false; notaStatusTxt = '';
 }
 if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('online', () => { if (S.notaPendente) agendarSyncNota(300); });
 if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('visibilitychange', () => { if (!document.hidden && S.notaPendente) agendarSyncNota(300); });
@@ -2389,12 +2397,11 @@ function orgCategoriaBase(i){
    gravar nem apagar nada no banco; categoria original intacta no
    historico/consulta. 7 dias exatos ainda e Encomenda; 8+ Maleiro.
    Resolvida sai da regra e do aviso na hora.
-   SO NO TURNO DIURNO (Chefe 21/12 03:53): regra e aviso valem das
-   07:00 as 18:59 de Brasilia (America/Sao_Paulo, independente do
-   aparelho); a noite nada acontece -- a encomenda fica em
-   Encomendas, sem banner, sem secao/contagem no sino e sem selo,
-   porque a noite e mais dificil entregar/guardar. As 07:00 a regra
-   volta no proximo render/sync, sem timer novo. */
+   MALEIRO SEMPRE (Chefe 22/12/2026 22:11): a encomenda >7 dias
+   fica no Maleiro dia e noite. So o AVISO (banner + secao/contagem
+   no sino) vale das 07:00 as 18:59 de Brasilia (America/Sao_Paulo,
+   independente do aparelho); a noite sem banner e sem aviso no
+   sino, mas o item continua no card Maleiro. Sem timer novo. */
 var _maleiroFmtHora=null;
 function turnoDiurnoBrasilia(agora){
   var d=agora?new Date(agora):new Date(), h;
@@ -2404,11 +2411,11 @@ function turnoDiurnoBrasilia(agora){
   }catch(e){ h=((d.getUTCHours()-3)%24+24)%24; }
   return h>=7&&h<19;
 }
-function encomendaParaMaleiro(i,agora){return !!i&&i.status==='aberto'&&dias(i.data)>7&&orgCategoriaBase(i)==='encomenda'&&turnoDiurnoBrasilia(agora);}
+function encomendaParaMaleiro(i){return !!i&&i.status==='aberto'&&dias(i.data)>7&&orgCategoriaBase(i)==='encomenda';}
 function orgCategoria(i){return encomendaParaMaleiro(i)?'maleiro':orgCategoriaBase(i);}
 function categoriaExibicao(i){return i&&i.status==='aberto'?orgCategoria(i):(i&&i.categoria==='importante'?'informacao':(i?i.categoria:''));}
 function encomendasMaleiro(){return (S.itens||[]).filter(function(i){return encomendaParaMaleiro(i);}).sort((a,b)=>dias(b.data)-dias(a.data)||String(a.data+a.criado_em).localeCompare(String(b.data+b.criado_em)));}
-function bannerEncomendasMaleiroHtml(){const lista=encomendasMaleiro();if(!lista.length)return'';const n=lista.length;return `<div class="maleiro-alerta" role="alert"><span>📦 <b>${n} ${n===1?'encomenda':'encomendas'} com mais de 7 dias ${n===1?'foi':'foram'} para o Maleiro</b> — plantonista de plantão, confira e guarde no maleiro.</span><button type="button" onclick="feedChip('maleiro')">Ver no Maleiro</button></div>`;}
+function bannerEncomendasMaleiroHtml(){if(!turnoDiurnoBrasilia())return'';const lista=encomendasMaleiro();if(!lista.length)return'';const n=lista.length;return `<div class="maleiro-alerta" role="alert"><span>📦 <b>${n} ${n===1?'encomenda':'encomendas'} com mais de 7 dias ${n===1?'foi':'foram'} para o Maleiro</b> — plantonista de plantão, confira e guarde no maleiro.</span><button type="button" onclick="feedChip('maleiro')">Ver no Maleiro</button></div>`;}
 /* Selo URGENTE por prazo/impacto (Chefe 21/12 04:03-04:04): nao troca
    de categoria, so poe o selo no card da propria categoria e sobe no
    topo dela. Sinais fortes valem sozinhos; medios somam. Resolvida e
@@ -2479,7 +2486,7 @@ function orgScore(i){
 var _orgLogSig='';
 function orgRegistrar(lista){
   try{
-    const mov=lista.filter(i=>orgCategoria(i)!==i.categoria).map(i=>({id:i.id,apto:i.apto||'',de:feedNome(i.categoria),para:feedNome(orgCategoria(i)),porque:encomendaParaMaleiro(i)?'encomenda aberta ha mais de 7 dias -> Maleiro (turno diurno)':'regra do organizador',plantonista:i.plantonista||''}));
+    const mov=lista.filter(i=>orgCategoria(i)!==i.categoria).map(i=>({id:i.id,apto:i.apto||'',de:feedNome(i.categoria),para:feedNome(orgCategoria(i)),porque:encomendaParaMaleiro(i)?'encomenda aberta ha mais de 7 dias -> Maleiro':'regra do organizador',plantonista:i.plantonista||''}));
     const sig=mov.map(m=>m.id+m.para).join(',')+'|'+lista.length;
     if(sig===_orgLogSig) return; _orgLogSig=sig;
     const log=JSON.parse(localStorage.getItem('organizador-log-v1')||'[]');
@@ -2823,7 +2830,7 @@ function sinoNotificacoesHtml(comNotas){
   /* Encomenda >7 dias no Maleiro avisa o plantonista de plantao no sino
      mesmo fora da janela offline e mesmo se ja vista: so some ao resolver.
      Sem duplicar quem ja esta na lista do periodo offline. */
-  var maleiro=(typeof encomendasMaleiro==='function')?encomendasMaleiro():[];
+  var maleiro=(turnoDiurnoBrasilia()&&typeof encomendasMaleiro==='function')?encomendasMaleiro():[];
   var idsOffline={}; lista.forEach(function(i){idsOffline[String(i.id)]=1;});
   var maleiroExtra=maleiro.filter(function(i){return !idsOffline[String(i.id)];});
   var total=n+maleiroExtra.length;
@@ -2841,7 +2848,7 @@ function sinoNotificacoesHtml(comNotas){
     ? '<div class="notif-secao">📦 Encomendas no Maleiro (+7 dias)</div>'+maleiroExtra.slice(0,30).map(function(i){return itemHtml(i,true);}).join('')
       +(maleiroExtra.length>30?'<div class="notif-vazio">E mais '+(maleiroExtra.length-30)+' encomendas no Maleiro.</div>':'')
     : '';
-  var itens=lista.slice(0,30).map(function(i){return itemHtml(i,encomendaParaMaleiro(i));}).join('');
+  var itens=lista.slice(0,30).map(function(i){return itemHtml(i,turnoDiurnoBrasilia()&&encomendaParaMaleiro(i));}).join('');
   var periodo=(j&&j.de<j.ate)?'Desde seu último login ('+_notifFmt(j.de)+') · só o período offline':'Só o período em que você estava offline';
   if(maleiro.length)periodo+=' · '+maleiro.length+' encomenda(s) +7 dias no Maleiro';
   var corpo=itensMaleiro
@@ -2912,7 +2919,7 @@ function painel() {
   </div></div>
   ${sinoNotificacoesHtml(pode('notas'))}
   ${pode('notas') ? `<button type="button" class="notas-fab" id="notas-fab" onclick="alternarNotas()" aria-label="Bloco de notas" aria-expanded="${S.notasAberto ? 'true' : 'false'}" title="Bloco de notas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18"/><path d="M10 8h5M10 12h5M10 16h3"/></svg></button>
-  <section class="notas-painel${S.notasAberto ? ' aberta' : ''}" id="notas-painel" aria-label="Bloco de notas"><div class="note-head"><span class="note-titulo"><span class="note-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18"/><path d="M10 8h5M10 12h5M10 16h3"/></svg></span><p class="lbl">Bloco de notas</p></span><span class="note-acoes"><button type="button" class="note-clear" onclick="limparNota()">Limpar</button><button type="button" class="note-clear" onclick="alternarNotas()" aria-label="Fechar bloco de notas">✕</button></span></div><textarea id="rascunho" placeholder="Escreva seu rascunho aqui…" aria-label="Bloco de notas para rascunho" oninput="salvarNota(this)">${esc(notaExibicao())}</textarea><div class="note-foot"><span>Acompanha seu login em qualquer computador. Só apaga ao apertar Limpar.</span><span id="nota-status">${esc(notaStatusTxt)}</span></div></section>` : ''}
+  <section class="notas-painel${S.notasAberto ? ' aberta' : ''}" id="notas-painel" aria-label="Bloco de notas"><div class="note-head"><span class="note-titulo"><span class="note-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z"/><path d="M6 3v18"/><path d="M10 8h5M10 12h5M10 16h3"/></svg></span><p class="lbl">Bloco de notas</p></span><span class="note-acoes"><button type="button" class="note-clear" onclick="limparNota()">Limpar</button><button type="button" class="note-clear" onclick="alternarNotas()" aria-label="Fechar bloco de notas">✕</button></span></div><textarea id="rascunho" placeholder="Escreva seu rascunho aqui…" aria-label="Bloco de notas para rascunho" oninput="salvarNota(this)">${esc(notaExibicao())}</textarea><div class="note-foot"><span>Acompanha seu login em qualquer computador. Só apaga ao apertar Limpar.</span><span id="nota-autor">${esc(notaAutorTxt())}</span><span id="nota-status">${esc(notaStatusTxt)}</span></div></section>` : ''}
   ${pode('passagem') ? '<button type="button" class="fab-novo" onclick="abrirNovoRegistro()" aria-label="Novo registro">+ Novo registro</button>' : ''}</div>`;
 }
 
@@ -6750,7 +6757,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.2148-so-seta1";
+var VERSAO_LOCAL="2026-12-22.2218-notasautor1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
