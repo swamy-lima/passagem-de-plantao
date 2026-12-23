@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.2028-cardposlogin1">
+<meta name="pdv-versao" content="2026-12-22.2112-cardsemlogin2">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1176,7 +1176,6 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 </aside>
 <main id="app"><form class="login" onsubmit="doLogin(event)"><div class="login-side"><span class="avatar">P</span><h2>Passagem de Plantão</h2><p class="hotel">Hotel Praia Ponta D'Areia</p><p>Bem-vindo de volta à recepção. A passagem fica no seu nome.</p></div><div class="login-form"><h2>Entrar</h2><p class="meta" style="margin-top:-8px">Entre com seu login e senha.</p><label for="lg">Login</label><input id="lg" autocapitalize="none" autocomplete="off" required><label for="sh" style="margin-top:14px">Senha</label><input id="sh" type="password" autocomplete="off" required><label class="login-cc"><input id="cc" type="checkbox"><span><b>Continuar conectado neste aparelho</b><small>Use só no seu aparelho. Quem abrir continua no seu nome.</small></span></label><button class="btn big" style="width:100%;margin-top:18px">Entrar</button><div class="login-credito"><small>Desenvolvido por</small><span class="logo-ss" aria-label="Swamy Soluções"><span class="mark">SS</span><span class="nome"><b>Swamy</b><span>Soluções</span></span></span></div></div></form></main><script>try{if(localStorage.getItem('continuar_conectado')==='1')document.getElementById('cc').checked=true}catch(e){}</script>
 </div>
-<div class="side-motiva card-previsao-fora" id="motiva" hidden></div>
 <div id="toast"></div>
 <script>
 const API_URL = 'https://ubdcwonaxtwlpdtdlrtd.supabase.co/functions/v1/passagem-api'; // OFICIAL 19/12: API Supabase Edge (produção), sem Apps Script
@@ -1292,6 +1291,7 @@ const fmt = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
 const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const dias = d => Math.max(0, Math.round((new Date(hoje()) - new Date(String(d).slice(0, 10))) / 864e5));
 const cat = c => CAT[c] || ['Outro', '#777'];
+let sessaoValidada = false; /* card previsao so nasce apos login validado pelo servidor (22/12 21:12) */
 let S = {turnos:[], itens:[], tipos:[], users:[], token:'', eu:{login:'', nome:'', perfil:''}, view:'painel', days:30, user:'', stage:[], tab:'itens', limite:100, nota:null, notaEm:'', notaPendente:false, layout:null, layoutEm:'', layoutPendente:false, editLayout:false, notasAberto:false, foto:'', fotoEm:'', fotoPendente:false, fotos:[], feed:{q:'', cat:''}, f:{q:'', cat:'', st:'aberto', de:'', ate:''}};
 
 /* ---------- dados: API Supabase Edge (API_URL) ou modo demonstração ---------- */
@@ -1363,8 +1363,9 @@ async function api(a, p = {}) {
   }
   const r = await fetch(API_URL, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action:a, token:S.token, ...p})});
   const j = await r.json().catch(() => ({ok:false, erro:'O servidor respondeu de um jeito inesperado. Tente de novo.'}));
-  if (j.auth) { S.token = ''; limparSessaoGuardada(); telaLogin('Sessão expirada. Entre novamente.'); throw new Error(j.erro); }
+  if (j.auth) { sessaoValidada = false; S.token = ''; limparSessaoGuardada(); telaLogin('Sessão expirada. Entre novamente.'); throw new Error(j.erro); }
   if (j.ok === false) throw new Error(j.erro);
+  if (S.token) sessaoValidada = true; /* servidor aceitou o token */
   return j;
 }
 /* cache em memória: navegar não espera a API (TTL 60s, stale-while-revalidate) */
@@ -1384,7 +1385,9 @@ function recarregar() {
   carregando = (async () => {
     const antes = assinatura;
     const d = await api('all');
+    sessaoValidada = true;
     aplicarDados(d);
+    if (typeof montarCardVivo === 'function') montarCardVivo();
     salvarCacheLocal(d);
     cacheAt = Date.now(); assinatura = assinar();
     return assinatura !== antes;
@@ -3211,15 +3214,22 @@ function fundoDaFrase(frase) {
   return FUNDOS_MOTIVA.amanhecer; /* começo, dia, coragem, caminho: amanhecer */
 }
 
-function cardVivoMostrar(mostrar) { /* Chefe 22/12 20:28: card so depois do login */
+function cardVivoRemover() { /* sair/expirar/login: card sai do DOM, timers param (22/12 21:12) */
+  clearTimeout(cvTimer); cvTimer = null;
+  if (typeof cvFotoTimer !== 'undefined') { clearInterval(cvFotoTimer); cvFotoTimer = null; }
+  cvPausado = false;
   const el = document.getElementById('motiva');
-  if (el) el.hidden = !mostrar;
+  if (el) el.remove();
+}
+function cardVivoMostrar(mostrar) { /* Chefe 22/12: card so depois do login validado */
+  if (!mostrar) { cardVivoRemover(); return; }
+  montarCardVivo();
 }
 function montarCardVivo() {
-  const el = document.getElementById('motiva');
-  if (!el) return;
-  if (!S.token || !S.eu.login || document.body.classList.contains('out')) { el.hidden = true; return; }
-  if (el.dataset.login === S.eu.login && el.children.length) { el.hidden = false; return; } /* já montado: não reinicia a cada tela */
+  if (!sessaoValidada || !S.token || !S.eu.login || document.body.classList.contains('out')) { cardVivoRemover(); return; }
+  let el = document.getElementById('motiva');
+  if (el && el.dataset.login === S.eu.login && el.children.length) { el.hidden = false; return; } /* já montado: não reinicia a cada tela */
+  if (!el) { el = document.createElement('div'); el.className = 'side-motiva card-previsao-fora'; el.id = 'motiva'; document.body.appendChild(el); }
   el.dataset.login = S.eu.login;
   const m = mensagemDoDia();
   el.innerHTML = `<button type="button" class="cv-recolher" onclick="cvAlternarRecolhido()" aria-label="Recolher card da previsão" title="Recolher">–</button>
@@ -3405,13 +3415,13 @@ async function doLogin(e) {
   await proximoFrame(); /* garante a pintura do feedback antes do trabalho pesado */
   try {
     const j = await api('login', {login:loginDigitado, senha:senhaDigitada});
-    S.token = j.token; S.eu = j.eu; cacheAt = 0; assinatura = '';
+    S.token = j.token; S.eu = j.eu; sessaoValidada = true; cacheAt = 0; assinatura = '';
     limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria();
     salvarSessaoGuardada(j.token, continuar); /* token so; senha nunca guardada */
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { if (typeof _notifSair === 'function') _notifSair(); aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; limparSessaoGuardada(); setMe(); telaLogin(); }
+function sair() { if (typeof _notifSair === 'function') _notifSair(); aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; sessaoValidada = false; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; limparSessaoGuardada(); setMe(); telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
@@ -5342,7 +5352,7 @@ window.salvarAuditoriaUnificada=async function(){
     }else{AuditoriaMod.marcarErro('Não foi possível salvar: '+e.message+' Confira a internet e tente de novo; o CSV continua disponível.');erroConfirmacao('Não foi possível salvar a auditoria.')}
   }
 };
-if (!API_URL) { S.token = 'demo'; S.eu = {login:'swamy', nome:'Swamy', perfil:'mestre', mestre:true, permissoes:PERMS_TODAS}; } else { S.token = tokenGuardado(); } /* continuar conectado: mesmo arquivo entra direto; arquivo novo pede login */
+if (!API_URL) { sessaoValidada = true; S.token = 'demo'; S.eu = {login:'swamy', nome:'Swamy', perfil:'mestre', mestre:true, permissoes:PERMS_TODAS}; } else { S.token = tokenGuardado(); } /* continuar conectado: mesmo arquivo entra direto; arquivo novo pede login */
 /*WA-INICIO*/
 /* ===== Imagem para o WhatsApp: relatório A4 da passagem em JPEG =====
    Gerada depois do fechamento do turno: UMA folha A4 (1240×1754) com
@@ -6736,7 +6746,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.2028-cardposlogin1";
+var VERSAO_LOCAL="2026-12-22.2112-cardsemlogin2";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -6842,6 +6852,14 @@ function verificar(forcar){
     var mudouEtag=!!etag&&!!etagBase&&etag!==etagBase;
     if(mudouVersao||mudouEtag){
       pendente=versaoRemota+"|"+etag;
+      /* login aberto em aba velha: recarrega 1x sozinho, sem esperar parar
+         (guarda pdv-auto-reload em sessionStorage, sem loop); se a pessoa
+         ja digitou login/senha, nao apaga a digitacao: aviso normal. */
+      if(document.body.classList.contains("out")){
+        var lg=document.getElementById("lg"), sh=document.getElementById("sh");
+        var digitou=(lg&&lg.value)||(sh&&sh.value);
+        if(!digitou)return recarregar(pendente,true);
+      }
       return tentarAtualizar();
     }
     return false;
