@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-23.0032-pacote3flutuantes1">
+<meta name="pdv-versao" content="2026-12-23.0038-corteinferior1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1167,13 +1167,18 @@ section.notas-painel.aberta{display:flex;animation:notas-glass-entra .3s cubic-b
 </style>
 <style id="pacote3-flutuantes-2026-12-23">
 /* Pacote 3: flutuantes nao prendem botao no fim da rolagem; seta visual 44px */
-body:not(.out) main{padding-bottom:calc(248px + env(safe-area-inset-bottom))!important;scroll-padding-bottom:248px}
+/* respiro DENTRO da lista rolavel: no main com overflow hidden ele cortava as observacoes */
+.feed-painel .feed-lista{padding-bottom:18px;scroll-padding-bottom:248px}
+.feed-painel .feed-masonry{margin-bottom:calc(230px + env(safe-area-inset-bottom))}
+body:not(.out):not([data-view="painel"]) main{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 @media(min-width:861px),(min-width:641px) and (max-width:1180px) and (orientation:portrait){
  body:not(.out):not(.menu-expandido) aside .seta-menu,body.menu-expandido:not(.out) aside .seta-menu{width:44px!important;left:18px!important}
  body.menu-expandido:not(.out) aside{padding-left:56px!important}
 }
 @media(max-width:640px){
- body:not(.out) main{padding-bottom:calc(300px + env(safe-area-inset-bottom))!important}
+ .feed-painel .feed-lista{scroll-padding-bottom:300px}
+ .feed-painel .feed-masonry{margin-bottom:calc(282px + env(safe-area-inset-bottom))}
+ body:not(.out):not([data-view="painel"]) main{padding-bottom:calc(300px + env(safe-area-inset-bottom))}
  #motiva.card-previsao-fora{width:min(198px,calc(100vw - 112px))!important}
  .fab-novo{min-height:48px}.notas-fab,.notif-btn{min-width:52px;min-height:52px}
 }
@@ -6776,7 +6781,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-23.0032-pacote3flutuantes1";
+var VERSAO_LOCAL="2026-12-23.0038-corteinferior1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
