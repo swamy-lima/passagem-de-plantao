@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.2136-divsuave1">
+<meta name="pdv-versao" content="2026-12-22.2148-so-seta1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6750,7 +6750,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.2136-divsuave1";
+var VERSAO_LOCAL="2026-12-22.2148-so-seta1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -7123,6 +7123,24 @@ body.out #motiva.card-previsao-fora,#motiva.card-previsao-fora[hidden]{display:n
 .feed-item .feed-desc{font-size:14.5px;line-height:1.5}
 @media(max-width:900px){.feed-item .feed-desc{font-size:14.5px;line-height:1.5}}
 .div-item .div-lado{font-size:14.5px;line-height:1.5}
+</style>
+<style id="so-seta-2026-12-22">
+/* Chefe 22/12 21:48: somente a seta flutuante, sem barra/faixa lateral.
+   Fechado: nada ocupa a lateral. Aberto (hover/toque): painel de vidro
+   roxo suave desliza com cubic-bezier, sem empurrar as observacoes. */
+body:not(.out) .shell{grid-template-columns:0 minmax(0,1fr)!important}
+body:not(.out) aside{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;overflow:visible!important}
+body:not(.out):not(.menu-expandido) aside>*:not(.seta-menu){display:none!important}
+body.out .seta-menu{display:none!important}
+body:not(.out) aside .seta-menu{display:flex!important;align-items:center;justify-content:center;position:fixed;left:8px;top:50%;transform:translateY(-50%);width:34px;height:56px;margin:0;padding:0;z-index:96;border-radius:4px 16px 16px 4px;border:1px solid rgba(255,255,255,.55);background:linear-gradient(160deg,rgba(149,117,255,.88),rgba(104,58,230,.88));backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(80,40,180,.35);animation:none!important;transition:transform .34s cubic-bezier(.22,.9,.32,1),box-shadow .34s cubic-bezier(.22,.9,.32,1)}
+body:not(.out) aside .seta-menu:hover{transform:translateY(-50%) translateX(2px);box-shadow:0 10px 26px rgba(80,40,180,.45)}
+body:not(.out) aside .seta-menu:active{transform:translateY(-50%) scale(.96)}
+body:not(.out) aside .seta-menu svg{width:18px;height:18px;transition:transform .34s cubic-bezier(.22,.9,.32,1)}
+body.menu-expandido:not(.out) aside .seta-menu svg{transform:rotate(180deg)}
+body.menu-expandido:not(.out) aside{position:fixed;left:12px;top:12px;bottom:12px;width:min(252px,82vw);height:auto;z-index:94;padding:20px 16px 20px 52px!important;overflow-y:auto;scrollbar-width:thin;border-radius:26px;border:1px solid rgba(255,255,255,.6)!important;background:linear-gradient(165deg,rgba(255,255,255,.78),rgba(237,231,255,.66))!important;backdrop-filter:blur(18px) saturate(1.55);-webkit-backdrop-filter:blur(18px) saturate(1.55);box-shadow:0 24px 60px rgba(53,32,120,.28)!important;animation:so-seta-painel .38s cubic-bezier(.22,.9,.32,1)}
+@keyframes so-seta-painel{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:640px){body.menu-expandido:not(.out) aside{width:min(260px,80vw);left:8px;top:8px;bottom:8px}}
+@media(prefers-reduced-motion:reduce){body.menu-expandido:not(.out) aside{animation:none}body:not(.out) aside .seta-menu,body:not(.out) aside .seta-menu svg{transition:none}}
 </style>
 </body>
 
