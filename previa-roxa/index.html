@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.2112-cardsemlogin2">
+<meta name="pdv-versao" content="2026-12-22.2122-divhtmlfix1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1281,6 +1281,159 @@ const CAT = {
 };
 const CAT0 = {...CAT};
 var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
+/* Bloco divergencias+normalizar movido p/ script principal (22/12 21:22):
+   estava dentro da IIFE do menu seta, invisivel p/ render/login/busca. */
+/* ===== Conferir divergencia sistema x planilha (22/12/2026) =====
+   Ordem do Chefe: categoria diferente, Manter volta pro card, Dar baixa
+   resolve/descarta, harmonico com o layout. Salvaguardas: dois lados,
+   quem/quando no servidor, desfazer, reconhecido nao ressinaliza.
+   Item em divergencia sai do card original (nao duplica na tela/contagem);
+   so-planilha nao entra na contagem de abertos ate ser mantido. */
+
+/* Exibicao sem CAPS LOCK (ordem do Chefe 22/12/2026 20:08): so na tela,
+   reversivel; banco, WhatsApp e historico guardam o texto original.
+   Texto ja em caixa normal nao muda. Siglas/nomes conhecidos preservados. */
+var SIGLAS_EXIBICAO = { ISS:1, SW4:1, JBS:1, CPF:1, CNPJ:1, RG:1, UH:1, UHS:1,
+  TV:1, PIX:1, PDF:1, WhatsApp:1, ASSA:1, ABLOY:1 };
+var NOMES_EXIBICAO = { igor:"Igor", vinicius:"Vinicius", swamy:"Swamy",
+  ivanice:"Ivanice", vaner:"Vaner", evelyn:"Evelyn", evellyn:"Evellyn",
+  fernanda:"Fernanda", pamela:"Pamela", elilton:"Elilton", eli:"Eli",
+  nayana:"Nayana", rafaela:"Rafaela", roseane:"Roseane", gomes:"Gomes",
+  matheus:"Matheus", mateus:"Mateus", francisca:"Francisca", sergio:"Sergio",
+  guerlain:"Guerlain", girlandy:"Girlandy", suany:"Suany", richarles:"Richarles",
+  jorge:"Jorge", ribeiro:"Ribeiro", jose:"José", alcenir:"Alcenir",
+  leila:"Leila", isabela:"Isabela", william:"William", alessandra:"Alessandra",
+  fabio:"Fabio", "são":"São", luis:"Luís", maranhão:"Maranhão" };
+function normalizarExibicao(texto) {
+  var t = String(texto == null ? "" : texto);
+  var letras = t.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/g) || [];
+  if (letras.length < 8) return t;
+  var maiusculas = letras.filter(function(c){ return c === c.toUpperCase() && c !== c.toLowerCase(); }).length;
+  if (maiusculas / letras.length < 0.7) return t; /* ja esta em caixa normal/mista */
+  var baixo = t.toLowerCase().replace(/\b[a-zà-öø-ÿ0-9]+\b/g, function(palavra) {
+    var up = palavra.toUpperCase();
+    if (SIGLAS_EXIBICAO[up]) return up === "WHATSAPP" ? "WhatsApp" : up;
+    if (/^[a-z]{1,3}\d/.test(palavra)) return up; /* SW4 e codigos com numero */
+    if (NOMES_EXIBICAO[palavra]) return NOMES_EXIBICAO[palavra];
+    return palavra;
+  });
+  /* inicial maiuscula no comeco e apos . ! ? : ; e quebra de linha */
+  return baixo.replace(/(^|[.!?:;\n]\s*)([a-zà-öø-ÿ])/g, function(m, antes, letra) {
+    return antes + letra.toUpperCase();
+  });
+}
+window.normalizarExibicao = normalizarExibicao;
+
+if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' };
+function divIdsSistema() {
+  var s = {};
+  DIVP.lista.forEach(function(d){ if (d.sistema && d.sistema.id) s[d.sistema.id] = 1; });
+  return s;
+}
+async function carregarDivergencias(forcar) {
+  if (!API_URL || !S.token || DIVP.carregando) return;
+  var chave = S.eu.login + '|' + assinatura;
+  if (!forcar && DIVP.chave === chave) return;
+  DIVP.carregando = true;
+  try {
+    var r = await api('planilhaDivergencias', {});
+    var antes = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
+    DIVP.lista = r.divergencias || []; DIVP.hash = r.hash || '';
+    DIVP.podeDecidir = !!r.podeDecidir; DIVP.semSnapshot = !!r.semSnapshot;
+    DIVP.plantonista = r.plantonista || ''; DIVP.data = r.data || '';
+    DIVP.lidoEm = r.lidoEm || ''; DIVP.chave = chave;
+    var depois = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
+    if (S.view === 'painel' && antes !== depois) render('painel');
+  } catch (e) { /* sem leitura/API antiga: painel segue sem a categoria */ }
+  DIVP.carregando = false;
+}
+function divLadoHtml(titulo, i) {
+  if (!i) return '<div class="div-lado"><h5>' + titulo + '</h5><span class="vazio">não consta</span></div>';
+  return '<div class="div-lado"><h5>' + titulo + '</h5>'
+    + (i.apto ? '<b>Apto ' + esc(i.apto) + '</b> · ' : '') + esc(cat(i.categoria)[0])
+    + '<br>' + esc(i.descricao)
+    + '<div class="div-meta">' + esc(i.plantonista || '')
+    + (i.data ? ' · ' + fmt(i.data) : '') + (i.celula ? ' · célula ' + esc(i.celula) : '') + '</div></div>';
+}
+function divUrgenteHtml(d) {
+  if (!d.sistema) return '';
+  var item = S.itens.find(function(i){ return i.id === d.sistema.id; });
+  if (!item) return '';
+  var urg = orgUrgente(item);
+  return urg.urgente ? ' <span class="selo-urgente">⚠ URGENTE' +
+    (urg.motivos[0] ? ' · ' + esc(urg.motivos[0]) : '') + '</span>' : '';
+}
+function divergenciasHtml() {
+  if (!DIVP.lista.length) return '';
+  if (S.feed.cat && S.feed.cat !== 'divergencia') return '';
+  var q = S.feed.q.toLowerCase();
+  var lista = DIVP.lista.filter(function(d){
+    if (!q) return true;
+    var t = [d.sistema && d.sistema.descricao, d.planilha && d.planilha.descricao,
+      d.sistema && d.sistema.apto, d.planilha && d.planilha.apto].join(' ').toLowerCase();
+    return t.includes(q);
+  });
+  if (!lista.length) return '';
+  var rotulo = { so_planilha: '⇄ Só na planilha', so_sistema: '⇄ Só no sistema',
+    texto_diferente: '⇄ Texto diferente' };
+  var itens = lista.map(function(d, idx){
+    var acoes = DIVP.podeDecidir
+      ? '<div class="div-acoes">'
+        + '<button type="button" class="btn" onclick="decidirDivergencia(' + idx + ',\'manter\')">'
+        + (d.tipo === 'so_planilha' ? 'Manter — entra no sistema'
+          : d.tipo === 'so_sistema' ? 'Manter — ainda está pendente'
+          : 'Manter — fica o texto do sistema') + '</button>'
+        + '<button type="button" class="btn ghost" onclick="decidirDivergencia(' + idx + ',\'baixa\')">'
+        + (d.tipo === 'so_planilha' ? 'Dar baixa — descartar'
+          : 'Dar baixa — já foi resolvida') + '</button></div>'
+      : '<div class="div-meta">Aguardando o Admin conferir — você vê o alerta, a decisão é dele.</div>';
+    return '<article class="div-item"><span class="div-selo">' + rotulo[d.tipo] + '</span>'
+      + divUrgenteHtml(d)
+      + '<div class="div-lados">' + divLadoHtml('No sistema', d.sistema)
+      + divLadoHtml('Na planilha', d.planilha) + '</div>' + acoes + '</article>';
+  }).join('');
+  return '<section class="feed-grupo div-grupo" aria-label="Conferir divergência">'
+    + '<h3 class="feed-grupo-head" style="--cat:#6F9A2F;--cat-fim:#93B84B;--cat-escuro:#4C6B1E">'
+    + '<span>⇄ Conferir divergência</span><span class="feed-grupo-cont">' + lista.length + '</span></h3>'
+    + '<p class="div-meta" style="margin:4px 2px 10px">Sistema × planilha'
+    + (DIVP.data ? ' de ' + fmt(DIVP.data) : '')
+    + (DIVP.plantonista ? ' · plantonista ' + esc(DIVP.plantonista) : '')
+    + (DIVP.lidoEm ? ' · lida em ' + esc(DIVP.lidoEm) : '')
+    + '. Nada sai nem entra sozinho: você decide item a item.</p>'
+    + itens + '</section>';
+}
+async function decidirDivergencia(idx, decisao) {
+  var d = DIVP.lista[idx]; if (!d) return;
+  var texto = decisao === 'manter'
+    ? (d.tipo === 'so_planilha' ? 'Manter: esta observação entra no sistema, no card dela. Confirmar?'
+      : d.tipo === 'so_sistema' ? 'Manter: continua pendente no sistema e não volta a alertar. Confirmar?'
+      : 'Manter: fica o texto do sistema e não volta a alertar. Confirmar?')
+    : (d.tipo === 'so_planilha' ? 'Dar baixa: descartar o que está só na planilha, sem lançar no sistema. Confirmar?'
+      : 'Dar baixa: marcar como resolvida no sistema (fica no histórico). Confirmar?');
+  if (!await confirmar(texto)) return;
+  try {
+    var r = await api('planilhaDecidir', { chave: d.chave, decisao: decisao, hash: DIVP.hash });
+    DIVP.chave = '';
+    await recarregar();
+    await carregarDivergencias(true);
+    render('painel');
+    if (r.sandbox) { toast('Sandbox developer: decisão simulada, nada gravado no oficial.'); return; }
+    toast(decisao === 'manter' ? 'Divergência mantida e registrada.' : 'Baixa registrada.', '',
+      { rotulo: 'Desfazer', fn: function(){ desfazerDivergencia(r.decisaoId); } });
+  } catch (e) { erroConfirmacao('Não decidiu: ' + e.message); }
+}
+async function desfazerDivergencia(decisaoId) {
+  try {
+    await api('planilhaDesfazer', { decisaoId: decisaoId });
+    DIVP.chave = '';
+    await recarregar();
+    await carregarDivergencias(true);
+    render('painel');
+    toast('Decisão desfeita: a divergência voltou para conferir.');
+  } catch (e) { erroConfirmacao('Não desfez: ' + e.message); }
+}
+window.decidirDivergencia = decidirDivergencia;
+window.desfazerDivergencia = desfazerDivergencia;
 const TURNOS = ['Manhã','Tarde','Noturno'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -6190,157 +6343,6 @@ async function abrirSyncPlanilha(btn) {
 }
 window.abrirSyncPlanilha = abrirSyncPlanilha;
 
-/* ===== Conferir divergencia sistema x planilha (22/12/2026) =====
-   Ordem do Chefe: categoria diferente, Manter volta pro card, Dar baixa
-   resolve/descarta, harmonico com o layout. Salvaguardas: dois lados,
-   quem/quando no servidor, desfazer, reconhecido nao ressinaliza.
-   Item em divergencia sai do card original (nao duplica na tela/contagem);
-   so-planilha nao entra na contagem de abertos ate ser mantido. */
-
-/* Exibicao sem CAPS LOCK (ordem do Chefe 22/12/2026 20:08): so na tela,
-   reversivel; banco, WhatsApp e historico guardam o texto original.
-   Texto ja em caixa normal nao muda. Siglas/nomes conhecidos preservados. */
-var SIGLAS_EXIBICAO = { ISS:1, SW4:1, JBS:1, CPF:1, CNPJ:1, RG:1, UH:1, UHS:1,
-  TV:1, PIX:1, PDF:1, WhatsApp:1, ASSA:1, ABLOY:1 };
-var NOMES_EXIBICAO = { igor:"Igor", vinicius:"Vinicius", swamy:"Swamy",
-  ivanice:"Ivanice", vaner:"Vaner", evelyn:"Evelyn", evellyn:"Evellyn",
-  fernanda:"Fernanda", pamela:"Pamela", elilton:"Elilton", eli:"Eli",
-  nayana:"Nayana", rafaela:"Rafaela", roseane:"Roseane", gomes:"Gomes",
-  matheus:"Matheus", mateus:"Mateus", francisca:"Francisca", sergio:"Sergio",
-  guerlain:"Guerlain", girlandy:"Girlandy", suany:"Suany", richarles:"Richarles",
-  jorge:"Jorge", ribeiro:"Ribeiro", jose:"José", alcenir:"Alcenir",
-  leila:"Leila", isabela:"Isabela", william:"William", alessandra:"Alessandra",
-  fabio:"Fabio", "são":"São", luis:"Luís", maranhão:"Maranhão" };
-function normalizarExibicao(texto) {
-  var t = String(texto == null ? "" : texto);
-  var letras = t.match(/[A-Za-zÀ-ÖØ-öø-ÿ]/g) || [];
-  if (letras.length < 8) return t;
-  var maiusculas = letras.filter(function(c){ return c === c.toUpperCase() && c !== c.toLowerCase(); }).length;
-  if (maiusculas / letras.length < 0.7) return t; /* ja esta em caixa normal/mista */
-  var baixo = t.toLowerCase().replace(/\b[a-zà-öø-ÿ0-9]+\b/g, function(palavra) {
-    var up = palavra.toUpperCase();
-    if (SIGLAS_EXIBICAO[up]) return up === "WHATSAPP" ? "WhatsApp" : up;
-    if (/^[a-z]{1,3}\d/.test(palavra)) return up; /* SW4 e codigos com numero */
-    if (NOMES_EXIBICAO[palavra]) return NOMES_EXIBICAO[palavra];
-    return palavra;
-  });
-  /* inicial maiuscula no comeco e apos . ! ? : ; e quebra de linha */
-  return baixo.replace(/(^|[.!?:;\n]\s*)([a-zà-öø-ÿ])/g, function(m, antes, letra) {
-    return antes + letra.toUpperCase();
-  });
-}
-window.normalizarExibicao = normalizarExibicao;
-
-if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' };
-function divIdsSistema() {
-  var s = {};
-  DIVP.lista.forEach(function(d){ if (d.sistema && d.sistema.id) s[d.sistema.id] = 1; });
-  return s;
-}
-async function carregarDivergencias(forcar) {
-  if (!API_URL || !S.token || DIVP.carregando) return;
-  var chave = S.eu.login + '|' + assinatura;
-  if (!forcar && DIVP.chave === chave) return;
-  DIVP.carregando = true;
-  try {
-    var r = await api('planilhaDivergencias', {});
-    var antes = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
-    DIVP.lista = r.divergencias || []; DIVP.hash = r.hash || '';
-    DIVP.podeDecidir = !!r.podeDecidir; DIVP.semSnapshot = !!r.semSnapshot;
-    DIVP.plantonista = r.plantonista || ''; DIVP.data = r.data || '';
-    DIVP.lidoEm = r.lidoEm || ''; DIVP.chave = chave;
-    var depois = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
-    if (S.view === 'painel' && antes !== depois) render('painel');
-  } catch (e) { /* sem leitura/API antiga: painel segue sem a categoria */ }
-  DIVP.carregando = false;
-}
-function divLadoHtml(titulo, i) {
-  if (!i) return '<div class="div-lado"><h5>' + titulo + '</h5><span class="vazio">não consta</span></div>';
-  return '<div class="div-lado"><h5>' + titulo + '</h5>'
-    + (i.apto ? '<b>Apto ' + esc(i.apto) + '</b> · ' : '') + esc(cat(i.categoria)[0])
-    + '<br>' + esc(i.descricao)
-    + '<div class="div-meta">' + esc(i.plantonista || '')
-    + (i.data ? ' · ' + fmt(i.data) : '') + (i.celula ? ' · célula ' + esc(i.celula) : '') + '</div></div>';
-}
-function divUrgenteHtml(d) {
-  if (!d.sistema) return '';
-  var item = S.itens.find(function(i){ return i.id === d.sistema.id; });
-  if (!item) return '';
-  var urg = orgUrgente(item);
-  return urg.urgente ? ' <span class="selo-urgente">⚠ URGENTE' +
-    (urg.motivos[0] ? ' · ' + esc(urg.motivos[0]) : '') + '</span>' : '';
-}
-function divergenciasHtml() {
-  if (!DIVP.lista.length) return '';
-  if (S.feed.cat && S.feed.cat !== 'divergencia') return '';
-  var q = S.feed.q.toLowerCase();
-  var lista = DIVP.lista.filter(function(d){
-    if (!q) return true;
-    var t = [d.sistema && d.sistema.descricao, d.planilha && d.planilha.descricao,
-      d.sistema && d.sistema.apto, d.planilha && d.planilha.apto].join(' ').toLowerCase();
-    return t.includes(q);
-  });
-  if (!lista.length) return '';
-  var rotulo = { so_planilha: '⇄ Só na planilha', so_sistema: '⇄ Só no sistema',
-    texto_diferente: '⇄ Texto diferente' };
-  var itens = lista.map(function(d, idx){
-    var acoes = DIVP.podeDecidir
-      ? '<div class="div-acoes">'
-        + '<button type="button" class="btn" onclick="decidirDivergencia(' + idx + ',\'manter\')">'
-        + (d.tipo === 'so_planilha' ? 'Manter — entra no sistema'
-          : d.tipo === 'so_sistema' ? 'Manter — ainda está pendente'
-          : 'Manter — fica o texto do sistema') + '</button>'
-        + '<button type="button" class="btn ghost" onclick="decidirDivergencia(' + idx + ',\'baixa\')">'
-        + (d.tipo === 'so_planilha' ? 'Dar baixa — descartar'
-          : 'Dar baixa — já foi resolvida') + '</button></div>'
-      : '<div class="div-meta">Aguardando o Admin conferir — você vê o alerta, a decisão é dele.</div>';
-    return '<article class="div-item"><span class="div-selo">' + rotulo[d.tipo] + '</span>'
-      + divUrgenteHtml(d)
-      + '<div class="div-lados">' + divLadoHtml('No sistema', d.sistema)
-      + divLadoHtml('Na planilha', d.planilha) + '</div>' + acoes + '</article>';
-  }).join('');
-  return '<section class="feed-grupo div-grupo" aria-label="Conferir divergência">'
-    + '<h3 class="feed-grupo-head" style="--cat:#6F9A2F;--cat-fim:#93B84B;--cat-escuro:#4C6B1E">'
-    + '<span>⇄ Conferir divergência</span><span class="feed-grupo-cont">' + lista.length + '</span></h3>'
-    + '<p class="div-meta" style="margin:4px 2px 10px">Sistema × planilha'
-    + (DIVP.data ? ' de ' + fmt(DIVP.data) : '')
-    + (DIVP.plantonista ? ' · plantonista ' + esc(DIVP.plantonista) : '')
-    + (DIVP.lidoEm ? ' · lida em ' + esc(DIVP.lidoEm) : '')
-    + '. Nada sai nem entra sozinho: você decide item a item.</p>'
-    + itens + '</section>';
-}
-async function decidirDivergencia(idx, decisao) {
-  var d = DIVP.lista[idx]; if (!d) return;
-  var texto = decisao === 'manter'
-    ? (d.tipo === 'so_planilha' ? 'Manter: esta observação entra no sistema, no card dela. Confirmar?'
-      : d.tipo === 'so_sistema' ? 'Manter: continua pendente no sistema e não volta a alertar. Confirmar?'
-      : 'Manter: fica o texto do sistema e não volta a alertar. Confirmar?')
-    : (d.tipo === 'so_planilha' ? 'Dar baixa: descartar o que está só na planilha, sem lançar no sistema. Confirmar?'
-      : 'Dar baixa: marcar como resolvida no sistema (fica no histórico). Confirmar?');
-  if (!await confirmar(texto)) return;
-  try {
-    var r = await api('planilhaDecidir', { chave: d.chave, decisao: decisao, hash: DIVP.hash });
-    DIVP.chave = '';
-    await recarregar();
-    await carregarDivergencias(true);
-    render('painel');
-    if (r.sandbox) { toast('Sandbox developer: decisão simulada, nada gravado no oficial.'); return; }
-    toast(decisao === 'manter' ? 'Divergência mantida e registrada.' : 'Baixa registrada.', '',
-      { rotulo: 'Desfazer', fn: function(){ desfazerDivergencia(r.decisaoId); } });
-  } catch (e) { erroConfirmacao('Não decidiu: ' + e.message); }
-}
-async function desfazerDivergencia(decisaoId) {
-  try {
-    await api('planilhaDesfazer', { decisaoId: decisaoId });
-    DIVP.chave = '';
-    await recarregar();
-    await carregarDivergencias(true);
-    render('painel');
-    toast('Decisão desfeita: a divergência voltou para conferir.');
-  } catch (e) { erroConfirmacao('Não desfez: ' + e.message); }
-}
-window.decidirDivergencia = decidirDivergencia;
-window.desfazerDivergencia = desfazerDivergencia;
 
 
 /* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
@@ -6746,7 +6748,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.2112-cardsemlogin2";
+var VERSAO_LOCAL="2026-12-22.2122-divhtmlfix1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
