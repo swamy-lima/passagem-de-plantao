@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-23.0305-caixasangria1">
+<meta name="pdv-versao" content="2026-12-23.0310-menurecolhe1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -6349,39 +6349,62 @@ if(aside&&!aside.querySelector('.seta-menu')){
   seta.title='Passe o mouse para ver os ícones';
   seta.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
   aside.insertBefore(seta,aside.firstChild);
-  var expansaoPorToque=false,timerDescanso=null,ultimoToque=0;
+  var timerFechar=null,ultimoToque=0,focoTeclado=false,suprimirFocoSeta=false;
   function aberto(){return document.body.classList.contains('menu-expandido');}
-  function cancelarDescanso(){if(timerDescanso){clearTimeout(timerDescanso);timerDescanso=null;}}
+  function cancelarFechar(){if(timerFechar){clearTimeout(timerFechar);timerFechar=null;}}
   function sincronizarSeta(){var a=aberto();
     seta.setAttribute('aria-expanded',a?'true':'false');
-    seta.setAttribute('aria-label',a?'Recolher menu':'Abrir menu: descanse o mouse ou toque para ver os ícones');
-    seta.title=a?'Recolher menu':'Descanse o mouse para ver os ícones';}
-  function abrir(){expandir();sincronizarSeta();}
-  function fechar(){cancelarDescanso();recolher();sincronizarSeta();}
+    seta.setAttribute('aria-label',a?'Recolher menu':'Abrir menu: passe o mouse ou toque');
+    seta.title=a?'Recolher menu':'Passe o mouse ou toque para abrir';}
+  function abrir(){cancelarFechar();expandir();sincronizarSeta();}
+  function fechar(){cancelarFechar();recolher();sincronizarSeta();
+    var a=document.activeElement;
+    if(a&&a!==seta&&aside.contains(a)&&a.blur)a.blur();} /* foco nao fica preso em item oculto */
+  function agendarFechar(ms,forcar){cancelarFechar();
+    timerFechar=setTimeout(function(){timerFechar=null;
+      if(!aberto())return;
+      if(forcar){fechar();return;}
+      if(aside.matches(':hover')||seta.matches(':hover'))return;
+      if(focoTeclado&&aside.contains(document.activeElement))return; /* navegando por teclado */
+      fechar();},ms);}
   sincronizarSeta();
-  /* automatico sem clique: mouse descansou um pouquinho sobre a seta -> abre;
-     saiu antes do descanso -> nao abre; mouse no painel -> fica; saiu -> recolhe */
   var mouseFino=function(){return window.matchMedia('(hover:hover) and (pointer:fine)').matches;};
-  seta.addEventListener('mouseenter',function(){if(!mouseFino())return;expansaoPorToque=false;cancelarDescanso();abrir();});
-  aside.addEventListener('mouseenter',function(){if(mouseFino())cancelarDescanso();});
-  seta.addEventListener('mouseleave',cancelarDescanso);
-  seta.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;
-    ultimoToque=Date.now();expansaoPorToque=true; /* toque: alterna na hora */
+  /* hover abre; sair do painel recolhe apos atraso curto (sem piscar na borda) */
+  seta.addEventListener('mouseenter',function(){
+    if(!mouseFino()||Date.now()-ultimoToque<700)return; /* hover sintetico pos-toque nao reabre */
+    abrir();});
+  aside.addEventListener('mouseenter',function(){if(mouseFino())cancelarFechar();});
+  aside.addEventListener('mouseleave',function(){
+    if(!mouseFino()||Date.now()-ultimoToque<700)return;
+    agendarFechar(250,false);});
+  /* toque alterna na hora; clique sintetico seguinte e ignorado */
+  seta.addEventListener('pointerdown',function(e){
+    focoTeclado=false;
+    if(e.pointerType==='mouse')return;
+    ultimoToque=Date.now();
     if(aberto())fechar();else abrir();});
-  aside.addEventListener('pointermove',function(e){if(e.pointerType==='mouse')expansaoPorToque=false;});
+  /* clique do mouse/teclado na seta alterna (hover abriu -> clique recolhe;
+     mouse continua sobre a seta sem novo mouseenter, nao reabre sozinho) */
   seta.addEventListener('click',function(e){e.stopPropagation();
-    if(e.pointerType==='mouse')return; /* mouse: hover abre, sair recolhe */
-    if(Date.now()-ultimoToque<700)return; /* clique sintetico do toque ja tratou */
+    if(Date.now()-ultimoToque<700)return;
     if(aberto())fechar();else abrir();});
-  seta.addEventListener('focus',function(){if(aberto())return;abrir();
-    var b=aside.querySelector('nav button:not([hidden])');if(b)b.focus({preventScroll:true});});
-  aside.addEventListener('mouseleave',function(){if(!mouseFino()||expansaoPorToque)return;cancelarDescanso();
-    timerDescanso=setTimeout(function(){timerDescanso=null;
-      if(!aside.matches(':hover')&&!aside.contains(document.activeElement))fechar();},200);}); /* tolerancia: nao pisca ao cruzar a borda */
-  aside.addEventListener('focusout',function(e){if(e.relatedTarget&&!aside.contains(e.relatedTarget)&&!aside.matches(':hover'))fechar();});
+  /* foco so abre vindo do teclado, sem roubar o foco para o 1o item */
+  seta.addEventListener('focus',function(){
+    if(suprimirFocoSeta){suprimirFocoSeta=false;return;}
+    if(focoTeclado)abrir();});
+  aside.addEventListener('focusout',function(e){
+    if(e.relatedTarget&&!aside.contains(e.relatedTarget)&&!aside.matches(':hover'))fechar();});
+  /* escolher item recolhe (atraso curto p/ feedback), mesmo com mouse dentro */
+  aside.addEventListener('click',function(e){
+    if(e.target.closest&&e.target.closest('nav button'))agendarFechar(120,true);});
+  /* clicar/tocar fora recolhe, qualquer ponteiro */
   document.addEventListener('pointerdown',function(e){
-    if(aberto()&&!aside.contains(e.target)&&e.pointerType!=='mouse')fechar();});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&aberto()&&!document.querySelector('.modal-fundo')){fechar();seta.focus({preventScroll:true});}});
+    focoTeclado=false;
+    if(aberto()&&!aside.contains(e.target))fechar();});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Tab')focoTeclado=true;
+    if(e.key==='Escape'&&aberto()&&!document.querySelector('.modal-fundo')){
+      fechar();suprimirFocoSeta=true;seta.focus({preventScroll:true});}});
   document.addEventListener('dragstart',function(){if(aberto())fechar();});
 }
 
@@ -6869,7 +6892,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-23.0103-cabecalhovidro1";
+var VERSAO_LOCAL="2026-12-23.0310-menurecolhe1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
