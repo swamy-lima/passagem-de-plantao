@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-22.2218-notasautor1">
+<meta name="pdv-versao" content="2026-12-23.0024-auditoria1">
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1436,11 +1436,13 @@ window.decidirDivergencia = decidirDivergencia;
 window.desfazerDivergencia = desfazerDivergencia;
 const TURNOS = ['Manhã','Tarde','Noturno'];
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const iso = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const hoje = () => iso(new Date());
-const fmt = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '';
+const fmt = d => { if (!d) return ''; const t = String(d);
+  if (t.includes('T')) { const dt = new Date(t); if (!isNaN(dt)) return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(dt).split('-').reverse().join('/'); }
+  return t.slice(0, 10).split('-').reverse().join('/'); };
 const brl = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const dias = d => Math.max(0, Math.round((new Date(hoje()) - new Date(String(d).slice(0, 10))) / 864e5));
 const cat = c => CAT[c] || ['Outro', '#777'];
@@ -1583,7 +1585,7 @@ function salvarCacheLocal(d) {
     if (!S.eu.login) return;
     localStorage.setItem(dadosChave(S.eu.login), JSON.stringify({em:Date.now(),
       turnos:d.turnos || [], itens:d.itens || [], tipos:d.tipos || [], usuarios:d.usuarios || [],
-      nota:d.nota, nota_em:d.nota_em, nota_autor:d.nota_autor || S.notaAutor || '', layout:d.layout, layout_em:d.layout_em, foto:d.foto, foto_em:d.foto_em, fotos:d.fotos, eu:S.eu}));
+      nota:d.nota, nota_em:d.nota_em, nota_autor:d.nota_autor_nome || d.nota_autor || S.notaAutor || '', layout:d.layout, layout_em:d.layout_em, foto:d.foto, foto_em:d.foto_em, fotos:d.fotos, eu:S.eu}));
   } catch (e) {} /* quota cheia: ignora, o sistema segue sem cache local */
 }
 function lerCacheLocal(login) {
@@ -1800,12 +1802,7 @@ function normalizarPerms(v, perfil) {
   let o = v;
   if (typeof o === 'string') { try { o = JSON.parse(o); } catch (e) { o = null; } }
   if (Array.isArray(o)) o = Object.fromEntries(o.map(k => [k, true]));
-  if (!o || typeof o !== 'object') {
-    const f = String(perfil || '').toLowerCase();
-    if (f === 'administrador' || f === 'admin') return {...PERMS_TODAS};
-    if (f === 'reservas') return {painel:true, passagem:false, resolver:false, consulta:true, auditoria:false, fecharDia:false, whatsapp:false, tarifas:true, gerencia:false, cadastros:false, notas:true};
-    return {...PERMS_PADRAO};
-  }
+  if (!o || typeof o !== 'object') return Object.fromEntries(PERMISSOES.map(([k]) => [k, false])); /* sem caixinhas = nenhuma área */
   return Object.fromEntries(PERMISSOES.map(([k]) => [k, o[k] === true]));
 }
 const permsDe = u => ehMestreUser(u) ? {...PERMS_TODAS} : normalizarPerms(u && u.permissoes, u && u.perfil);
@@ -1942,7 +1939,7 @@ function adotarNota(d) {
     }
     return;
   }
-  const servidor = String(d.nota || ''), servidorEm = d.nota_em || '', autorServidor = String(d.nota_autor || d.notaAutor || '');
+  const servidor = String(d.nota || ''), servidorEm = d.nota_em || '', autorServidor = String(d.nota_autor_nome || d.nota_autor || d.notaAutor || '');
   const emServidor = Date.parse(servidorEm) || 0;
   if ((S.notaPendente || digitando) && S.nota !== null && S.nota !== undefined && S.nota !== servidor) {
     if (!S.notaAutor && backup && backup.texto === S.nota) S.notaAutor = backup.autor || '';
@@ -2622,7 +2619,7 @@ function mensagemDoDia() {
   let h = 0; for (let i = 0; i < chave.length; i++) h = (h * 31 + chave.charCodeAt(i)) >>> 0;
   const hora = new Date().getHours();
   const saud = hora < 6 ? 'Boa madrugada' : hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
-  const nome = ((S.eu && S.eu.nome) || '').split(' ')[0];
+  const nome = ((S.eu && S.eu.nome) || '').trim();
   return { saudacao: saud + (nome ? ', ' + nome : '') + '!', texto: MENSAGENS_DIA[h % MENSAGENS_DIA.length] };
 }
 
@@ -3022,7 +3019,8 @@ async function salvarNovoRegistro(e, outro) {
     plantonista:S.eu.nome, criado_em:new Date().toISOString(), resolvido_em:'', resolvido_por:'', nota:''};
   const botoes = [$('#nr-salvar'), $('#nr-outro')]; botoes.forEach(b => { if (b) b.disabled = true; });
   try {
-    await api('addItem', {item});
+    const rAdd = await api('addItem', {item, idempotencyKey:item.id});
+    if (rAdd && rAdd.id) item.id = rAdd.id; /* id do servidor: Resolver acha o item */
     S.itens.push(item); tocarCache();
     if (!S.itens.some(i => i.id === item.id)) throw new Error('o registro não apareceu no feed');
     if (outro) {
@@ -3078,7 +3076,8 @@ async function enviar(e) {
   const t = {id:uid(), data:f.data.value, turno:f.turno.value, plantonista:f.plantonista.value.trim(), caixa:f.caixa.value || 0, auditoria:f.auditoria.value.trim(), equipamentos:f.equip.checked ? 'Conferido' : 'Não conferido', registrado_em:now};
   const itens = S.stage.map(s => ({...s, id:uid(), status:'aberto', data:t.data, turno:t.turno, plantonista:t.plantonista, criado_em:now, resolvido_em:'', resolvido_por:'', nota:''}));
   const resolver = [...f.querySelectorAll('.res:checked')].map(c => c.value);
-  try { await api('saveTurno', {turno:t, itens, resolver});
+  try { const rTurno = await api('saveTurno', {turno:t, itens, resolver});
+    if (rTurno && Array.isArray(rTurno.itensIds)) itens.forEach((it, ix) => { if (rTurno.itensIds[ix]) it.id = rTurno.itensIds[ix]; });
     S.turnos.push(t); S.itens.push(...itens);
     const ids = new Set(resolver);
     for (const i of S.itens) if (ids.has(i.id)) Object.assign(i, {status:'resolvido', resolvido_em:now, resolvido_por:t.plantonista});
@@ -3125,6 +3124,7 @@ function quem() { return S.eu.nome; }
 async function alternar(id) {
   if (!exigir('resolver', 'Resolver pendências')) return;
   const i = S.itens.find(x => x.id === id); let f;
+  if (!i) { await recarregar().catch(() => {}); if (S.view === 'painel') render('painel'); else lista(); toast('A lista foi atualizada. Toque de novo.'); return; }
   if (i.status === 'aberto') { const por = quem(); if (!por) return; f = {status:'resolvido', resolvido_em:new Date().toISOString(), resolvido_por:por}; }
   else f = {status:'aberto', resolvido_em:'', resolvido_por:''};
   try { await api('updateItem', {id, fields:f}); Object.assign(i, f); tocarCache();
@@ -3177,12 +3177,12 @@ function tipos() {
   <p class="meta">O novo tipo passa a aparecer na passagem, na consulta e nos gráficos do painel.</p></div>
   <div class="card"><h3>Tipos existentes</h3>${Object.keys(CAT).map(k => `<div class="chk"><span class="b" style="background:${CAT[k][1]}">${esc(CAT[k][0])}</span><div style="flex:1" class="meta">${uso(k)} registro(s)${k in CAT0 ? ' · padrão' : ''}</div>${k in CAT0 ? '' : `<button class="btn ghost del" onclick="delTipo('${k}')">Excluir</button>`}</div>`).join('')}</div>`;
 }
-const cardSenha = () => `<div class="card"><h3>Alterar minha senha</h3><div class="add" style="grid-template-columns:1fr 1fr auto"><div><label for="sa">Senha atual</label><input id="sa" type="password" autocomplete="current-password"></div><div><label for="sn">Nova senha (mínimo 4)</label><input id="sn" type="password" autocomplete="new-password"></div><button class="btn" onclick="trocaSenha()">Salvar</button></div></div>`;
+const cardSenha = () => `<div class="card"><h3>Alterar minha senha</h3><div class="add" style="grid-template-columns:1fr 1fr auto"><div><label for="sa">Senha atual</label><input id="sa" type="password" autocomplete="current-password"></div><div><label for="sn">Nova senha (8 a 64 caracteres)</label><input id="sn" type="password" autocomplete="new-password"></div><button class="btn" onclick="trocaSenha()">Salvar</button></div></div>`;
 async function addUser() {
   if (!podeCadastros() && !exigir('cadastros', 'Cadastros')) return;
   const nome = $('#un').value.trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()), login = $('#ul').value.trim().toLowerCase(), senha = $('#us').value;
   if (!nome || !/^[a-z0-9._-]{3,20}$/.test(login)) { toast('Informe o nome e um login de 3 a 20 letras minúsculas ou números.'); return; }
-  if (senha.length < 4) { toast('A senha precisa ter pelo menos 4 caracteres.'); return; }
+  if (senha.length < 8 || senha.length > 64) { toast('A senha precisa ter de 8 a 64 caracteres.'); return; }
   const permissoes = lerPerms('novo-perm');
   try { await api('saveUser', {user:{nome, login, senha, permissoes}}); S.users.push({id:'tmp-' + uid(), nome, login, perfil:'', permissoes}); tocarCache(); confirmacao('Usuário cadastrado com as permissões marcadas e conferido.'); render('tipos'); sincronizar('tipos'); } catch (e) { erroConfirmacao('Não foi possível cadastrar: ' + e.message); }
 }
@@ -3211,7 +3211,8 @@ async function delUser(id) {
 async function resetSenha(id) {
   const u = S.users.find(x => x.id === id);
   if (u && ehMestreUser(u)) { erroConfirmacao('A senha do Swamy só ele mesmo troca, em Alterar minha senha.'); return; }
-  const senha = await pedirTexto('Nova senha para este usuário (mínimo 4 caracteres):'); if (!senha) return;
+  const senha = await pedirTexto('Nova senha para este usuário (8 a 64 caracteres):'); if (!senha) return;
+  if (senha.length < 8 || senha.length > 64) { toast('A senha precisa ter de 8 a 64 caracteres.'); return; }
   try { await api('resetPass', {id, senha}); tocarCache(); confirmacao('Senha redefinida e conferida.'); } catch (e) { erroConfirmacao('Não foi possível redefinir: ' + e.message); }
 }
 async function trocaSenha() {
@@ -3583,7 +3584,7 @@ async function doLogin(e) {
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { if (typeof _notifSair === 'function') _notifSair(); aquecido = false; cacheAt = 0; assinatura = ''; limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; sessaoValidada = false; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; limparSessaoGuardada(); setMe(); telaLogin(); }
+function sair() { if (typeof _notifSair === 'function') _notifSair(); aquecido = false; cacheAt = 0; assinatura = ''; try { if (S.eu && S.eu.login) localStorage.removeItem(dadosChave(S.eu.login)); } catch (e) {} limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; sessaoValidada = false; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; limparSessaoGuardada(); setMe(); telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
@@ -3841,7 +3842,7 @@ function toDate(v){
 
 
 var dash=null,view={sev:"all",type:"",apt:"",q:""},vouch={};
-function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function showResults(impact,nApt,checked,ctx){
   dash={impact:impact,nApt:nApt,checked:checked,ctx:ctx||{}};
   view={sev:"all",type:"",apt:"",q:""};vouch=carregarVouch();carregarVouchPlanilha();
@@ -5186,7 +5187,8 @@ async function criarPendenciaDoAlerta(data, x, btn) {
     plantonista:S.eu.nome, criado_em:new Date().toISOString(), resolvido_em:'', resolvido_por:'', nota:''};
   if (btn) { btn.disabled = true; btn.textContent = 'Passando…'; }
   try {
-    await api('addItem', {item});
+    const rAdd2 = await api('addItem', {item, idempotencyKey:item.id});
+    if (rAdd2 && rAdd2.id) item.id = rAdd2.id;
     S.itens.push(item); tocarCache(); marcarPassado(chaveAlerta(data, x));
     if (btn) btn.textContent = 'Passado para o próximo turno ✓';
     if (S.itens.some(i => i.id === item.id)) confirmacao('Pendência criada para o próximo turno (' + cat(item.categoria)[0] + ').');
@@ -6757,7 +6759,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-22.2218-notasautor1";
+var VERSAO_LOCAL="2026-12-23.0024-auditoria1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
