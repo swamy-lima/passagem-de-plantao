@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-23.0310-menurecolhe1">
+<meta name="pdv-versao" content="2026-12-24.2040-sempiscarlogin1">
+<style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
+   Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
+   aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
+html.sessao-guardada body.out #app form.login{display:none!important}
+html.sessao-guardada body.out #app::before{content:"Entrando…";display:flex;align-items:center;justify-content:center;min-height:40vh;font:600 20px/1.4 system-ui,sans-serif;color:#3B2A6B}
+</style>
+<script>try{var _sg=(sessionStorage.getItem('tk_url')===location.href&&sessionStorage.getItem('tk'));if(!_sg){var _p=JSON.parse(localStorage.getItem('tk_persist')||'null');_sg=!!(_p&&_p.token&&_p.url===location.href)}if(_sg)document.documentElement.classList.add('sessao-guardada')}catch(e){}</script>
 <meta name="theme-color" content="#7C4DFF">
 <meta name="application-name" content="Passagem de Plantão">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1660,6 +1667,7 @@ function entrarPainel() { /* entra na hora: cache local do login ou esqueleto; '
   S.view = 'painel';
   document.querySelectorAll('nav button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === 'painel'));
   document.body.classList.remove('out');
+  document.documentElement.classList.remove('sessao-guardada');
   const login = S.eu.login || loginDoToken();
   if (login && typeof _notifEntrar === 'function') _notifEntrar(login); /* sino: janela offline congela neste login */
   const cache = login ? lerCacheLocal(login) : null;
@@ -3659,6 +3667,7 @@ function tokenGuardado() {
   return '';
 }
 function telaLogin(msg, loginDigitado) {
+  document.documentElement.classList.remove('sessao-guardada'); /* sessao expirou/falhou: login aparece */
   desligarObserverCards();
   cardVivoMostrar(false);
   document.body.classList.add('out');
@@ -6892,7 +6901,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-23.0310-menurecolhe1";
+var VERSAO_LOCAL="2026-12-24.2040-sempiscarlogin1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
