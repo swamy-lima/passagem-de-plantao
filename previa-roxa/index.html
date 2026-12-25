@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-24.2040-sempiscarlogin1">
+<meta name="pdv-versao" content="2026-12-24.2108-datascomemorativas1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -3003,6 +3003,92 @@ async function salvarCaixaMov(ev){
   finally{cxSalvando=false;const b=document.getElementById('cx-salvar');if(b)b.disabled=false;}
 }
 
+/*DC-INICIO*/
+/* Personalizacao sutil de datas comemorativas (aprovada pelo Chefe 24/12/2026):
+   acento fino de 3px sob o cabecalho + saudacao curta dentro do resumo.
+   Nada flutua, nenhum card muda de tamanho, cor de categoria intocada.
+   Dia comum: nada e renderizado, cabecalho exatamente como antes.
+   Data sempre pela hora de Brasilia (America/Sao_Paulo). */
+const DATAS_COMEMORATIVAS = {
+  natal:{saudacao:'<b>Feliz Natal</b> — bom plantão para toda a equipe.',acento:'linear-gradient(90deg,#1e7a46,#c9a227,#b03030)'},
+  anonovo:{saudacao:'<b>Feliz Ano Novo</b> — que o próximo plantão comece leve.',acento:'linear-gradient(90deg,#c9a227,#f3e2a7,#c9a227)'},
+  carnaval:{saudacao:'<b>Bom Carnaval</b> — recepção atenta, folia lá fora.',acento:'linear-gradient(90deg,#7b4fc9,#c94f8e,#e0a23c)'},
+  pascoa:{saudacao:'<b>Feliz Páscoa</b> — bom plantão para toda a equipe.',acento:'linear-gradient(90deg,#8fb8a8,#e6d7a8,#c9a0b4)'},
+  saojoao:{saudacao:'<b>Bom São João</b> — noite de festa na cidade, plantão firme aqui.',acento:'linear-gradient(90deg,#c95d2c,#e0a23c,#7a9a3c)'},
+  maes:{saudacao:'<b>Feliz Dia das Mães</b> — para as mães da equipe e hóspedes.',acento:'linear-gradient(90deg,#c97a9a,#e6c3d2)'},
+  pais:{saudacao:'<b>Feliz Dia dos Pais</b> — para os pais da equipe e hóspedes.',acento:'linear-gradient(90deg,#4f6f9a,#a8bfd6)'},
+  criancas:{saudacao:'<b>Feliz Dia das Crianças</b> — hotel cheio de famílias hoje.',acento:'linear-gradient(90deg,#e0a23c,#7ab8c9)'},
+  namorados:{saudacao:'<b>Feliz Dia dos Namorados</b> — noite especial para muitos hóspedes.',acento:'linear-gradient(90deg,#b03050,#e0a0b0)'},
+  independencia:{saudacao:'<b>7 de Setembro</b> — bom feriado e bom plantão.',acento:'linear-gradient(90deg,#1e7a46,#e6d7a8,#2c5f9a)'},
+  halloween:{saudacao:'<b>Noite de Halloween</b> — recepção de olho, sem susto.',acento:'linear-gradient(90deg,#3a2a5e,#c95d2c)'},
+  aniversario:{saudacao:'<b>Feliz aniversário</b> — hoje é dia de quem está de plantão.',acento:'linear-gradient(90deg,#c9a227,#7b4fc9)'}
+};
+function dcSerial(ano, mes, dia) { return Math.floor(Date.UTC(ano, mes - 1, dia) / 86400000); }
+function dcPascoa(ano) { /* Computus gregoriano: domingo de Pascoa */
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31);
+  const dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return {mes, dia};
+}
+function dcNesimoDomingo(ano, mes, n) {
+  const primeiro = new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay(); /* 0=domingo */
+  return 1 + ((7 - primeiro) % 7) + (n - 1) * 7;
+}
+function dcAniversarioHoje(eu, mes, dia) {
+  /* So aparece se a data existir no cadastro; hoje nao ha campo: regra inerte. */
+  if (!eu) return false;
+  const bruto = eu.nascimento || eu.aniversario || eu.data_nascimento || '';
+  const t = String(bruto).trim();
+  let m = t.match(/^(\d{4})-(\d{2})-(\d{2})/) || t.match(/^(\d{2})-(\d{2})$/);
+  if (m) { const mm = m.length === 4 ? +m[2] : +m[1], dd = m.length === 4 ? +m[3] : +m[2]; return mm === mes && dd === dia; }
+  m = t.match(/^(\d{2})\/(\d{2})(?:\/(\d{4}))?$/);
+  if (m) return +m[2] === mes && +m[1] === dia;
+  return false;
+}
+function dataComemorativaDe(ano, mes, dia, eu) {
+  if (dcAniversarioHoje(eu, mes, dia)) return 'aniversario';
+  const md = mes * 100 + dia;
+  if (md === 1224 || md === 1225) return 'natal';
+  if (md === 1231 || md === 101) return 'anonovo';
+  if (md === 623 || md === 624) return 'saojoao';
+  if (md === 1012) return 'criancas';
+  if (md === 612) return 'namorados';
+  if (md === 907) return 'independencia';
+  if (md === 1031) return 'halloween';
+  if (mes === 5 && dia === dcNesimoDomingo(ano, 5, 2)) return 'maes';
+  if (mes === 8 && dia === dcNesimoDomingo(ano, 8, 2)) return 'pais';
+  const pascoa = dcPascoa(ano);
+  const sPascoa = dcSerial(ano, pascoa.mes, pascoa.dia);
+  const sHoje = dcSerial(ano, mes, dia);
+  if (sHoje === sPascoa) return 'pascoa';
+  if (sHoje >= sPascoa - 50 && sHoje <= sPascoa - 47) return 'carnaval'; /* sabado a terca */
+  return null;
+}
+function dataComemorativaAtual() {
+  try {
+    const p = {};
+    new Intl.DateTimeFormat('en-CA', {timeZone:'America/Sao_Paulo', year:'numeric', month:'2-digit', day:'2-digit'})
+      .formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+    const chave = dataComemorativaDe(+p.year, +p.month, +p.day, (typeof S !== 'undefined' && S.eu) || null);
+    return chave ? DATAS_COMEMORATIVAS[chave] : null;
+  } catch (e) { return null; }
+}
+function dataComemorativaSaudacaoHtml() {
+  const d = dataComemorativaAtual();
+  return d ? '<span class="dc-saudacao">' + d.saudacao + '</span>' : '';
+}
+function dataComemorativaAcentoHtml() {
+  const d = dataComemorativaAtual();
+  return d ? '<div class="dc-acento" aria-hidden="true" style="background:' + d.acento + '"></div>' : '';
+}
+/*DC-FIM*/
+
 function painel() {
   setTimeout(function(){ carregarDivergencias(false); }, 60);
   const ab = feedAbertos(), reais = feedAbertosReais(), fixos = ab.length - reais.length;
@@ -3026,8 +3112,8 @@ function painel() {
 </div></div>
   <div class="feed-resumo"><span><b>${reais.length}</b> ${reais.length === 1 ? 'item em aberto' : 'itens em aberto'}</span>${fixos ? `<span>${fixos} ${fixos === 1 ? 'aviso fixo' : 'avisos fixos'}</span>` : ''}
     ${late ? `<span class="alerta">${late} parado${late > 1 ? 's' : ''} há 7 dias ou mais</span>` : '<span>Nada parado há 7 dias ou mais</span>'}
-    <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)}` : 'Nenhuma passagem registrada ainda'}</span></div>
-  ${bannerEncomendasMaleiroHtml()}
+    <span class="ultima">${last ? `Última passagem: ${esc(last.plantonista)} · ${esc(last.turno)} · ${fmt(last.data)}` : 'Nenhuma passagem registrada ainda'}</span>${dataComemorativaSaudacaoHtml()}</div>
+  ${dataComemorativaAcentoHtml()}${bannerEncomendasMaleiroHtml()}
   <div class="feed-layout"><div class="feed-col">
     <div class="feed-chips" role="group" aria-label="Filtrar por categoria">${chips.join('')}</div>
     <div class="feed-lista" id="feed-lista">${feedGruposHtml()}</div>
@@ -6901,7 +6987,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-24.2040-sempiscarlogin1";
+var VERSAO_LOCAL="2026-12-24.2108-datascomemorativas1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
@@ -7292,6 +7378,14 @@ body.menu-expandido:not(.out) aside{position:fixed;left:12px;top:12px;bottom:12p
 @keyframes so-seta-painel{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:640px){body.menu-expandido:not(.out) aside{width:min(260px,80vw);left:8px;top:8px;bottom:8px}}
 @media(prefers-reduced-motion:reduce){body.menu-expandido:not(.out) aside{animation:none}body:not(.out) aside .seta-menu,body:not(.out) aside .seta-menu svg{transition:none}}
+</style>
+<style id="datas-comemorativas-2026-12-24">
+/* Datas comemorativas sutis (Chefe 24/12/2026): saudacao dentro do resumo
+   (vidro do cabecalho, legivel) + acento fino de 3px logo abaixo.
+   Dia comum nada renderiza: layout identico ao de antes. */
+.feed-painel .dc-saudacao{flex-basis:100%;font-size:13.5px;color:#3a2a5e}
+.feed-painel .dc-saudacao b{font-weight:700}
+.feed-painel .dc-acento{height:3px;border-radius:999px;margin:0 2px 8px;flex:none}
 </style>
 </body>
 
