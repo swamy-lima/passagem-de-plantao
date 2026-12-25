@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-24.2108-datascomemorativas1">
+<meta name="pdv-versao" content="2026-12-25.0118-editardoiscliques1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -2551,7 +2551,7 @@ function feedItemHtml(i) {
     : d >= 7 ? `<span class="feed-idade i7">parado há ${d} dias</span>`
     : d >= 3 ? `<span class="feed-idade i3">há ${d} dias</span>` : '';
   const seloUrgente = urg.urgente ? `<span class="selo-urgente" title="Motivo: ${esc(urg.motivos.join(', '))}">⚠ URGENTE${urg.motivos[0] ? ' · ' + esc(urg.motivos[0]) : ''}</span>` : '';
-  return `<article class="feed-item${cls}" data-id="${esc(i.id)}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]};--cat-fim:${v[4]||v[0]}">
+  return `<article class="feed-item${cls}" data-id="${esc(i.id)}" title="${pode('passagem') ? 'Dois cliques para editar' : ''}" style="--cat:${v[0]};--cat-pastel:${v[1]};--cat-escuro:${v[2]};--cat-fim:${v[4]||v[0]}">
     <div class="feed-topo">${i.apto ? `<span class="feed-apto">Apto ${esc(i.apto)}</span>` : '<span class="feed-apto geral">Geral</span>'}${seloUrgente}</div>
     <div class="feed-desc">${esc(typeof normalizarExibicao === 'function' ? normalizarExibicao(i.descricao) : i.descricao)}</div>
     <div class="feed-rodape"><div class="feed-meta">${miniAvatarHtml(i.plantonista)}<span class="feed-autor-txt"><b>${esc(i.plantonista)}</b><span>${fmt(i.data).slice(0, 5)}${feedHora(i)} · <span class="turno">Turno ${esc(String(i.turno || '').toLowerCase())}</span></span></span>${idade}</div>
@@ -3241,6 +3241,78 @@ async function salvarNovoRegistro(e, outro) {
       : 'Erro ao salvar: ' + err.message);
   }
 }
+
+/* ---------- editar observação com 2 cliques (Chefe 25/12/2026) ---------- */
+function abrirEditarItem(id) {
+  if (!exigir('passagem', 'Criar/editar passagem')) return;
+  const i = S.itens.find(x => x.id === id);
+  if (!i) { toast('Observação não encontrada. Atualize a lista.'); return; }
+  fecharEditarItem();
+  const fundo = document.createElement('div');
+  fundo.className = 'modal-fundo'; fundo.id = 'modal-editar';
+  fundo.innerHTML = `<form class="modal-card" role="dialog" aria-modal="true" aria-label="Editar observação" onsubmit="salvarEditarItem(event,'${esc(i.id)}')">
+    <h3>Editar observação</h3>
+    <p class="meta">Registrada por ${esc(i.plantonista)} em ${fmt(i.data)} · Turno ${esc(String(i.turno || '').toLowerCase())}. Autor e data originais não mudam.</p>
+    <div class="modal-grade">
+      <div><label for="ed-ca">Categoria</label><select id="ed-ca">${Object.keys(CAT).map(k => `<option value="${k}" ${k === i.categoria ? 'selected' : ''}>${esc(CAT[k][0])}</option>`).join('')}</select></div>
+      <div><label for="ed-ap">Apto (se houver)</label><input id="ed-ap" inputmode="numeric" maxlength="4" value="${esc(i.apto || '')}" placeholder="212"></div>
+    </div>
+    <label for="ed-ds" style="margin-top:14px">Observação</label>
+    <textarea id="ed-ds" onkeydown="if(event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();salvarEditarItem(event,'${esc(i.id)}')}"></textarea>
+    <div class="modal-acoes">
+      <button type="button" class="btn ghost" onclick="fecharEditarItem()">Cancelar</button>
+      <button class="btn" id="ed-salvar">Salvar edição</button>
+    </div></form>`;
+  fundo.addEventListener('mousedown', e => { if (e.target === fundo) fecharEditarItem(); });
+  document.body.appendChild(fundo);
+  document.addEventListener('keydown', escEditarItem);
+  $('#ed-ds').value = i.descricao || '';
+  $('#ed-ds').focus();
+}
+function escEditarItem(e) { if (e.key === 'Escape') fecharEditarItem(); }
+function fecharEditarItem() {
+  const m = document.getElementById('modal-editar'); if (m) m.remove();
+  document.removeEventListener('keydown', escEditarItem);
+}
+async function salvarEditarItem(e, id) {
+  e.preventDefault();
+  const i = S.itens.find(x => x.id === id);
+  if (!i) { fecharEditarItem(); toast('Observação não encontrada. Atualize a lista.'); return; }
+  const ca = $('#ed-ca').value, ap = $('#ed-ap').value.trim(), ds = norm($('#ed-ds').value);
+  if (!ds) { toast('Escreva a observação antes de salvar.'); $('#ed-ds').focus(); return; }
+  if (ap && !/^\d{1,4}$/.test(ap)) { toast('Apto: digite só o número, como 212.'); $('#ed-ap').focus(); return; }
+  const f = {};
+  if (ca !== i.categoria) f.categoria = ca;
+  if (ap !== String(i.apto || '')) f.apto = ap;
+  if (ds !== i.descricao) f.descricao = ds;
+  if (!Object.keys(f).length) { fecharEditarItem(); return; }
+  if (S.itens.some(x => x.id !== id && x.status === 'aberto' && x.categoria === ca && String(x.apto || '') === ap && String(x.descricao).toLowerCase() === ds.toLowerCase())) {
+    toast('Já existe outra observação igual em aberto.'); return;
+  }
+  const btn = $('#ed-salvar'); if (btn) btn.disabled = true;
+  try {
+    await api('updateItem', {id, fields:f});
+    Object.assign(i, f); tocarCache();
+    fecharEditarItem();
+    if (S.view === 'painel') render('painel'); else if (S.view === 'consulta') lista();
+    confirmacao('Observação editada e conferida.');
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    erroConfirmacao('Não foi possível editar: ' + err.message);
+  }
+}
+/* 2 cliques/toques no card abrem a edição; botão/link/campo dentro do card, não.
+   Delegação única no document: sobrevive ao re-render do feed sem handler novo por card. */
+document.addEventListener('dblclick', e => {
+  if (e.target.closest('button,a,input,select,textarea,label,.modal-fundo')) return;
+  const card = e.target.closest('.feed-item[data-id]');
+  if (!card || card.classList.contains('div-item')) return;
+  if (!pode('passagem')) return;
+  e.preventDefault();
+  const sel = window.getSelection && window.getSelection();
+  if (sel && sel.removeAllRanges) sel.removeAllRanges();
+  abrirEditarItem(card.dataset.id);
+});
 
 /* ---------- nova passagem ---------- */
 function nova() {
@@ -6987,7 +7059,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-24.2108-datascomemorativas1";
+var VERSAO_LOCAL="2026-12-25.0118-editardoiscliques1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
