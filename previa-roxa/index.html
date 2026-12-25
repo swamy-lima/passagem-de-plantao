@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-25.0118-editardoiscliques1">
+<meta name="pdv-versao" content="2026-12-25.0159-urgenciamaleiropendencias1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -2477,8 +2477,15 @@ function orgHoraBrasilia(agora){
 function orgUrgente(i,agora){
   var motivos=[],pontos=0;
   if(!i||i.status!=='aberto') return {urgente:false,motivos:motivos,pontos:0};
+  /* Maleiro nao tem urgencia (Chefe 25/12/2026 01:59): objeto
+     esquecido/guardado, inclusive encomenda que virou Maleiro
+     por >7 dias. Nunca selo URGENTE nem sobe por urgencia. */
+  if(orgCategoria(i)==='maleiro') return {urgente:false,motivos:[],pontos:0};
   var t=' '+orgNorm(i.descricao)+' ', d=dias(i.data);
   var add=function(p,m){pontos+=p; if(motivos.indexOf(m)<0)motivos.push(m);};
+  /* Pendencia aberta ha mais de 2 dias ganha urgencia (Chefe
+     25/12/2026 01:59), sem trocar de categoria. */
+  if(orgCategoria(i)==='pendencia'&&d>2) add(100,'parada há '+d+' dias');
   /* Urgente financeiro (Chefe 21/12 04:06, apto 122): cobranca
      pendente (ex.: aguardando o setor responsavel) e o hospede JA
      SAIU / ja fez check-out = selo URGENTE na propria categoria,
@@ -2525,7 +2532,7 @@ function orgScore(i){
   let s=orgUrgente(i).pontos;
   if(/entrada antecipada/.test(t)) s+=25;
   if(/\bvale\b/.test(t)&&/checkout|saida|saiu/.test(t)) s+=30; else if(/\bvale\b/.test(t)) s-=10;
-  if(d>=7)s+=30; else if(d>=3)s+=15;
+  if(orgCategoria(i)!=='maleiro'){if(d>=7)s+=30; else if(d>=3)s+=15;}
   return s;
 }
 /* Sem agrupar e sem banner de duplicada (Chefe 21/12 04:05):
@@ -7059,7 +7066,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-25.0118-editardoiscliques1";
+var VERSAO_LOCAL="2026-12-25.0159-urgenciamaleiropendencias1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
