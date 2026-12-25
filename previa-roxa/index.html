@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-25.0242-listagemdia1">
+<meta name="pdv-versao" content="2026-12-25.0337-usocasaocupacao1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1248,7 +1248,7 @@ var REGRAS_CATALOGO = [
  {id:"titular-recente",titulo:"Entradas diferentes: titular é o check-in mais recente",efeito:"Com entradas diferentes no mesmo apartamento, só a conta do titular (entrada mais recente) é conferida; não soma com as outras.",texto:"Entradas diferentes no mesmo apartamento não somam: o titular da conta é quem fez check-in mais recente."},
  {id:"hos-nnn",titulo:"Caixa: \"Hós NNN\" é o apartamento",efeito:"No fechamento do caixa, \"Hós\" seguido de número é o número do apartamento; os valores são por hóspede.",texto:"No caixa, \"Hós NNN\" significa o apartamento NNN, e os valores são por hóspede."},
  {id:"faturado-voucher",titulo:"Faturado paga no fim e confere o voucher",efeito:"Faturado não é cobrado agora; entra na lista de vouchers para conferir e, se saiu no dia, é sinalizado.",texto:"\"Faturar/faturado/faturamento\" = não cobrar agora, paga no fim da estadia. Conferir o voucher anexo na reserva. Faturado que saiu no dia tem que ser sinalizado."},
- {id:"uso-casa",titulo:"Uso da casa nunca cobra",efeito:"Apartamento de uso da casa com qualquer cobrança vira divergência.",texto:"\"Uso da casa\" nunca pode ter cobrança."},
+ {id:"uso-casa",titulo:"Uso da casa nunca cobra",efeito:"Apartamento de uso da casa com qualquer cobrança vira divergência e não entra na conta da ocupação.",texto:"\"Uso da casa\" nunca pode ter cobrança. Na ocupação, uso da casa não conta: nem como ocupado, nem como livre."},
  {id:"pagamento-direto-caixa",titulo:"Pagamento direto exige lançamento no caixa",efeito:"Check-in do dia com pagamento direto precisa aparecer no caixa do dia.",texto:"Pagamento direto exige lançamento no caixa quando o check-in é no dia. \"Pagamento direto no check-out\" não exige."},
  {id:"caixa-checkins-data",titulo:"Caixa só confere check-ins da data",efeito:"A conferência do caixa olha só quem fez check-in na data do fechamento.",texto:"O caixa só é conferido para os check-ins da data do fechamento."},
  {id:"acima-consumo",titulo:"Acima do esperado pode ser consumo",efeito:"Valor acima do esperado não vira problema; só abaixo do esperado é divergência.",texto:"Valor acima do esperado pode ser consumo; só valor abaixo do esperado é problema."},
@@ -2696,7 +2696,7 @@ function ocupacaoNormalizar(a, fonte) {
   const n = v => (v == null || v === '' || !isFinite(Number(v))) ? null : Math.trunc(Number(v));
   const ocupados = n(t.ocupados != null ? t.ocupados : t.apartamentos);
   if (!a.data || ocupados == null) return null;
-  return { data: String(a.data).slice(0, 10), ocupados,
+  return { data: String(a.data).slice(0, 10), ocupados, usoCasa: n(t.uso_da_casa),
     livres: n(t.livres), total: n(t.total_uhs != null ? t.total_uhs : t.total),
     saindo: n(t.saindo_hoje), plantonista: a.plantonista || '', origem: a.origem || '',
     registrado_em: a.registrado_em || a.criado_em || '', fonte: fonte || '' };
@@ -2750,7 +2750,7 @@ function ocupacaoCardHtml() {
   if (!o) return '<section class="card feed-ocupacao"><p class="lbl">Ocupação do hotel</p>' +
     '<div class="ocup-linha">Sem listagem salva ainda. Total do hotel: <b>' + total + '</b> UHs.</div>' +
     '<div class="ocup-meta">Toque na ocupação no cabeçalho e insira a listagem do dia (Lista geral) no começo do plantão.</div></section>';
-  const livres = Math.max(0, total - o.ocupados);
+  const livres = Math.max(0, total - o.ocupados - (o.usoCasa || 0));
   const pct = Math.round(o.ocupados / total * 100);
   return '<section class="card feed-ocupacao"><p class="lbl">Ocupação do hotel</p>' +
     '<div class="ocup-topo"><span class="ocup-pct">' + pct + '%</span>' +
@@ -2758,6 +2758,7 @@ function ocupacaoCardHtml() {
     '<div class="ocup-barra"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
     '<div class="ocup-linha"><b>' + livres + '</b> livres' +
     (o.saindo != null ? ' · <b>' + o.saindo + '</b> saindo hoje (checkout ' + fmt(o.data) + ')' : '') + '</div>' +
+    (o.usoCasa > 0 ? '<div class="ocup-meta">uso da casa: ' + o.usoCasa + ' (fora da conta)</div>' : '') +
     '<div class="ocup-meta">Da ' + (o.origem === 'listagem' ? 'listagem do dia' : 'auditoria') + ' de ' + fmt(o.data) + (o.plantonista ? ' · ' + esc(o.plantonista) : '') +
     ' · total de ' + total + ' UHs (editável no Painel Developer &gt; Ocupação).</div></section>';
 }
@@ -2795,8 +2796,8 @@ async function lerUploadListagem(inp){
     const oc=await AuditoriaMod.lerListagemDia(f);
     if(!oc||oc.ocupados==null||!oc.apartamentos)throw new Error('não achei apartamentos ocupados nessa listagem. Confira se é a Lista geral do Silbeck, com texto selecionável.');
     _listagemLida=oc;
-    const total=totalUhs(),livres=Math.max(0,total-oc.ocupados),pct=Math.round(oc.ocupados/total*100);
-    if(st)st.innerHTML='Li <b>'+oc.apartamentos+' apartamento(s)</b>: ocupação <b>'+pct+'% · '+oc.ocupados+'/'+total+'</b> · '+livres+' livres'+(oc.saindo_hoje!=null?' · '+oc.saindo_hoje+' saindo hoje':'')+'. Toque em <b>Inserir ocupação</b>.';
+    const total=totalUhs(),livres=Math.max(0,total-oc.ocupados-(oc.uso_da_casa||0)),pct=Math.round(oc.ocupados/total*100);
+    if(st)st.innerHTML='Li <b>'+oc.apartamentos+' apartamento(s)</b>: ocupação <b>'+pct+'% · '+oc.ocupados+'/'+total+'</b> · '+livres+' livres'+(oc.uso_da_casa>0?' · uso da casa: '+oc.uso_da_casa+' (fora da conta)':'')+(oc.saindo_hoje!=null?' · '+oc.saindo_hoje+' saindo hoje':'')+'. Toque em <b>Inserir ocupação</b>.';
     if(btn)btn.disabled=false;
   }catch(e){if(st)st.textContent='Não consegui ler: '+(e&&e.message?e.message:e);}
 }
@@ -2804,14 +2805,14 @@ async function salvarUploadListagem(ev){
   ev.preventDefault();if(_listagemSalvando||!_listagemLida)return;_listagemSalvando=true;
   const btn=document.getElementById('ld-salvar');if(btn)btn.disabled=true;
   const oc=_listagemLida,total=totalUhs();
-  const dados={data:hoje(),ocupados:oc.ocupados,livres:Math.max(0,total-oc.ocupados),total_uhs:total,saindo_hoje:oc.saindo_hoje};
+  const dados={data:hoje(),ocupados:oc.ocupados,uso_da_casa:oc.uso_da_casa||0,livres:Math.max(0,total-oc.ocupados-(oc.uso_da_casa||0)),total_uhs:total,saindo_hoje:oc.saindo_hoje};
   try{
     const r=await api('saveOcupacaoListagem',{ocupacao:dados});
     ocupacaoAtualPublicada=(r&&r.ocupacao_atual)||Object.assign({},dados,{origem:'listagem',plantonista:(S.eu&&S.eu.nome)||'',registrado_em:new Date().toISOString()});
     if(!(r&&r.sandbox)){try{localStorage.setItem('ocupacao-listagem-v1',JSON.stringify(ocupacaoAtualPublicada));}catch(e){}}
     fecharUploadListagem();
     if(S.view==='painel')render('painel');
-    confirmacao((r&&r.sandbox?'Sandbox do developer: ocupação simulada, nada gravado no oficial. ':'Ocupação inserida da listagem do dia: ')+dados.ocupados+'/'+total+' ocupadas · '+dados.livres+' livres'+(dados.saindo_hoje!=null?' · '+dados.saindo_hoje+' saindo hoje':'')+'.');
+    confirmacao((r&&r.sandbox?'Sandbox do developer: ocupação simulada, nada gravado no oficial. ':'Ocupação inserida da listagem do dia: ')+dados.ocupados+'/'+total+' ocupadas · '+dados.livres+' livres'+(dados.uso_da_casa>0?' · uso da casa: '+dados.uso_da_casa+' (fora da conta)':'')+(dados.saindo_hoje!=null?' · '+dados.saindo_hoje+' saindo hoje':'')+'.');
   }catch(e){toast(e.message||'Não foi possível inserir a ocupação.');const b=document.getElementById('ld-salvar');if(b)b.disabled=false;}
   finally{_listagemSalvando=false;}
 }
@@ -2820,7 +2821,7 @@ function ocupacaoVelocimetroHtml(){
   if(!ocupacaoConfigTentou){ocupacaoConfigTentou=true;setTimeout(function(){carregarRegras();},60);}
   const total=totalUhs(), o=ocupacaoUltima();
   if(!o) return '<button type="button" class="vel-ocup" onclick="abrirUploadListagem()" title="Enviar listagem do dia" aria-label="Ocupação sem listagem salva ainda, total '+total+' UHs. Toque para enviar a listagem do dia"><svg width="44" height="26" viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/></svg><div class="vel-txt"><b>Ocupação —</b><span>—/'+total+' · sem listagem</span></div></button>';
-  const livres=Math.max(0,total-o.ocupados), pct=Math.min(100,Math.round(o.ocupados/total*100));
+  const livres=Math.max(0,total-o.ocupados-(o.usoCasa||0)), pct=Math.min(100,Math.round(o.ocupados/total*100));
   const ang=-90+pct*1.8, rad=ang*Math.PI/180, x=30+19*Math.sin(rad+Math.PI/2)*0+19*Math.cos((ang-90)*Math.PI/180), y=30+19*Math.sin((ang-90)*Math.PI/180);
   const arco=75.4*pct/100;
   let pulso='',selo='';
@@ -2829,7 +2830,7 @@ function ocupacaoVelocimetroHtml(){
     if(ant&&ant.ocupados!==o.ocupados){pulso=' pulso';const dif=o.ocupados-ant.ocupados;selo='<span class="vel-selo">'+(dif>0?'▲ +':'▼ ')+dif+' UHs · '+pct+'%</span>';}
     if(!ant||ant.ocupados!==o.ocupados) localStorage.setItem('ocupacao-vel-ultimo-v1',JSON.stringify({ocupados:o.ocupados,total:total,em:new Date().toISOString()}));
   }catch(e){}
-  return '<button type="button" class="vel-ocup'+pulso+'" onclick="abrirUploadListagem()" aria-label="Ocupação '+pct+'%, '+o.ocupados+' de '+total+' ocupadas, '+livres+' livres'+(o.saindo!=null?', '+o.saindo+' saindo hoje':'')+'. Toque para enviar a listagem do dia" title="Enviar listagem do dia">'+selo+
+  return '<button type="button" class="vel-ocup'+pulso+'" onclick="abrirUploadListagem()" aria-label="Ocupação '+pct+'%, '+o.ocupados+' de '+total+' ocupadas, '+livres+' livres'+(o.usoCasa>0?', uso da casa: '+o.usoCasa+' fora da conta':'')+(o.saindo!=null?', '+o.saindo+' saindo hoje':'')+'. Toque para enviar a listagem do dia" title="Enviar listagem do dia">'+selo+
   '<svg width="44" height="26" viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#7C4DFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+arco.toFixed(1)+' 75.4"/><line x1="30" y1="30" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#3B2A6B" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="30" r="3" fill="#3B2A6B"/></svg>'+
   '<div class="vel-txt"><b>Ocupação '+pct+'% · '+fmt(o.data).slice(0,5)+'</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+' · '+(o.origem==='listagem'?'listagem':'auditoria')+' '+fmt(o.data)+'</span></div></button>';
 }
@@ -4891,10 +4892,18 @@ function isoDia(d){return d?new Date(d.getTime()-d.getTimezoneOffset()*6e4).toIS
 /* Ocupação (19/12): conta livres/ocupados da listagem enviada na auditoria.
    Aceita seção "LIVRES: 101 102...", linhas "101 LIVRE / 102 OCUPADO" e
    resumo "Livres: 12 · Ocupados: 45 · Total: 57". Sem listagem, livres/total
-   ficam null — nunca inventa. Ocupados = aptos distintos da lista geral. */
+   ficam null — nunca inventa. Ocupados = aptos distintos da lista geral.
+   Uso da casa NÃO entra na conta (Chefe 25/12 03:37): nem ocupado, nem
+   livre (não está livre p/ vender). Apto com linha normal e linha uso da
+   casa conta como ocupado. Grafias via ehUsoCasa ("uso da casa"/"uso casa"). */
 function ocupacaoDaLista(){
-  var ocupadosMap={};recs.forEach(function(r){ocupadosMap[String(r.apt)]=1});
-  var ocupados=Object.keys(ocupadosMap).length;
+  var ocupadosMap={},casaMap={};
+  recs.forEach(function(r){
+    if(ehUsoCasa(norm(r.text||"")))casaMap[String(r.apt)]=1;
+    else ocupadosMap[String(r.apt)]=1;
+  });
+  Object.keys(ocupadosMap).forEach(function(a){delete casaMap[a]});
+  var ocupados=Object.keys(ocupadosMap).length,usoCasa=Object.keys(casaMap).length;
   var texto=qSlots.lista?qSlots.lista.text:"";
   var n=norm(texto);
   var livresMap={},ocupListMap={};
@@ -4916,20 +4925,20 @@ function ocupacaoDaLista(){
   }
   secao(/\b(livres|vagos|disponiveis)\s*[:\-]/);
   secao(/\b(ocupados|hospedados)\s*[:\-]/);
-  var livresList=Object.keys(livresMap).filter(function(a){return !ocupadosMap[a]});
+  var livresList=Object.keys(livresMap).filter(function(a){return !ocupadosMap[a]&&!casaMap[a]});
   /* total do hotel: 106 padrão (Chefe, 19/12) ou o publicado pelo developer;
-     livres = total - ocupados. A listagem não muda o total. */
+     livres = total - ocupados - uso da casa. A listagem não muda o total. */
   var total=totalUhs();
-  var livres=Math.max(0,total-ocupados);
+  var livres=Math.max(0,total-ocupados-usoCasa);
   /* saindo hoje: checkout na data da auditoria (mesma regra do selo Sai hoje) */
   var ref=lastSb?lastSb.date:cxDate,saindo=null;
   if(ref&&recs.length){
     var hojeUtc=Date.UTC(ref.getUTCFullYear(),ref.getUTCMonth(),ref.getUTCDate()),saiMap={};
-    recs.forEach(function(r){var a=analyse(r);if(a.ds.length>=2&&a.ds[1].getTime()<=hojeUtc)saiMap[String(r.apt)]=1});
+    recs.forEach(function(r){if(casaMap[String(r.apt)]&&!ocupadosMap[String(r.apt)])return;var a=analyse(r);if(a.ds.length>=2&&a.ds[1].getTime()<=hojeUtc)saiMap[String(r.apt)]=1});
     saindo=Object.keys(saiMap).length;
   }
-  return {ocupados:recs.length?ocupados:null,livres:recs.length?livres:null,total_uhs:total,saindo_hoje:saindo,
-    livres_lista:livresList,ocupados_lista:Object.keys(ocupListMap)};
+  return {ocupados:recs.length?ocupados:null,uso_da_casa:recs.length?usoCasa:null,livres:recs.length?livres:null,total_uhs:total,saindo_hoje:saindo,
+    livres_lista:livresList,ocupados_lista:Object.keys(ocupListMap),uso_casa_lista:Object.keys(casaMap)};
 }
 
 function payloadAuditoria(){
@@ -4939,7 +4948,7 @@ function payloadAuditoria(){
     totais:{apartamentos:dash?dash.nApt:0,divergencias:bad,alertas:issues.length-bad,
       diferenca:dash?dash.impact:0,checkins:(c.checkins||[]).length,faturados:(c.fat||[]).length,
       faturados_sairam:(c.fatOut||[]).length,uso_casa:(c.casa||[]).length,pagamento_direto:(c.direto||[]).length,
-      pagamentos_caixa:lastSb?lastSb.pays.length:0,fechamentos:lastSb?lastSb.folios.length:0,ocupados:oc.ocupados,livres:oc.livres,total_uhs:oc.total_uhs,saindo_hoje:oc.saindo_hoje},
+      pagamentos_caixa:lastSb?lastSb.pays.length:0,fechamentos:lastSb?lastSb.folios.length:0,ocupados:oc.ocupados,uso_da_casa:oc.uso_da_casa,livres:oc.livres,total_uhs:oc.total_uhs,saindo_hoje:oc.saindo_hoje},
     alertas:issues.map(function(x){return {apto:x.apt,gravidade:x.sev==="bad"?"Divergência":"Alerta",tipo:x.t,detalhe:x.m,valor_lancado:x.val==null?"":x.val,diferenca:x.diff||0,observacao:x.obs||""}}),
     caixa:lastSb?lastSb.pays.map(function(p){return {tipo:"Pagamento",apto:p.apt,hospede:p.name,forma:p.forma,valor:p.v,empresa:"",entrada:"",saida:"",diarias:"",outros:"",adiantamento:"",pago:""}})
       .concat(lastSb.folios.map(function(f){return {tipo:"Fechamento",apto:f.apt,hospede:f.name,forma:"",valor:"",empresa:f.company,entrada:isoDia(f.inn),saida:isoDia(f.out),diarias:f.diarias,outros:f.outros,adiantamento:f.adiant,pago:f.pago}})):[]};
@@ -6866,7 +6875,7 @@ ocupacao:async function(tk){
   await carregarRegras(true);
   var atual=totalUhs(), publicado=!!(ocupacaoPublicada&&ocupacaoPublicada.total_uhs);
   centroTk(tk,'<h2>🏨 Ocupação do hotel</h2><p class="meta">Total de apartamentos (UHs) do hotel, usado no card <b>Ocupação do hotel</b> do painel: '
-    +'livres = total − ocupados da última auditoria, % = ocupados ÷ total, e saindo hoje vem do checkout da auditoria. '
+    +'livres = total − ocupados − uso da casa (uso da casa não entra na conta), % = ocupados ÷ total, e saindo hoje vem do checkout da auditoria/listagem. '
     +'Padrão do sistema: <b>'+TOTAL_UHS_PADRAO+' UHs</b> (informado pelo Chefe em 19/12/2026). '
     +(publicado?'Hoje vale o total <b>publicado</b> no servidor.':'Hoje vale o <b>padrão</b> (nada publicado ainda).')+'</p>'
     +'<label style="display:block;margin:12px 0">Total de UHs do hotel'
@@ -7137,7 +7146,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-25.0242-listagemdia1";
+var VERSAO_LOCAL="2026-12-25.0337-usocasaocupacao1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
