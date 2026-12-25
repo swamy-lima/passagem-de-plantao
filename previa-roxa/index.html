@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-25.0337-usocasaocupacao1">
+<meta name="pdv-versao" content="2026-12-25.0500-saindohojeexato1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -2797,7 +2797,7 @@ async function lerUploadListagem(inp){
     if(!oc||oc.ocupados==null||!oc.apartamentos)throw new Error('não achei apartamentos ocupados nessa listagem. Confira se é a Lista geral do Silbeck, com texto selecionável.');
     _listagemLida=oc;
     const total=totalUhs(),livres=Math.max(0,total-oc.ocupados-(oc.uso_da_casa||0)),pct=Math.round(oc.ocupados/total*100);
-    if(st)st.innerHTML='Li <b>'+oc.apartamentos+' apartamento(s)</b>: ocupação <b>'+pct+'% · '+oc.ocupados+'/'+total+'</b> · '+livres+' livres'+(oc.uso_da_casa>0?' · uso da casa: '+oc.uso_da_casa+' (fora da conta)':'')+(oc.saindo_hoje!=null?' · '+oc.saindo_hoje+' saindo hoje':'')+'. Toque em <b>Inserir ocupação</b>.';
+    if(st)st.innerHTML='Li <b>'+oc.apartamentos+' apartamento(s)</b>: ocupação <b>'+pct+'% · '+oc.ocupados+'/'+total+'</b> · '+livres+' livres'+(oc.uso_da_casa>0?' · uso da casa: '+oc.uso_da_casa+' (fora da conta)':'')+(oc.saindo_hoje!=null?' · '+oc.saindo_hoje+' saindo hoje':'')+(oc.checkout_vencido>0?' · checkout vencido: '+oc.checkout_vencido+' (não é saída de hoje)':'')+'. Toque em <b>Inserir ocupação</b>.';
     if(btn)btn.disabled=false;
   }catch(e){if(st)st.textContent='Não consegui ler: '+(e&&e.message?e.message:e);}
 }
@@ -4418,10 +4418,24 @@ function toRecs(lines){
 }
 
 function dsOf(pre){
-  var d=(pre.match(DATE)||[]).map(toDate).filter(Boolean);
+  /* Datas da estadia na ordem da linha: 1a = check-in, 2a = checkout
+     (nunca troca). Data rotulada de nascimento/pagamento/vencimento/
+     emissao nao e estadia; data cheia fora de +-2 anos da referencia
+     (ex.: nascimento) tambem nao. */
+  var ref=cxDate||new Date(),ry=ref.getUTCFullYear();
+  function estranha(idx){
+    var antes=norm(pre.slice(Math.max(0,idx-36),idx));
+    return /(nascimento|nasc|aniversario|pagamento|pagto|pgto|pago|vencimento|emissao|emitido)[^a-z0-9]{0,12}$/.test(antes);
+  }
+  var d=[],reFull=/\d{1,2}\/\d{1,2}\/\d{2,4}/g,x;
+  while((x=reFull.exec(pre))){
+    if(estranha(x.index))continue;
+    var dt=toDate(x[0]);
+    if(dt&&dt.getUTCFullYear()>=ry-2&&dt.getUTCFullYear()<=ry+2)d.push(dt);
+  }
   if(d.length)return d;
-  var ref=cxDate||new Date(),y=ref.getUTCFullYear(),cm=ref.getUTCMonth()+1,m=[],re=/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g,x;
-  while(m.length<2&&(x=re.exec(pre))){var dd=+x[1],mm=+x[2];if(dd>=1&&dd<=31&&mm>=1&&mm<=12)m.push([dd,mm])}
+  var y=ry,cm=ref.getUTCMonth()+1,m=[],re=/(?<![\d/])(\d{1,2})\/(\d{1,2})(?![\d/])/g;
+  while(m.length<2&&(x=re.exec(pre))){if(estranha(x.index))continue;var dd=+x[1],mm=+x[2];if(dd>=1&&dd<=31&&mm>=1&&mm<=12)m.push([dd,mm])}
   if(m.length<2)return d;
   var y1=m[0][1]>cm+6?y-1:y;
   var a=Date.UTC(y1,m[0][1]-1,m[0][0]),b=Date.UTC(y1,m[1][1]-1,m[1][0]);
@@ -4930,14 +4944,29 @@ function ocupacaoDaLista(){
      livres = total - ocupados - uso da casa. A listagem não muda o total. */
   var total=totalUhs();
   var livres=Math.max(0,total-ocupados-usoCasa);
-  /* saindo hoje: checkout na data da auditoria (mesma regra do selo Sai hoje) */
-  var ref=lastSb?lastSb.date:cxDate,saindo=null;
+  /* Saindo hoje (Chefe 25/12 05:00): checkout EXATAMENTE na data de
+     referencia (listagem = hoje; auditoria = data dela). Checkout
+     vencido (< referencia) NAO e saindo hoje: vai separado em
+     checkout_vencido, so p/ detalhe/modal, sem somar. Aptos distintos,
+     uso da casa fora. Ref. em meia-noite UTC (auditoria) usa UTC;
+     instante local (listagem) usa o dia local do aparelho. */
+  var ref=lastSb?lastSb.date:cxDate,saindo=null,vencido=null;
   if(ref&&recs.length){
-    var hojeUtc=Date.UTC(ref.getUTCFullYear(),ref.getUTCMonth(),ref.getUTCDate()),saiMap={};
-    recs.forEach(function(r){if(casaMap[String(r.apt)]&&!ocupadosMap[String(r.apt)])return;var a=analyse(r);if(a.ds.length>=2&&a.ds[1].getTime()<=hojeUtc)saiMap[String(r.apt)]=1});
-    saindo=Object.keys(saiMap).length;
+    var meiaNoiteUtc=!ref.getUTCHours()&&!ref.getUTCMinutes()&&!ref.getUTCSeconds();
+    var hojeUtc=meiaNoiteUtc?Date.UTC(ref.getUTCFullYear(),ref.getUTCMonth(),ref.getUTCDate())
+      :Date.UTC(ref.getFullYear(),ref.getMonth(),ref.getDate());
+    var saiMap={},vencMap={};
+    recs.forEach(function(r){
+      if(casaMap[String(r.apt)]&&!ocupadosMap[String(r.apt)])return;
+      var a=analyse(r);if(a.ds.length<2)return;
+      var out=Date.UTC(a.ds[1].getUTCFullYear(),a.ds[1].getUTCMonth(),a.ds[1].getUTCDate());
+      if(out===hojeUtc)saiMap[String(r.apt)]=1;
+      else if(out<hojeUtc)vencMap[String(r.apt)]=1;
+    });
+    Object.keys(saiMap).forEach(function(a){delete vencMap[a]});
+    saindo=Object.keys(saiMap).length;vencido=Object.keys(vencMap).length;
   }
-  return {ocupados:recs.length?ocupados:null,uso_da_casa:recs.length?usoCasa:null,livres:recs.length?livres:null,total_uhs:total,saindo_hoje:saindo,
+  return {ocupados:recs.length?ocupados:null,uso_da_casa:recs.length?usoCasa:null,livres:recs.length?livres:null,total_uhs:total,saindo_hoje:saindo,checkout_vencido:vencido,
     livres_lista:livresList,ocupados_lista:Object.keys(ocupListMap),uso_casa_lista:Object.keys(casaMap)};
 }
 
@@ -7146,7 +7175,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-25.0337-usocasaocupacao1";
+var VERSAO_LOCAL="2026-12-25.0500-saindohojeexato1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
