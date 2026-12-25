@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-25.0222-extornopendencias1">
+<meta name="pdv-versao" content="2026-12-25.0242-listagemdia1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -37,6 +37,8 @@ html.sessao-guardada body.out #app::before{content:"Entrando…";display:flex;al
 .caixa-topo{flex:none;display:flex;flex-direction:column;justify-content:center;height:38px;padding:2px 12px;border-radius:14px;color:#14532D;background:rgba(220,252,231,.55);border:1px solid rgba(255,255,255,.5);box-shadow:0 8px 32px rgba(0,0,0,.1);line-height:1.15}.caixa-topo b{font-size:15px;white-space:nowrap}.caixa-topo span{font-size:10.5px;opacity:.75;white-space:nowrap}@media(max-width:760px){.caixa-topo span{display:none}}
 /* Caixa sangria (23/12): pilula clicavel + modal movimentacoes */
 button.caixa-topo{cursor:pointer;font:inherit;text-align:left}button.caixa-topo:hover{filter:brightness(1.04)}button.caixa-topo:focus-visible{outline:3px solid #7C4DFF;outline-offset:2px}
+/* Ocupação clicável (Chefe 25/12 02:41): chama upload da listagem do dia */
+button.vel-ocup{cursor:pointer;font:inherit;text-align:left}button.vel-ocup:focus-visible{outline:3px solid #7C4DFF;outline-offset:2px}
 .cx-saldo{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}.cx-saldo div{flex:1;min-width:120px;background:#f3efff;border-radius:14px;padding:10px 12px}.cx-saldo b{display:block;font-size:18px}.cx-saldo span{font-size:11.5px;opacity:.75}
 .cx-hist{max-height:240px;overflow:auto;margin-top:14px}.cx-linha{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid #eee;font-size:13.5px}.cx-linha small{display:block;opacity:.7}.cx-sangria{color:#b91c1c;font-weight:700;white-space:nowrap}.cx-entrada{color:#15803d;font-weight:700;white-space:nowrap}
 
@@ -1263,6 +1265,10 @@ var regrasPublicadas = null; /* {itens:[...]} vindo do servidor, ou null = padr�
 var TOTAL_UHS_PADRAO = 106;
 var ocupacaoPublicada = null, ocupacaoConfigTentou = false;
 try { ocupacaoPublicada = JSON.parse(localStorage.getItem("ocupacao-total-uhs-v1") || "null"); } catch (e) {}
+/* Listagem do dia (25/12 02:42): ocupação inserida no começo de qualquer
+   plantão, separada da auditoria noturna (não bloqueia a auditoria da noite). */
+var ocupacaoAtualPublicada = null;
+try { ocupacaoAtualPublicada = JSON.parse(localStorage.getItem("ocupacao-listagem-v1") || "null"); } catch (e) {}
 function totalUhs() {
   var n = ocupacaoPublicada ? Number(ocupacaoPublicada.total_uhs) : NaN;
   return (isFinite(n) && n > 0) ? Math.trunc(n) : TOTAL_UHS_PADRAO;
@@ -1304,6 +1310,8 @@ async function carregarRegras(forcar) {
     if (j && j.ok) {
       regrasPublicadas = (j.config && j.config.regras) || null;
       ocupacaoPublicada = (j.config && j.config.ocupacao) || null;
+      ocupacaoAtualPublicada = (j.config && j.config.ocupacao_atual) || null;
+      try { localStorage.setItem("ocupacao-listagem-v1", JSON.stringify(ocupacaoAtualPublicada)); } catch (e) {}
       if (typeof organizadorPublicado !== "undefined") { organizadorPublicado = (j.config && j.config.organizador) || organizadorPublicado; try { localStorage.setItem("organizador-regras-v1", JSON.stringify(organizadorPublicado)); } catch (e) {} }
       ocupacaoConfigTentou = true;
       try { localStorage.setItem("regras-auditoria-publicadas-v1", JSON.stringify(regrasPublicadas)); } catch (e) {}
@@ -2690,13 +2698,14 @@ function ocupacaoNormalizar(a, fonte) {
   if (!a.data || ocupados == null) return null;
   return { data: String(a.data).slice(0, 10), ocupados,
     livres: n(t.livres), total: n(t.total_uhs != null ? t.total_uhs : t.total),
-    saindo: n(t.saindo_hoje), plantonista: a.plantonista || '',
+    saindo: n(t.saindo_hoje), plantonista: a.plantonista || '', origem: a.origem || '',
     registrado_em: a.registrado_em || a.criado_em || '', fonte: fonte || '' };
 }
 function ocupacaoUltima() {
   const todas = [];
   (ocupacaoServidor || []).forEach(a => { const o = ocupacaoNormalizar(a, 'servidor'); if (o) todas.push(o); });
   auditoriasLocais().forEach(a => { const o = ocupacaoNormalizar(a, 'local'); if (o) todas.push(o); });
+  const ol = ocupacaoNormalizar(ocupacaoAtualPublicada, 'listagem'); if (ol) todas.push(ol);
   /* vale a data mais nova; na mesma data, a auditoria registrada por
      ultimo (reauditoria corrige a ocupacao na hora, sem F5; a local
      recem-feita sempre tem carimbo). Sem carimbo dos dois lados, a
@@ -2739,8 +2748,8 @@ function ocupacaoCardHtml() {
   const total = totalUhs();
   const o = ocupacaoUltima();
   if (!o) return '<section class="card feed-ocupacao"><p class="lbl">Ocupação do hotel</p>' +
-    '<div class="ocup-linha">Sem auditoria salva ainda. Total do hotel: <b>' + total + '</b> UHs.</div>' +
-    '<div class="ocup-meta">Envie os PDFs na Auditoria (lista geral + fechamento) e a ocupação aparece aqui, atualizada a cada auditoria.</div></section>';
+    '<div class="ocup-linha">Sem listagem salva ainda. Total do hotel: <b>' + total + '</b> UHs.</div>' +
+    '<div class="ocup-meta">Toque na ocupação no cabeçalho e insira a listagem do dia (Lista geral) no começo do plantão.</div></section>';
   const livres = Math.max(0, total - o.ocupados);
   const pct = Math.round(o.ocupados / total * 100);
   return '<section class="card feed-ocupacao"><p class="lbl">Ocupação do hotel</p>' +
@@ -2749,17 +2758,68 @@ function ocupacaoCardHtml() {
     '<div class="ocup-barra"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
     '<div class="ocup-linha"><b>' + livres + '</b> livres' +
     (o.saindo != null ? ' · <b>' + o.saindo + '</b> saindo hoje (checkout ' + fmt(o.data) + ')' : '') + '</div>' +
-    '<div class="ocup-meta">Da auditoria de ' + fmt(o.data) + (o.plantonista ? ' · ' + esc(o.plantonista) : '') +
-    ' · total de ' + total + ' UHs (editável no Painel Developer &gt; Ocupação) · atualiza a cada auditoria salva.</div></section>';
+    '<div class="ocup-meta">Da ' + (o.origem === 'listagem' ? 'listagem do dia' : 'auditoria') + ' de ' + fmt(o.data) + (o.plantonista ? ' · ' + esc(o.plantonista) : '') +
+    ' · total de ' + total + ' UHs (editável no Painel Developer &gt; Ocupação).</div></section>';
 }
 
 
 var _velUltimo=null;
+/* Ocupação clicável (Chefe 25/12 02:41-02:42): modal SÓ da listagem do
+   dia (Lista geral), p/ saber a ocupação no começo de qualquer plantão.
+   Auditoria completa é só do plantão noturno e segue intacta no menu.
+   Permissão: painel ou passagem (sem exigir auditoria). Developer: sandbox. */
+let _listagemLida=null,_listagemSalvando=false;
+function fecharUploadListagem(){const m=document.getElementById('modal-listagem');if(m)m.remove();_listagemLida=null;document.removeEventListener('keydown',escUploadListagem);}
+function escUploadListagem(e){if(e.key==='Escape')fecharUploadListagem();}
+function abrirUploadListagem(){
+  if(!pode('painel')&&!pode('passagem')){toast('Sem permissão para inserir a listagem do dia. Peça ao Swamy para liberar Painel ou Passagem no seu login.');return;}
+  fecharUploadListagem();
+  const fundo=document.createElement('div');fundo.className='modal-fundo';fundo.id='modal-listagem';fundo.style.zIndex='86';
+  fundo.innerHTML='<form class="modal-card" role="dialog" aria-modal="true" aria-label="Listagem do dia" onsubmit="salvarUploadListagem(event)">'
+    +'<h3>Listagem do dia</h3><p class="meta">Insira só a <b>Lista geral</b> de apartamentos. A ocupação atualiza na hora para toda a equipe — sem abrir a auditoria (auditoria é só do plantão noturno).</p>'
+    +'<label for="ld-file">PDF da Lista geral</label><input id="ld-file" type="file" accept=".pdf,application/pdf" onchange="lerUploadListagem(this)">'
+    +'<p class="meta" id="ld-status" style="margin-top:12px">Nenhum arquivo escolhido ainda.</p>'
+    +'<div class="modal-acoes"><button type="button" class="btn ghost" onclick="fecharUploadListagem()">Cancelar</button>'
+    +'<button type="submit" class="btn" id="ld-salvar" disabled>Inserir ocupação</button></div></form>';
+  fundo.addEventListener('pointerdown',e=>{if(e.target===fundo)fecharUploadListagem();});
+  document.body.appendChild(fundo);
+  document.addEventListener('keydown',escUploadListagem);
+  const inp=document.getElementById('ld-file');if(inp)inp.focus();
+}
+async function lerUploadListagem(inp){
+  const f=inp&&inp.files&&inp.files[0];const st=document.getElementById('ld-status');const btn=document.getElementById('ld-salvar');
+  _listagemLida=null;if(btn)btn.disabled=true;
+  if(!f){if(st)st.textContent='Nenhum arquivo escolhido ainda.';return;}
+  if(st)st.textContent='Lendo '+f.name+'…';
+  try{
+    const oc=await AuditoriaMod.lerListagemDia(f);
+    if(!oc||oc.ocupados==null||!oc.apartamentos)throw new Error('não achei apartamentos ocupados nessa listagem. Confira se é a Lista geral do Silbeck, com texto selecionável.');
+    _listagemLida=oc;
+    const total=totalUhs(),livres=Math.max(0,total-oc.ocupados),pct=Math.round(oc.ocupados/total*100);
+    if(st)st.innerHTML='Li <b>'+oc.apartamentos+' apartamento(s)</b>: ocupação <b>'+pct+'% · '+oc.ocupados+'/'+total+'</b> · '+livres+' livres'+(oc.saindo_hoje!=null?' · '+oc.saindo_hoje+' saindo hoje':'')+'. Toque em <b>Inserir ocupação</b>.';
+    if(btn)btn.disabled=false;
+  }catch(e){if(st)st.textContent='Não consegui ler: '+(e&&e.message?e.message:e);}
+}
+async function salvarUploadListagem(ev){
+  ev.preventDefault();if(_listagemSalvando||!_listagemLida)return;_listagemSalvando=true;
+  const btn=document.getElementById('ld-salvar');if(btn)btn.disabled=true;
+  const oc=_listagemLida,total=totalUhs();
+  const dados={data:hoje(),ocupados:oc.ocupados,livres:Math.max(0,total-oc.ocupados),total_uhs:total,saindo_hoje:oc.saindo_hoje};
+  try{
+    const r=await api('saveOcupacaoListagem',{ocupacao:dados});
+    ocupacaoAtualPublicada=(r&&r.ocupacao_atual)||Object.assign({},dados,{origem:'listagem',plantonista:(S.eu&&S.eu.nome)||'',registrado_em:new Date().toISOString()});
+    if(!(r&&r.sandbox)){try{localStorage.setItem('ocupacao-listagem-v1',JSON.stringify(ocupacaoAtualPublicada));}catch(e){}}
+    fecharUploadListagem();
+    if(S.view==='painel')render('painel');
+    confirmacao((r&&r.sandbox?'Sandbox do developer: ocupação simulada, nada gravado no oficial. ':'Ocupação inserida da listagem do dia: ')+dados.ocupados+'/'+total+' ocupadas · '+dados.livres+' livres'+(dados.saindo_hoje!=null?' · '+dados.saindo_hoje+' saindo hoje':'')+'.');
+  }catch(e){toast(e.message||'Não foi possível inserir a ocupação.');const b=document.getElementById('ld-salvar');if(b)b.disabled=false;}
+  finally{_listagemSalvando=false;}
+}
 function ocupacaoVelocimetroHtml(){
   if(ocupacaoServidor===null) setTimeout(carregarOcupacao,60);
   if(!ocupacaoConfigTentou){ocupacaoConfigTentou=true;setTimeout(function(){carregarRegras();},60);}
   const total=totalUhs(), o=ocupacaoUltima();
-  if(!o) return '<div class="vel-ocup" title="Ocupação: sem auditoria salva ainda. Total '+total+' UHs"><svg width="44" height="26" viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/></svg><div class="vel-txt"><b>Ocupação —</b><span>—/'+total+' · sem auditoria</span></div></div>';
+  if(!o) return '<button type="button" class="vel-ocup" onclick="abrirUploadListagem()" title="Enviar listagem do dia" aria-label="Ocupação sem listagem salva ainda, total '+total+' UHs. Toque para enviar a listagem do dia"><svg width="44" height="26" viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/></svg><div class="vel-txt"><b>Ocupação —</b><span>—/'+total+' · sem listagem</span></div></button>';
   const livres=Math.max(0,total-o.ocupados), pct=Math.min(100,Math.round(o.ocupados/total*100));
   const ang=-90+pct*1.8, rad=ang*Math.PI/180, x=30+19*Math.sin(rad+Math.PI/2)*0+19*Math.cos((ang-90)*Math.PI/180), y=30+19*Math.sin((ang-90)*Math.PI/180);
   const arco=75.4*pct/100;
@@ -2769,9 +2829,9 @@ function ocupacaoVelocimetroHtml(){
     if(ant&&ant.ocupados!==o.ocupados){pulso=' pulso';const dif=o.ocupados-ant.ocupados;selo='<span class="vel-selo">'+(dif>0?'▲ +':'▼ ')+dif+' UHs · '+pct+'%</span>';}
     if(!ant||ant.ocupados!==o.ocupados) localStorage.setItem('ocupacao-vel-ultimo-v1',JSON.stringify({ocupados:o.ocupados,total:total,em:new Date().toISOString()}));
   }catch(e){}
-  return '<div class="vel-ocup'+pulso+'" role="img" aria-label="Ocupação '+pct+'%, '+o.ocupados+' de '+total+' ocupadas, '+livres+' livres'+(o.saindo!=null?', '+o.saindo+' saindo hoje':'')+'" title="Ocupação da auditoria de '+fmt(o.data)+(o.plantonista?' · '+esc(o.plantonista):'')+'">'+selo+
+  return '<button type="button" class="vel-ocup'+pulso+'" onclick="abrirUploadListagem()" aria-label="Ocupação '+pct+'%, '+o.ocupados+' de '+total+' ocupadas, '+livres+' livres'+(o.saindo!=null?', '+o.saindo+' saindo hoje':'')+'. Toque para enviar a listagem do dia" title="Enviar listagem do dia">'+selo+
   '<svg width="44" height="26" viewBox="0 0 60 34" aria-hidden="true"><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#E3D9FF" stroke-width="6" stroke-linecap="round"/><path d="M6 30 A24 24 0 0 1 54 30" fill="none" stroke="#7C4DFF" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+arco.toFixed(1)+' 75.4"/><line x1="30" y1="30" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="#3B2A6B" stroke-width="2.4" stroke-linecap="round"/><circle cx="30" cy="30" r="3" fill="#3B2A6B"/></svg>'+
-  '<div class="vel-txt"><b>Ocupação '+pct+'% · '+fmt(o.data).slice(0,5)+'</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+' · auditoria '+fmt(o.data)+'</span></div></div>';
+  '<div class="vel-txt"><b>Ocupação '+pct+'% · '+fmt(o.data).slice(0,5)+'</b><span>'+o.ocupados+'/'+total+' · '+livres+' livres'+(o.saindo!=null?' · '+o.saindo+' saindo hoje':'')+' · '+(o.origem==='listagem'?'listagem':'auditoria')+' '+fmt(o.data)+'</span></div></button>';
 }
 /* Data/hora de Brasilia ao vivo (Chefe 21/12/2026 02:53): fuso fixo
    America/Sao_Paulo, independente do aparelho. Um unico timer global
@@ -5262,7 +5322,18 @@ function initTarifas(){
 }
 
 window.__regrasAuditoria={parseObs:parseObs,auditRecs:auditRecs,analyse:analyse,setRecs:function(r){recs=r},ocupacaoDaLista:ocupacaoDaLista,setListaTexto:function(t){qSlots.lista={name:'ficticio',cells:[],text:t}},setCxDate:function(d){cxDate=d},totalUhs:totalUhs,setTotalUhs:function(n){ocupacaoPublicada=n==null?null:{total_uhs:n}}};
-return {init:initAuditoria,initTarifas:initTarifas,payload:payloadAuditoria,
+/* Listagem do dia isolada (25/12 02:42): mesmo parser da Lista geral,
+   sem tocar no estado da auditoria (qSlots/recs/caixa restaurados). */
+async function lerListagemDia(f){
+  var cells=await pdfCellsAuto(await f.arrayBuffer());
+  var texto=cells.map(function(l){return l.map(function(c){return c.s}).join(" ")}).join("\n");
+  var recsAntes=recs,listaAntes=qSlots.lista,cxAntes=cxDate,sbAntes=lastSb;
+  try{
+    recs=toRecs(cells);qSlots.lista={name:f.name,cells:cells,text:texto};cxDate=new Date();lastSb=null;
+    var oc=ocupacaoDaLista();oc.apartamentos=aptCount();return oc;
+  }finally{recs=recsAntes;qSlots.lista=listaAntes;cxDate=cxAntes;lastSb=sbAntes;}
+}
+return {init:initAuditoria,initTarifas:initTarifas,payload:payloadAuditoria,lerListagemDia:lerListagemDia,
   enviarArquivos:function(files){return quick(files)},
   estado:function(){
     var total=0;
@@ -6665,7 +6736,7 @@ window.abrirSyncPlanilha = abrirSyncPlanilha;
 
 /* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
 /* Cadastros do developer grava de verdade (só ele concede admin/gerencial/todas); plantão segue sandbox */
-var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1,planilhaAplicar:1,planilhaDecidir:1,planilhaDesfazer:1};
+var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveOcupacaoListagem:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1,planilhaAplicar:1,planilhaDecidir:1,planilhaDesfazer:1};
 var apiOriginal=api,liberandoLimpeza=false,tempos={},ultimoLogin=null,verComoAtivo=false;
 var emSimulador=false;try{emSimulador=window.top!==window.self;}catch(e){emSimulador=true;}
 if(emSimulador)document.body.classList.add('pdv-em-simulador');
@@ -7066,7 +7137,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-25.0222-extornopendencias1";
+var VERSAO_LOCAL="2026-12-25.0242-listagemdia1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
