@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-25.0159-urgenciamaleiropendencias1">
+<meta name="pdv-versao" content="2026-12-25.0222-extornopendencias1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -2432,7 +2432,7 @@ function orgCategoriaBase(i){
   if(tem('maleiro','esquecido','esquecida','guardado','guardada','bagagem','jaqueta','achado')) return 'maleiro';
   if(tem('chefia','gerente','autorizou','autorizado','meia diaria','dona ivanice','dona leila')) return 'chefia';
   if(tem('ar nao','nao gela','quebrad','lampada','vazamento','entupido','manutencao','consertar','nao funciona','elevador')) return 'manutencao';
-  if(tem('pagamento nao passou','nao passou','cobrar','pagamento','pagar','checkout','check-out','estorn','pendencia','conta ')) return 'pendencia';
+  if(tem('pagamento nao passou','nao passou','cobrar','pagamento','pagar','checkout','check-out','estorn','extorn','pendencia','conta ')) return 'pendencia';
   if(tem('aviso','avisar','recado','proibido','atencao','comunicar','interditado')) return 'informacao';
   if(i.categoria==='importante') return 'informacao';
   /* Urgente NAO troca de categoria (Chefe 21/12 04:04): vira selo
@@ -3138,7 +3138,7 @@ const DICAS_CAT = [
   ['encomenda', ['encomenda','envelope','pacote','apostila','entregar para','entrega para','documento para','deixaram para']],
   ['enxoval', ['toalha','lençol','lencol','fronha','cobertor','travesseiro','enxoval','roupa de cama','edredom']],
   ['chefia', ['chefia','gerente','autorizou','autorizado','autorização','autorizacao','desconto liberado','meia diária','meia diaria','dona ','leila','ivanice']],
-  ['pendencia', ['cobrar','estorn','pendent','aguardando','pagamento','pagar','checkout','check-out','conta ','consumo','reembolso','consertar','manutenção','manutencao','quebrad','não funciona','nao funciona','vazamento','entupido']],
+  ['pendencia', ['cobrar','estorn','extorn','pendent','aguardando','pagamento','pagar','checkout','check-out','conta ','consumo','reembolso','consertar','manutenção','manutencao','quebrad','não funciona','nao funciona','vazamento','entupido']],
   ['informacao', ['elevador','interditado','aviso','avisar','recado','comunicar','não emprestar','nao emprestar','proibido','horário','horario','atenção','atencao','cuidado']]
 ];
 function sugerirCategoria(texto) {
@@ -7066,7 +7066,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-25.0159-urgenciamaleiropendencias1";
+var VERSAO_LOCAL="2026-12-25.0222-extornopendencias1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
