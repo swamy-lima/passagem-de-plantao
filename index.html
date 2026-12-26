@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-26.1956-seloconexaoplanilha1">
+<meta name="pdv-versao" content="2026-12-26.2001-carimbovigia1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1346,7 +1346,7 @@ const CAT = {
   manutencao:['Manutenção','#6B7C93','#7E93AD'], urgente:['Urgente','#D95763','#D96C7E']
 };
 const CAT0 = {...CAT};
-var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0 }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
+var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0, carimboEm: '' }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
 /* Bloco divergencias+normalizar movido p/ script principal (22/12 21:22):
    estava dentro da IIFE do menu seta, invisivel p/ render/login/busca. */
 /* ===== Conferir divergencia sistema x planilha (22/12/2026) =====
@@ -1390,7 +1390,7 @@ function normalizarExibicao(texto) {
 }
 window.normalizarExibicao = normalizarExibicao;
 
-if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0 };
+if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0, carimboEm: '' };
 function divIdsSistema() {
   var s = {};
   DIVP.lista.forEach(function(d){ if (d.sistema && d.sistema.id) s[d.sistema.id] = 1; });
@@ -1411,6 +1411,7 @@ async function carregarDivergencias(forcar) {
     DIVP.turno = r.turno || '';
     DIVP.lidoEm = r.lidoEm || ''; DIVP.chave = chave;
     DIVP.estado = DIVP.semSnapshot ? 'sem' : 'ok'; DIVP.verificadoEm = Date.now();
+    DIVP.carimboEm = r.atualizadoEm || '';
     var depois = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
     if (S.view === 'painel' && (antes !== depois || estadoAntes !== DIVP.estado)) render('painel');
   } catch (e) {
@@ -1430,6 +1431,19 @@ function seloPlanilhaLidaEm() {
   return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
     day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(d).replace(', ', ' ');
 }
+function seloPlanilhaCarimboIdadeMin() {
+  if (!DIVP.carimboEm) return null;
+  var d = new Date(DIVP.carimboEm);
+  if (isNaN(d)) return null;
+  return Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+}
+function seloPlanilhaCarimboHora() {
+  if (!DIVP.carimboEm) return '';
+  var d = new Date(DIVP.carimboEm);
+  if (isNaN(d)) return '';
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(d).replace(', ', ' ');
+}
 function seloPlanilhaCabecalhoVelho() {
   if (!DIVP.data) return false;
   var hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -1442,10 +1456,17 @@ function seloConexaoPlanilhaHtml() {
   else if (DIVP.estado === 'sem') { classe += ' erro'; texto = '⇄ Planilha: sem leitura na fila ⚠'; }
   else if (DIVP.estado === 'ok') {
     var velho = seloPlanilhaCabecalhoVelho();
-    classe += velho ? ' velha' : ' ok';
-    texto = '⇄ Planilha · ' + esc(DIVP.plantonista) + (DIVP.turno ? '/' + esc(DIVP.turno) : '')
-      + ' · lida ' + esc(seloPlanilhaLidaEm())
-      + ' · divergências ' + DIVP.lista.length + (velho ? ' · cabeçalho de ' + esc(fmt(DIVP.data)) + ' ⚠' : ' ✓');
+    var idade = seloPlanilhaCarimboIdadeMin();
+    var carimboParado = idade !== null && idade > 180;
+    var carimboAtrasado = idade !== null && idade > 60;
+    classe += carimboParado ? ' erro' : (velho || carimboAtrasado) ? ' velha' : ' ok';
+    texto = '⇄ Planilha verificada ' + esc(seloPlanilhaCarimboHora() || seloPlanilhaLidaEm())
+      + ' · ' + esc(DIVP.plantonista) + (DIVP.turno ? '/' + esc(DIVP.turno) : '')
+      + ' · sem mudança desde ' + esc(seloPlanilhaLidaEm())
+      + ' · divergências ' + DIVP.lista.length
+      + (carimboParado ? ' · verificação parada há ' + Math.floor(idade / 60) + 'h ⚠'
+        : carimboAtrasado ? ' · verificação atrasada ⚠'
+        : velho ? ' · cabeçalho de ' + esc(fmt(DIVP.data)) + ' ⚠' : ' ✓');
   } else texto = '⇄ Planilha: verificando…';
   var verif = DIVP.verificadoEm ? ' Última verificação: '
     + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(DIVP.verificadoEm)) + '.' : '';
@@ -1460,8 +1481,9 @@ async function verificarConexaoPlanilha(btn) {
   await carregarDivergencias(true);
   if (S.view === 'painel') render('painel');
   if (DIVP.estado === 'ok')
-    confirmacao('Planilha conectada ✓ Leitura de ' + DIVP.plantonista + (DIVP.turno ? '/' + DIVP.turno : '')
-      + ', lida ' + seloPlanilhaLidaEm() + '. Divergências: ' + DIVP.lista.length + '.');
+    confirmacao('Planilha conectada ✓ Verificada ' + (seloPlanilhaCarimboHora() || seloPlanilhaLidaEm())
+      + ' · ' + DIVP.plantonista + (DIVP.turno ? '/' + DIVP.turno : '')
+      + ', sem mudança desde ' + seloPlanilhaLidaEm() + '. Divergências: ' + DIVP.lista.length + '.');
   else if (DIVP.estado === 'sem')
     erroConfirmacao('Sem leitura da planilha na fila da vigia. Nada foi alterado.');
   else
@@ -7233,7 +7255,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-26.1956-seloconexaoplanilha1";
+var VERSAO_LOCAL="2026-12-26.2001-carimbovigia1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
