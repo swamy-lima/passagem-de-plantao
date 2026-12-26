@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-25.0500-saindohojeexato1">
+<meta name="pdv-versao" content="2026-12-26.1956-seloconexaoplanilha1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -462,6 +462,10 @@ aside{height:calc(100dvh - 36px)}
 .fchip .cont{background:#EEF0FE;color:var(--purple);border-radius:99px;padding:0 8px;font-size:12px;font-weight:700}
 .fchip.on{background:linear-gradient(140deg,var(--purple2),var(--purple));color:#fff;border-color:transparent;box-shadow:0 8px 18px #7C4DFF3d}
 .fchip.on .cont{background:#ffffff33;color:#fff}
+.fchip.selo-planilha{font-weight:700}
+.fchip.selo-planilha.ok{background:#EFF6DC;border-color:#B9D97E;color:#4C6B1E}
+.fchip.selo-planilha.velha{background:#FFF4D6;border-color:#EBCB7A;color:#7A5A00}
+.fchip.selo-planilha.erro{background:#FDE8E8;border-color:#F2A9A9;color:#8C1D1D}
 .fchip.limpar{color:var(--purple);border-color:#CDBFFB}
 .feed-lista{overflow-y:auto;min-height:0;padding-right:4px;scrollbar-width:thin;scrollbar-color:#CDBFFB transparent}
 .feed-lista::-webkit-scrollbar{width:6px}.feed-lista::-webkit-scrollbar-thumb{background:#CDBFFB;border-radius:99px}
@@ -1342,7 +1346,7 @@ const CAT = {
   manutencao:['Manutenção','#6B7C93','#7E93AD'], urgente:['Urgente','#D95763','#D96C7E']
 };
 const CAT0 = {...CAT};
-var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
+var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0 }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
 /* Bloco divergencias+normalizar movido p/ script principal (22/12 21:22):
    estava dentro da IIFE do menu seta, invisivel p/ render/login/busca. */
 /* ===== Conferir divergencia sistema x planilha (22/12/2026) =====
@@ -1386,7 +1390,7 @@ function normalizarExibicao(texto) {
 }
 window.normalizarExibicao = normalizarExibicao;
 
-if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', lidoEm: '', carregando: false, chave: '' };
+if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0 };
 function divIdsSistema() {
   var s = {};
   DIVP.lista.forEach(function(d){ if (d.sistema && d.sistema.id) s[d.sistema.id] = 1; });
@@ -1397,17 +1401,71 @@ async function carregarDivergencias(forcar) {
   var chave = S.eu.login + '|' + assinatura;
   if (!forcar && DIVP.chave === chave) return;
   DIVP.carregando = true;
+  var estadoAntes = DIVP.estado;
   try {
     var r = await api('planilhaDivergencias', {});
     var antes = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
     DIVP.lista = r.divergencias || []; DIVP.hash = r.hash || '';
     DIVP.podeDecidir = !!r.podeDecidir; DIVP.semSnapshot = !!r.semSnapshot;
     DIVP.plantonista = r.plantonista || ''; DIVP.data = r.data || '';
+    DIVP.turno = r.turno || '';
     DIVP.lidoEm = r.lidoEm || ''; DIVP.chave = chave;
+    DIVP.estado = DIVP.semSnapshot ? 'sem' : 'ok'; DIVP.verificadoEm = Date.now();
     var depois = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
-    if (S.view === 'painel' && antes !== depois) render('painel');
-  } catch (e) { /* sem leitura/API antiga: painel segue sem a categoria */ }
+    if (S.view === 'painel' && (antes !== depois || estadoAntes !== DIVP.estado)) render('painel');
+  } catch (e) {
+    /* Selo de conexão (Chefe 26/12): falha aparece no selo, nunca some em silêncio. */
+    DIVP.estado = 'erro'; DIVP.verificadoEm = Date.now();
+    if (S.view === 'painel' && estadoAntes !== 'erro') render('painel');
+  }
   DIVP.carregando = false;
+}
+/* Selo de conexão com a planilha (Chefe 26/12/2026): sempre visível no
+   painel — verde = leitura conferida, vermelho = sem conexão/sem leitura.
+   Toque = verificar agora. */
+function seloPlanilhaLidaEm() {
+  if (!DIVP.lidoEm) return '';
+  var d = new Date(DIVP.lidoEm);
+  if (isNaN(d)) return '';
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
+    day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(d).replace(', ', ' ');
+}
+function seloPlanilhaCabecalhoVelho() {
+  if (!DIVP.data) return false;
+  var hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  var limite = new Date(hoje + 'T12:00:00Z'); limite.setUTCDate(limite.getUTCDate() - 1);
+  return DIVP.data < limite.toISOString().slice(0, 10);
+}
+function seloConexaoPlanilhaHtml() {
+  var classe = 'fchip selo-planilha', texto;
+  if (DIVP.estado === 'erro') { classe += ' erro'; texto = '⇄ Planilha: sem conexão ⚠'; }
+  else if (DIVP.estado === 'sem') { classe += ' erro'; texto = '⇄ Planilha: sem leitura na fila ⚠'; }
+  else if (DIVP.estado === 'ok') {
+    var velho = seloPlanilhaCabecalhoVelho();
+    classe += velho ? ' velha' : ' ok';
+    texto = '⇄ Planilha · ' + esc(DIVP.plantonista) + (DIVP.turno ? '/' + esc(DIVP.turno) : '')
+      + ' · lida ' + esc(seloPlanilhaLidaEm())
+      + ' · divergências ' + DIVP.lista.length + (velho ? ' · cabeçalho de ' + esc(fmt(DIVP.data)) + ' ⚠' : ' ✓');
+  } else texto = '⇄ Planilha: verificando…';
+  var verif = DIVP.verificadoEm ? ' Última verificação: '
+    + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(DIVP.verificadoEm)) + '.' : '';
+  return '<button type="button" class="' + classe + '" onclick="verificarConexaoPlanilha(this)"'
+    + ' title="Conexão com a planilha PASSAGEM DE PLANTÃO.xlsx — toque para verificar agora.' + esc(verif) + '">'
+    + texto + '</button>';
+}
+async function verificarConexaoPlanilha(btn) {
+  if (btn) btn.disabled = true;
+  DIVP.estado = 'carregando';
+  if (S.view === 'painel') render('painel');
+  await carregarDivergencias(true);
+  if (S.view === 'painel') render('painel');
+  if (DIVP.estado === 'ok')
+    confirmacao('Planilha conectada ✓ Leitura de ' + DIVP.plantonista + (DIVP.turno ? '/' + DIVP.turno : '')
+      + ', lida ' + seloPlanilhaLidaEm() + '. Divergências: ' + DIVP.lista.length + '.');
+  else if (DIVP.estado === 'sem')
+    erroConfirmacao('Sem leitura da planilha na fila da vigia. Nada foi alterado.');
+  else
+    erroConfirmacao('Sem conexão com a planilha agora. O painel segue com o que já estava guardado; tente de novo em instantes.');
 }
 function divLadoHtml(titulo, i) {
   if (!i) return '<div class="div-lado"><h5>' + titulo + '</h5><div class="div-desc"><span class="vazio">não consta</span></div></div>';
@@ -3167,7 +3225,7 @@ function painel() {
   /* Categoria sem observacao aberta nao aparece (Chefe 21/12): nem card, nem filtro. */
   if (S.feed.cat && S.feed.cat !== 'divergencia' && !cont[S.feed.cat]) S.feed.cat = '';
   if (S.feed.cat === 'divergencia' && !DIVP.lista.length) S.feed.cat = '';
-  const chips = (DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
+  const chips = [seloConexaoPlanilhaHtml()].concat(DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
     .concat(feedOrdemCategorias(ab).filter(k => cont[k] > 0).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
@@ -7175,7 +7233,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-25.0500-saindohojeexato1";
+var VERSAO_LOCAL="2026-12-26.1956-seloconexaoplanilha1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
