@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-27.0010-desfazantigos1">
+<meta name="pdv-versao" content="2026-12-27.0034-p0decisao1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -2483,13 +2483,13 @@ function divergenciasHtml() {
   if (!lista.length) return '';
   var rotulo = { so_planilha: '⇄ Só na planilha', so_sistema: '⇄ Só no sistema',
     texto_diferente: '⇄ Texto diferente' };
-  var itens = lista.map(function(d, idx){
+  var itens = lista.map(function(d){
     var acoes = DIVP.podeDecidir
       ? '<div class="div-acoes">'
-        + '<button type="button" class="btn" title="' + (d.tipo === 'so_planilha' ? 'Entra no sistema, no card dela' : d.tipo === 'so_sistema' && d.sugestao === 'manter' ? 'Aprova: entra na planilha no próximo ciclo da ponte' : d.tipo === 'so_sistema' ? 'Ainda está pendente' : 'Fica o texto do sistema') + '" onclick="decidirDivergencia(this,' + idx + ',\'manter\')">Manter</button>'
-        + '<button type="button" class="btn ghost" title="' + (d.tipo === 'so_planilha' ? 'Descartar, sem lançar' : 'Já foi resolvida') + '" onclick="decidirDivergencia(this,' + idx + ',\'baixa\')">Dar baixa</button></div>'
-      : '<div class="div-meta">Aguardando o Admin conferir — você vê o alerta, a decisão é dele.</div>';
-    return '<article class="feed-item div-item"><div class="div-topo"><span class="div-selo">' + rotulo[d.tipo] + '</span>'
+        + '<button type="button" class="btn" title="' + (d.tipo === 'so_planilha' ? 'Entra no sistema, no card dela' : d.tipo === 'so_sistema' && d.sugestao === 'manter' ? 'Aprova: entra na planilha no próximo ciclo da ponte' : d.tipo === 'so_sistema' ? 'Ainda está pendente' : 'Fica o texto do sistema') + '" onclick="decidirDivergencia(this,\'manter\')">Manter</button>'
+        + '<button type="button" class="btn ghost" title="' + (d.tipo === 'so_planilha' ? 'Descartar, sem lançar' : 'Já foi resolvida') + '" onclick="decidirDivergencia(this,\'baixa\')">Dar baixa</button></div>'
+      : '<div class="div-meta">Aguardando o Swamy conferir — você vê o alerta, a decisão é só dele.</div>';
+    return '<article class="feed-item div-item" data-chave="' + esc(d.chave) + '"><div class="div-topo"><span class="div-selo">' + rotulo[d.tipo] + '</span>'
       + divUrgenteHtml(d) + '</div>'
       + divLadoHtml('No sistema', d.sistema) + divLadoHtml('Na planilha', d.planilha)
       + (d.sugestao === 'baixa' ? '<div class="div-meta">Sugestão: Dar baixa — ' + esc(d.motivo || 'não está na planilha — planilha manda') + '.</div>'
@@ -2502,17 +2502,24 @@ function divergenciasHtml() {
     + '<span class="cont div-cont">' + lista.length + (lista.length === 1 ? ' para conferir' : ' para conferir') + '</span></h3>'
     + itens + '</section>';
 }
-async function decidirDivergencia(btn, idx, decisao) {
-  if (typeof btn === 'number') { decisao = idx; idx = btn; btn = null; }
-  var d = DIVP.lista[idx]; if (!d) return;
+async function decidirDivergencia(btn, decisao) {
+  /* P0-1 (auditoria 27/12): mira a chave estavel do card clicado, nunca
+     indice da lista filtrada pela busca (decidia o item errado). */
+  var card0 = btn && btn.closest ? btn.closest('.div-item') : null;
+  var chave = card0 && card0.dataset ? card0.dataset.chave : '';
+  var d = DIVP.lista.find(function(x){ return x.chave === chave; });
+  if (!d) { erroConfirmacao('Essa divergência não está mais na lista. Atualize a tela.'); return; }
+  var lado = d.sistema || d.planilha || {};
+  var nome = (lado.apto ? 'Apto ' + lado.apto + ' — ' : '') +
+    String(lado.descricao || '').trim().slice(0, 90);
   var texto = decisao === 'manter'
-    ? (d.tipo === 'so_planilha' ? 'Manter: esta observação entra no sistema, no card dela. Confirmar?'
-      : d.tipo === 'so_sistema' && d.sugestao === 'manter' ? 'Manter: você aprova e esta observação entra na planilha no próximo ciclo da ponte. Confirmar?'
-      : d.tipo === 'so_sistema' ? 'Manter: continua pendente no sistema e não volta a alertar. Confirmar?'
-      : 'Manter: fica o texto do sistema e não volta a alertar. Confirmar?')
-    : (d.tipo === 'so_planilha' ? 'Dar baixa: descartar o que está só na planilha, sem lançar no sistema. Confirmar?'
-      : 'Dar baixa: marcar como resolvida no sistema (fica no histórico). Confirmar?');
-  if (!await confirmar(texto)) return;
+    ? (d.tipo === 'so_planilha' ? 'Manter: esta observação entra no sistema, no card dela.'
+      : d.tipo === 'so_sistema' && d.sugestao === 'manter' ? 'Manter: você aprova e esta observação entra na planilha no próximo ciclo da ponte.'
+      : d.tipo === 'so_sistema' ? 'Manter: continua pendente no sistema e não volta a alertar.'
+      : 'Manter: fica o texto do sistema e não volta a alertar.')
+    : (d.tipo === 'so_planilha' ? 'Dar baixa: descartar o que está só na planilha, sem lançar no sistema.'
+      : 'Dar baixa: marcar como resolvida no sistema (fica no histórico).');
+  if (!await confirmar(texto + '\n\nItem: ' + nome + '\n\nConfirmar?')) return;
   try {
     var r = await api('planilhaDecidir', { chave: d.chave, decisao: decisao, hash: DIVP.hash });
     var card = btn && btn.closest ? btn.closest('.div-item') : null;
@@ -4225,7 +4232,7 @@ function painel() {
   return `<div class="painel feed-painel dens-${dens}"><div class="head"><h2>Feed de plantão</h2><div class="head-tools">
     <form class="search" onsubmit="event.preventDefault()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="feed-busca" name="q" type="search" placeholder="Buscar no feed" aria-label="Buscar no feed" value="${esc(S.feed.q)}" oninput="buscaPainel(this)"></form>${ocupacaoVelocimetroHtml()}${caixaTopoHtml()}${dataBrasiliaHtml()}
     <button type="button" class="refresh btn-ic" onclick="atualizar(this)" aria-label="Atualizar" title="Atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
-    <button type="button" class="btn btn-ic" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)" aria-label="Sincronizar com planilha" title="Sincronizar com planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg></button>
+    <button type="button" class="btn btn-ic" id="btn-sync-planilha" onclick="abrirSyncPlanilha(this)" aria-label="Conferir planilha (somente leitura)" title="Conferir planilha (somente leitura)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/></svg></button>
     ${pode('fecharDia') ? '<button type="button" class="btn btn-fechar btn-ic" onclick="abrirFecharDia()" aria-label="Fechar o dia" title="Fechar o dia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4 6.8 6.8 0 0 0 20 13.5z"/><path d="m15.5 16.5 2 2 3.5-3.5"/></svg></button>' : ''}
     ${pode('whatsapp') ? '<button type="button" class="btn btn-whats btn-ic" onclick="abrirImagemWhatsApp()" aria-label="Imagem para o WhatsApp" title="Imagem para o WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><circle cx="12" cy="11.5" r="3.2"/></svg></button>' : ''}
 </div></div>
@@ -7743,12 +7750,7 @@ if(aside&&!aside.querySelector('.seta-menu')){
   document.addEventListener('dragstart',function(){if(aberto())fechar();});
 }
 
-/* ---------- sincronizar com planilha (19/12) ---------- */
-let syncPlanilhaHash = '';
-function syncPlanilhaPodeAplicar() {
-  const p = String((S.eu && S.eu.perfil) || '').toLowerCase();
-  return ehMestreUser(S.eu) || p === 'admin' || p === 'administrador' || p === 'developer';
-}
+/* ---------- conferir planilha, somente leitura (P0-2, 27/12) ---------- */
 function syncPlanilhaItemHtml(i, rotulo) {
   return '<div style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #eee">'
     + '<span style="flex:1"><b>' + esc(rotulo) + '</b> '
@@ -7761,7 +7763,7 @@ async function abrirSyncPlanilha(btn) {
   if (btn) btn.disabled = true;
   let r;
   try { r = await api('planilhaPreview', {}); }
-  catch (e) { erroConfirmacao('Não foi possível ler a fila da planilha: ' + e.message); if (btn) btn.disabled = false; return; }
+  catch (e) { erroConfirmacao('Não foi possível ler a planilha: ' + e.message); if (btn) btn.disabled = false; return; }
   if (btn) btn.disabled = false;
   const fundo = dialogoBase();
   const fechar = () => { fundo.remove(); document.removeEventListener('keydown', fundo._tecla, true); };
@@ -7770,55 +7772,26 @@ async function abrirSyncPlanilha(btn) {
   fundo.addEventListener('mousedown', e => { if (e.target === fundo) fechar(); });
   if (r.semSnapshot) {
     fundo.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" style="width:min(560px,100%)">'
-      + '<h3>Sincronizar com planilha</h3><p class="meta">Ainda não há leitura da planilha na fila da vigia. '
-      + 'A vigia lê a planilha a cada 10 minutos e deixa a leitura estável aqui; depois é só apertar o botão de novo. '
+      + '<h3>Conferir planilha</h3><p class="meta">Ainda não há leitura da planilha. '
+      + 'Com o painel aberto no PC da recepção, a ponte lê o arquivo identificado a cada minuto. '
       + 'Nada foi alterado.</p><div class="modal-acoes"><button type="button" class="btn" data-x="fechar">Fechar</button></div></div>';
     fundo.querySelector('[data-x="fechar"]').addEventListener('click', fechar);
     return;
   }
-  syncPlanilhaHash = r.hash;
-  const podeAplicar = syncPlanilhaPodeAplicar();
-  const ehDevSync = String((S.eu && S.eu.perfil) || '').toLowerCase() === 'developer' && !ehMestreUser(S.eu);
   fundo.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true" style="width:min(680px,100%)">'
-    + '<h3>Sincronizar com planilha</h3>'
+    + '<h3>Conferir planilha (somente leitura)</h3>'
     + '<p class="meta">Leitura da planilha de <b>' + fmt(r.data) + '</b> · plantonista <b>' + esc(r.plantonista) + '</b>'
     + (r.turno ? ' · ' + esc(r.turno) : '') + (r.lidoEm ? ' · lida em ' + esc(r.lidoEm) : '') + '.<br>'
-    + 'Depois de sincronizar, as observações em aberto ficam <b>somente</b> com o que está na planilha. '
-    + 'Quem sai não é apagado: vira resolvido e fica no histórico. Antes, o sistema guarda um backup no servidor. '
+    + 'Esta tela é <b>só conferência</b>: nada entra nem sai daqui. '
+    + 'Cada diferença é decidida item a item, só pelo dono, em <b>Conferir divergência</b>. '
     + 'Mensagens privadas não são tocadas' + (r.preservadas ? ' (' + r.preservadas + ' preservada(s))' : '') + '.'
     + (r.duplicadosIgnorados ? ' Duplicados na planilha ignorados: ' + r.duplicadosIgnorados + '.' : '') + '</p>'
-    + '<h4>Entra (' + r.entram.length + ')</h4>' + (r.entram.map(i => syncPlanilhaItemHtml(i, '➕')).join('') || '<p class="meta">Nada novo.</p>')
-    + '<h4>Sai das observações (' + r.saem.length + ')</h4>' + (r.saem.map(i => syncPlanilhaItemHtml(i, '➖')).join('') || '<p class="meta">Nada sai.</p>')
-    + '<h4>Fica (' + r.ficam.length + ')</h4>' + (r.ficam.map(i => syncPlanilhaItemHtml(i, '✔')).join('') || '<p class="meta">Nada já estava igual.</p>')
-    + (podeAplicar ? '' : '<p class="meta"><b>Só o Admin sincroniza</b> (operação real). Você está vendo a prévia; nada foi alterado.</p>')
-    + (ehDevSync ? '<p class="meta"><b>Developer:</b> sincronizar aqui é sandbox — simula e não grava no oficial. Para valer, sincronize com o login Admin.</p>' : '')
-    + '<p class="meta" id="sync-planilha-msg"></p>'
-    + '<div class="modal-acoes"><button type="button" class="btn ghost" data-x="fechar">Cancelar</button>'
-    + (podeAplicar ? '<button type="button" class="btn" data-x="aplicar">Confirmar sincronização</button>' : '')
+    + '<h4>Só na planilha (' + r.entram.length + ')</h4>' + (r.entram.map(i => syncPlanilhaItemHtml(i, '➕')).join('') || '<p class="meta">Nada novo.</p>')
+    + '<h4>Só no sistema (' + r.saem.length + ')</h4>' + (r.saem.map(i => syncPlanilhaItemHtml(i, '➖')).join('') || '<p class="meta">Nada sai.</p>')
+    + '<h4>Nos dois (' + r.ficam.length + ')</h4>' + (r.ficam.map(i => syncPlanilhaItemHtml(i, '✔')).join('') || '<p class="meta">Nada já estava igual.</p>')
+    + '<div class="modal-acoes"><button type="button" class="btn" data-x="fechar">Fechar</button>'
     + '</div></div>';
   fundo.querySelector('[data-x="fechar"]').addEventListener('click', fechar);
-  const btAplicar = fundo.querySelector('[data-x="aplicar"]');
-  if (btAplicar) btAplicar.addEventListener('click', async () => {
-    btAplicar.disabled = true;
-    const msg = fundo.querySelector('#sync-planilha-msg');
-    msg.textContent = 'Sincronizando… (backup primeiro)';
-    try {
-      const res = await api('planilhaAplicar', { hash: syncPlanilhaHash });
-      if (res.sandbox) {
-        msg.textContent = 'Sandbox developer: entrariam ' + r.entram.length + ', sairiam ' + r.saem.length
-          + ', ficariam ' + r.ficam.length + '. Nada gravado no oficial.';
-        btAplicar.disabled = false;
-        return;
-      }
-      fechar();
-      await recarregar(); render('painel');
-      confirmacao('Planilha sincronizada: ' + res.entram + ' entraram, ' + res.saem
-        + ' saíram (resolvidas, no histórico), ' + res.ficam + ' ficaram. Backup guardado no servidor.');
-    } catch (e) {
-      msg.textContent = 'Não sincronizou: ' + e.message;
-      btAplicar.disabled = false;
-    }
-  });
 }
 window.abrirSyncPlanilha = abrirSyncPlanilha;
 
@@ -7826,7 +7799,7 @@ window.abrirSyncPlanilha = abrirSyncPlanilha;
 
 /* ---------- Developer: só perfil developer (mesma regra do servidor); mestre/admin nunca ---------- */
 /* Cadastros do developer grava de verdade (só ele concede admin/gerencial/todas); plantão segue sandbox */
-var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveOcupacaoListagem:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1,planilhaAplicar:1,planilhaDecidir:1,planilhaDesfazer:1};
+var MUTANTES={saveTurno:1,addItem:1,updateItem:1,deleteItem:1,changePass:1,saveTipo:1,deleteTipo:1,saveTarifas:1,saveVoucher:1,saveAuditoria:1,saveOcupacaoListagem:1,saveNota:1,saveFoto:1,saveLayout:1,saveFecharDia:1,logErro:1,clearErros:1,planilhaDecidir:1,planilhaDesfazer:1};
 var apiOriginal=api,liberandoLimpeza=false,tempos={},ultimoLogin=null,verComoAtivo=false;
 var emSimulador=false;try{emSimulador=window.top!==window.self;}catch(e){emSimulador=true;}
 if(emSimulador)document.body.classList.add('pdv-em-simulador');
@@ -8227,7 +8200,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-27.0010-desfazantigos1";
+var VERSAO_LOCAL="2026-12-27.0034-p0decisao1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
