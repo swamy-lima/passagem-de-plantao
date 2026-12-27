@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-26.2001-carimbovigia1">
+<meta name="pdv-versao" content="2026-12-26.2210-espelhopainel1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1346,7 +1346,7 @@ const CAT = {
   manutencao:['Manutenção','#6B7C93','#7E93AD'], urgente:['Urgente','#D95763','#D96C7E']
 };
 const CAT0 = {...CAT};
-var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0, carimboEm: '' }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
+var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0, carimboEm: '', arquivoSalvoEm: '' }; /* cedo: render com sessao restaurada usa antes do bloco tardio */
 /* Bloco divergencias+normalizar movido p/ script principal (22/12 21:22):
    estava dentro da IIFE do menu seta, invisivel p/ render/login/busca. */
 /* ===== Conferir divergencia sistema x planilha (22/12/2026) =====
@@ -1390,7 +1390,7 @@ function normalizarExibicao(texto) {
 }
 window.normalizarExibicao = normalizarExibicao;
 
-if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0, carimboEm: '' };
+if (typeof DIVP === 'undefined' || !DIVP) var DIVP = { lista: [], hash: '', podeDecidir: false, semSnapshot: false, plantonista: '', data: '', turno: '', lidoEm: '', carregando: false, chave: '', estado: 'carregando', verificadoEm: 0, carimboEm: '', arquivoSalvoEm: '' };
 function divIdsSistema() {
   var s = {};
   DIVP.lista.forEach(function(d){ if (d.sistema && d.sistema.id) s[d.sistema.id] = 1; });
@@ -1402,6 +1402,7 @@ async function carregarDivergencias(forcar) {
   if (!forcar && DIVP.chave === chave) return;
   DIVP.carregando = true;
   var estadoAntes = DIVP.estado;
+  var seloAntes = DIVP.carimboEm + '|' + DIVP.arquivoSalvoEm;
   try {
     var r = await api('planilhaDivergencias', {});
     var antes = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
@@ -1412,8 +1413,9 @@ async function carregarDivergencias(forcar) {
     DIVP.lidoEm = r.lidoEm || ''; DIVP.chave = chave;
     DIVP.estado = DIVP.semSnapshot ? 'sem' : 'ok'; DIVP.verificadoEm = Date.now();
     DIVP.carimboEm = r.atualizadoEm || '';
+    DIVP.arquivoSalvoEm = r.arquivoSalvoEm || '';
     var depois = JSON.stringify(DIVP.lista.map(function(d){ return d.chave; }));
-    if (S.view === 'painel' && (antes !== depois || estadoAntes !== DIVP.estado)) render('painel');
+    if (S.view === 'painel' && (antes !== depois || estadoAntes !== DIVP.estado || seloAntes !== DIVP.carimboEm + '|' + DIVP.arquivoSalvoEm)) render('painel');
   } catch (e) {
     /* Selo de conexão (Chefe 26/12): falha aparece no selo, nunca some em silêncio. */
     DIVP.estado = 'erro'; DIVP.verificadoEm = Date.now();
@@ -1444,6 +1446,13 @@ function seloPlanilhaCarimboHora() {
   return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
     day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).format(d).replace(', ', ' ');
 }
+function seloPlanilhaSalvaHora() {
+  if (!DIVP.arquivoSalvoEm) return '';
+  var d = new Date(DIVP.arquivoSalvoEm);
+  if (isNaN(d)) return '';
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
+    hour: '2-digit', minute: '2-digit' }).format(d);
+}
 function seloPlanilhaCabecalhoVelho() {
   if (!DIVP.data) return false;
   var hoje = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -1461,9 +1470,11 @@ function seloConexaoPlanilhaHtml() {
     var carimboAtrasado = idade !== null && idade > 60;
     classe += carimboParado ? ' erro' : (velho || carimboAtrasado) ? ' velha' : ' ok';
     texto = '⇄ Planilha verificada ' + esc(seloPlanilhaCarimboHora() || seloPlanilhaLidaEm())
+      + (seloPlanilhaSalvaHora() ? ' · planilha salva ' + esc(seloPlanilhaSalvaHora()) : '')
       + ' · ' + esc(DIVP.plantonista) + (DIVP.turno ? '/' + esc(DIVP.turno) : '')
       + ' · sem mudança desde ' + esc(seloPlanilhaLidaEm())
       + ' · divergências ' + DIVP.lista.length
+      + ((typeof PONTE !== 'undefined' && PONTE.aguardando) ? ' · ' + PONTE.aguardando + ' aguardando espelhar' : '')
       + (carimboParado ? ' · verificação parada há ' + Math.floor(idade / 60) + 'h ⚠'
         : carimboAtrasado ? ' · verificação atrasada ⚠'
         : velho ? ' · cabeçalho de ' + esc(fmt(DIVP.data)) + ' ⚠' : ' ✓');
@@ -1489,6 +1500,647 @@ async function verificarConexaoPlanilha(btn) {
   else
     erroConfirmacao('Sem conexão com a planilha agora. O painel segue com o que já estava guardado; tente de novo em instantes.');
 }
+/* ===== Ponte da planilha pela pasta (Chefe 26/12/2026 20:48) =====
+   O painel aberto no PC da recepção aponta UMA vez para a pasta onde mora
+   a planilha, acha o .xlsx sozinho, lê a cada minuto e manda pro servidor
+   comparar/semear/carimbar. Espelho completo (26/12 22:10): inserir no
+   sistema é inserir na planilha e vice-versa, só adicionando — o painel
+   escreve o item novo na seção certa do arquivo e confirma ao servidor.
+   Autonomia total: nenhum passo depende de IA; painel fechado
+   ou PC desligado = ninguém lê, e o selo envelhece mostrando o atraso. */
+/*PONTE-PURO-INICIO*/
+function ponteNomeArquivoValido(nome) {
+  var n = String(nome || '');
+  if (n.indexOf('~$') === 0) return false; /* temporário do Excel aberto */
+  var semAcento = n.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+  return semAcento.indexOf('PASSAGEM') >= 0 && /\.XLSX$/.test(semAcento);
+}
+function ponteEscolherArquivo(entradas) {
+  var candidatos = (entradas || []).filter(function (e) {
+    return e && e.kind === 'file' && ponteNomeArquivoValido(e.name);
+  });
+  candidatos.sort(function (a, b) {
+    return (Number(b.lastModified) || 0) - (Number(a.lastModified) || 0);
+  });
+  return candidatos[0] || null;
+}
+function ponteChaveArquivo(nome, lastModified, size) {
+  return String(nome || '') + '|' + (Number(lastModified) || 0) + '|' + (Number(size) || 0);
+}
+/*PONTE-PURO-FIM*/
+/*PONTE-ESPELHO-PURO-INICIO*/
+/* Espelho sistema -> planilha (Chefe 26/12/2026 22:10): inserir no sistema
+   é inserir na planilha e vice-versa, só adicionando. A escrita edita o XML
+   da aba dentro do .xlsx (zip) e copia os demais arquivos do zip byte a
+   byte — SheetJS reescrevendo o arquivo destruiu a formatação no teste
+   local (styles.xml 15.416 -> 1.199 bytes, arquivo 33 KB -> 1 MB), por
+   isso nada de biblioteca de planilha aqui: zip mínimo com
+   CompressionStream/DecompressionStream nativos do navegador. */
+var PONTE_CRC_TABELA = null;
+function ponteCrc32(bytes) {
+  if (!PONTE_CRC_TABELA) {
+    PONTE_CRC_TABELA = [];
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      PONTE_CRC_TABELA[n] = c >>> 0;
+    }
+  }
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++)
+    crc = PONTE_CRC_TABELA[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function ponteZipEntradas(buffer) {
+  var b = new Uint8Array(buffer);
+  var dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  var eocd = -1;
+  for (var i = b.length - 22; i >= 0 && i >= b.length - 22 - 65536; i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('arquivo não é um zip/xlsx válido');
+  var total = dv.getUint16(eocd + 10, true);
+  var pos = dv.getUint32(eocd + 16, true);
+  var entradas = [];
+  var dec = new TextDecoder('utf-8');
+  for (var n = 0; n < total; n++) {
+    if (dv.getUint32(pos, true) !== 0x02014b50) throw new Error('zip corrompido (diretório central)');
+    var metodo = dv.getUint16(pos + 10, true);
+    var crc = dv.getUint32(pos + 16, true);
+    var tamComp = dv.getUint32(pos + 20, true);
+    var tam = dv.getUint32(pos + 24, true);
+    var nomeLen = dv.getUint16(pos + 28, true);
+    var extraLen = dv.getUint16(pos + 30, true);
+    var comentLen = dv.getUint16(pos + 32, true);
+    var offsetLocal = dv.getUint32(pos + 42, true);
+    var nome = dec.decode(b.subarray(pos + 46, pos + 46 + nomeLen));
+    if (dv.getUint32(offsetLocal, true) !== 0x04034b50) throw new Error('zip corrompido (cabeçalho local)');
+    var nomeLenLocal = dv.getUint16(offsetLocal + 26, true);
+    var extraLenLocal = dv.getUint16(offsetLocal + 28, true);
+    var inicioDados = offsetLocal + 30 + nomeLenLocal + extraLenLocal;
+    entradas.push({ nome: nome, metodo: metodo, crc: crc, tam: tam,
+      comprimido: b.slice(inicioDados, inicioDados + tamComp) });
+    pos += 46 + nomeLen + extraLen + comentLen;
+  }
+  return entradas;
+}
+async function ponteZipExtrair(entrada) {
+  if (entrada.metodo === 0) return entrada.comprimido.slice();
+  if (entrada.metodo !== 8) throw new Error('método de compressão não suportado: ' + entrada.metodo);
+  var fluxo = new Blob([entrada.comprimido]).stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(fluxo).arrayBuffer());
+}
+async function ponteZipComprimir(bytes) {
+  var fluxo = new Blob([bytes]).stream()
+    .pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(fluxo).arrayBuffer());
+}
+function ponteZipMontar(entradas) {
+  /* entradas: {nome, metodo, crc, tam, comprimido} — quem não mudou entra
+     com os bytes comprimidos originais, byte a byte. */
+  var enc = new TextEncoder();
+  var partes = [], central = [], offset = 0;
+  entradas.forEach(function (e) {
+    var nome = enc.encode(e.nome);
+    var local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); /* nome em UTF-8 */
+    local.setUint16(8, e.metodo, true);
+    local.setUint16(10, 0, true); local.setUint16(12, 0x21, true); /* 1980-01-01 */
+    local.setUint32(14, e.crc, true);
+    local.setUint32(18, e.comprimido.length, true);
+    local.setUint32(22, e.tam, true);
+    local.setUint16(26, nome.length, true);
+    local.setUint16(28, 0, true);
+    partes.push(new Uint8Array(local.buffer), nome, e.comprimido);
+    var cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, e.metodo, true);
+    cen.setUint16(12, 0, true); cen.setUint16(14, 0x21, true);
+    cen.setUint32(16, e.crc, true);
+    cen.setUint32(20, e.comprimido.length, true);
+    cen.setUint32(24, e.tam, true);
+    cen.setUint16(28, nome.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nome);
+    offset += 30 + nome.length + e.comprimido.length;
+  });
+  var tamCentral = central.reduce(function (s, p) { return s + p.length; }, 0);
+  var fim = new DataView(new ArrayBuffer(22));
+  fim.setUint32(0, 0x06054b50, true);
+  fim.setUint16(8, entradas.length, true);
+  fim.setUint16(10, entradas.length, true);
+  fim.setUint32(12, tamCentral, true);
+  fim.setUint32(16, offset, true);
+  var tudo = partes.concat(central, [new Uint8Array(fim.buffer)]);
+  var saida = new Uint8Array(tudo.reduce(function (s, p) { return s + p.length; }, 0));
+  var p = 0;
+  tudo.forEach(function (parte) { saida.set(parte, p); p += parte.length; });
+  return saida;
+}
+function ponteXmlDecodificar(s) {
+  return String(s || '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+    .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(Number(d)); })
+    .replace(/&amp;/g, '&');
+}
+function ponteXmlCodificar(s) {
+  return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function ponteSharedStrings(xml) {
+  if (!xml) return [];
+  var lista = [];
+  var reSi = /<si>([\s\S]*?)<\/si>/g, m;
+  while ((m = reSi.exec(xml))) {
+    var texto = '', reT = /<t[^>]*>([\s\S]*?)<\/t>/g, mt;
+    while ((mt = reT.exec(m[1]))) texto += ponteXmlDecodificar(mt[1]);
+    lista.push(texto);
+  }
+  return lista;
+}
+function ponteNormTexto(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+var PONTE_SECOES = [
+  [/^informacoes importantes/, 'informacao'],
+  [/^pendencia/, 'pendencia'],
+  [/repassar para a chefia/, 'chefia'],
+  [/^maleiro/, 'maleiro'],
+  [/^enxoval/, 'enxoval'],
+  [/^encomenda/, 'encomenda'],
+  [/^auditorias/, 'auditorias']
+];
+function ponteCategoriaSecao(texto) {
+  var n = ponteNormTexto(texto);
+  for (var i = 0; i < PONTE_SECOES.length; i++)
+    if (PONTE_SECOES[i][0].test(n)) return PONTE_SECOES[i][1];
+  return null;
+}
+function ponteLinhasSheet(xml, shared) {
+  /* [{r, inicio, fim, textoA, temTexto, estiloA, altura}] na ordem do XML */
+  var linhas = [];
+  var re = /<row\b[^>]*?(?:\/>|>[\s\S]*?<\/row>)/g, m;
+  while ((m = re.exec(xml))) {
+    var trecho = m[0];
+    var mr = trecho.match(/^<row[^>]*\br="(\d+)"/);
+    if (!mr) continue;
+    var r = Number(mr[1]);
+    var mht = trecho.match(/^<row[^>]*\bht="([^"]+)"/);
+    var textoA = '', estiloA = '', temTexto = false;
+    var reC = /<c r="([A-Z]+)(\d+)"([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g, mc;
+    while ((mc = reC.exec(trecho))) {
+      var attrs = mc[3] || '', corpo = mc[4] || '';
+      var texto = '';
+      var mv = corpo.match(/<v>([\s\S]*?)<\/v>/);
+      if (/\bt="s"/.test(attrs) && mv) texto = shared[Number(mv[1])] || '';
+      else if (/\bt="inlineStr"/.test(attrs)) {
+        var reT = /<t[^>]*>([\s\S]*?)<\/t>/g, mt;
+        while ((mt = reT.exec(corpo))) texto += ponteXmlDecodificar(mt[1]);
+      } else if (mv) texto = ponteXmlDecodificar(mv[1]);
+      if (String(texto).trim()) temTexto = true;
+      if (mc[1] === 'A') {
+        textoA = String(texto);
+        var ms = attrs.match(/\bs="(\d+)"/);
+        estiloA = ms ? ms[1] : '';
+      }
+    }
+    linhas.push({ r: r, inicio: m.index, fim: m.index + trecho.length,
+      textoA: textoA, temTexto: temTexto, estiloA: estiloA,
+      altura: mht ? mht[1] : '' });
+  }
+  return linhas;
+}
+function ponteLinhaCabecalho(linhas) {
+  for (var i = 0; i < linhas.length && linhas[i].r <= 6; i++)
+    if (ponteNormTexto(linhas[i].textoA) === 'plantonista') return linhas[i].r;
+  return -1;
+}
+function ponteSecoesSheet(linhas, linhaCabecalho) {
+  var secoes = [];
+  linhas.forEach(function (l) {
+    if (l.r <= linhaCabecalho + 1) return;
+    var cat = ponteCategoriaSecao(l.textoA);
+    if (cat && (String(l.textoA).trim().endsWith(':') || String(l.textoA).trim().length <= 45))
+      secoes.push({ categoria: cat, cabecalho: l.r, fim: Infinity });
+  });
+  secoes.sort(function (a, b) { return a.cabecalho - b.cabecalho; });
+  for (var i = 0; i < secoes.length; i++)
+    secoes[i].fim = (i + 1 < secoes.length) ? secoes[i + 1].cabecalho - 1 : Infinity;
+  return secoes;
+}
+function ponteLinhaNovaXml(r, estilo, altura, texto) {
+  var s = estilo ? ' s="' + estilo + '"' : '';
+  var celulas = '<c r="A' + r + '"' + s + ' t="inlineStr"><is><t xml:space="preserve">'
+    + ponteXmlCodificar(texto) + '</t></is></c>';
+  'BCDEFGHIJK'.split('').forEach(function (col) {
+    celulas += '<c r="' + col + r + '"' + s + '/>';
+  });
+  return '<row r="' + r + '" spans="1:11"' + (altura ? ' ht="' + altura + '" customHeight="1"' : '')
+    + '>' + celulas + '</row>';
+}
+function ponteGarantirMerge(xml, r) {
+  var ref = 'A' + r + ':K' + r;
+  if (xml.indexOf('ref="' + ref + '"') >= 0) return xml;
+  var m = xml.match(/<mergeCells count="(\d+)">/);
+  if (m) {
+    return xml.replace(m[0], '<mergeCells count="' + (Number(m[1]) + 1) + '">')
+      .replace('</mergeCells>', '<mergeCell ref="' + ref + '"/></mergeCells>');
+  }
+  return xml.replace('</sheetData>',
+    '</sheetData><mergeCells count="1"><mergeCell ref="' + ref + '"/></mergeCells>');
+}
+function ponteDeslocarLinhas(xml, aPartirDe) {
+  /* Insere uma linha em aPartirDe: tudo que aponta para linha >= aPartirDe
+     desce 1 (linhas, células, mesclas, dimensão e fórmulas). */
+  function sobe(ref) {
+    return ref.replace(/(\$?[A-Z]{1,3}\$?)(\d+)/g, function (tudo, col, linha) {
+      return Number(linha) >= aPartirDe ? col + (Number(linha) + 1) : tudo;
+    });
+  }
+  xml = xml.replace(/<dimension ref="([^"]+)"/, function (_, ref) {
+    return '<dimension ref="' + sobe(ref) + '"';
+  });
+  xml = xml.replace(/<mergeCell ref="([^"]+)"/g, function (_, ref) {
+    return '<mergeCell ref="' + sobe(ref) + '"';
+  });
+  xml = xml.replace(/<selection[^>]*>/g, function (trecho) {
+    return trecho.replace(/(activeCell|sqref)="([^"]+)"/g, function (_, nome, ref) {
+      return nome + '="' + sobe(ref) + '"';
+    });
+  });
+  xml = xml.replace(/<f\b[^>]*>[\s\S]*?<\/f>/g, function (trecho) {
+    return sobe(trecho);
+  });
+  xml = xml.replace(/<row\b[^>]*>/g, function (trecho) {
+    return trecho.replace(/\br="(\d+)"/, function (_, linha) {
+      return 'r="' + (Number(linha) >= aPartirDe ? Number(linha) + 1 : linha) + '"';
+    });
+  });
+  xml = xml.replace(/<c r="([A-Z]+)(\d+)"/g, function (_, col, linha) {
+    return '<c r="' + col + (Number(linha) >= aPartirDe ? Number(linha) + 1 : linha) + '"';
+  });
+  return xml;
+}
+function ponteInserirItensSheet(xml, shared, itens) {
+  /* itens: [{id, categoria, texto}] -> {xml, escritos:[{id, celula}], falhas:[{id, motivo}]}
+     Só adiciona: primeira linha vazia da seção; seção cheia insere linha
+     nova no fim da seção empurrando o resto para baixo. */
+  var escritos = [], falhas = [];
+  itens.forEach(function (item) {
+    var linhas = ponteLinhasSheet(xml, shared);
+    var cab = ponteLinhaCabecalho(linhas);
+    if (cab < 0) { falhas.push({ id: item.id, motivo: 'planilha sem cabeçalho PLANTONISTA' }); return; }
+    var secoes = ponteSecoesSheet(linhas, cab);
+    var alvo = secoes.filter(function (s) { return s.categoria === item.categoria; })[0]
+      || secoes.filter(function (s) { return s.categoria === 'informacao'; })[0];
+    if (!alvo) { falhas.push({ id: item.id, motivo: 'seção não achada na planilha' }); return; }
+    var porLinha = {};
+    linhas.forEach(function (l) { porLinha[l.r] = l; });
+    var ultimoItem = null;
+    linhas.forEach(function (l) {
+      if (l.r > alvo.cabecalho && l.r <= alvo.fim && String(l.textoA).trim()) ultimoItem = l;
+    });
+    var estilo = ultimoItem ? ultimoItem.estiloA : (porLinha[alvo.cabecalho] || {}).estiloA || '';
+    var altura = ultimoItem ? ultimoItem.altura : '';
+    var fimBusca = Math.min(alvo.fim, alvo.cabecalho + 200);
+    var linhaVazia = -1;
+    for (var r = alvo.cabecalho + 1; r <= fimBusca; r++) {
+      var l = porLinha[r];
+      if (!l || !l.temTexto) { linhaVazia = r; break; }
+    }
+    if (linhaVazia > 0) {
+      var nova = ponteLinhaNovaXml(linhaVazia, estilo, altura, item.texto);
+      var existente = porLinha[linhaVazia];
+      if (existente) xml = xml.slice(0, existente.inicio) + nova + xml.slice(existente.fim);
+      else {
+        var proxima = linhas.filter(function (x) { return x.r > linhaVazia; })[0];
+        if (proxima) xml = xml.slice(0, proxima.inicio) + nova + xml.slice(proxima.inicio);
+        else xml = xml.replace('</sheetData>', nova + '</sheetData>');
+      }
+      xml = ponteGarantirMerge(xml, linhaVazia);
+      escritos.push({ id: item.id, celula: 'A' + linhaVazia });
+      return;
+    }
+    /* Seção cheia: insere linha nova logo antes do próximo cabeçalho. */
+    var inserirEm = alvo.fim + 1;
+    if (!isFinite(inserirEm)) { falhas.push({ id: item.id, motivo: 'seção sem fim conhecido' }); return; }
+    xml = ponteDeslocarLinhas(xml, inserirEm);
+    var linhas2 = ponteLinhasSheet(xml, shared);
+    var proxima2 = linhas2.filter(function (x) { return x.r > inserirEm; })[0];
+    var nova2 = ponteLinhaNovaXml(inserirEm, estilo, altura, item.texto);
+    if (proxima2) xml = xml.slice(0, proxima2.inicio) + nova2 + xml.slice(proxima2.inicio);
+    else xml = xml.replace('</sheetData>', nova2 + '</sheetData>');
+    xml = ponteGarantirMerge(xml, inserirEm);
+    escritos.push({ id: item.id, celula: 'A' + inserirEm });
+  });
+  return { xml: xml, escritos: escritos, falhas: falhas };
+}
+async function ponteEspelharNoArquivo(buffer, itens) {
+  /* buffer .xlsx + itens -> {buffer novo, escritos, falhas}. Só a aba
+     principal muda; todo o resto do zip é copiado byte a byte. */
+  var entradas = ponteZipEntradas(buffer);
+  var porNome = {};
+  entradas.forEach(function (e) { porNome[e.nome] = e; });
+  var dec = new TextDecoder('utf-8'), enc = new TextEncoder();
+  var shared = [];
+  if (porNome['xl/sharedStrings.xml'])
+    shared = ponteSharedStrings(dec.decode(await ponteZipExtrair(porNome['xl/sharedStrings.xml'])));
+  var abas = entradas.filter(function (e) {
+    return /^xl\/worksheets\/sheet\d+\.xml$/.test(e.nome);
+  });
+  var alvo = null, xmlAlvo = '';
+  for (var i = 0; i < abas.length; i++) {
+    var xml = dec.decode(await ponteZipExtrair(abas[i]));
+    if (ponteLinhaCabecalho(ponteLinhasSheet(xml, shared)) >= 0) { alvo = abas[i]; xmlAlvo = xml; break; }
+  }
+  if (!alvo) throw new Error('aba principal da planilha não achada');
+  var resultado = ponteInserirItensSheet(xmlAlvo, shared, itens);
+  if (!resultado.escritos.length)
+    return { buffer: null, escritos: [], falhas: resultado.falhas };
+  var bytesXml = enc.encode(resultado.xml);
+  var comprimido = await ponteZipComprimir(bytesXml);
+  /* calcChain.xml guarda referências de fórmula da gravação anterior;
+     com linha inserida ele fica velho e o Excel pode pedir reparo.
+     Fora ele (e as referências a ele): o Excel recalcula e recria. */
+  var novas = [];
+  for (var j = 0; j < entradas.length; j++) {
+    var e = entradas[j];
+    if (e.nome === 'xl/calcChain.xml') continue;
+    if (e === alvo) {
+      novas.push({ nome: e.nome, metodo: 8, crc: ponteCrc32(bytesXml),
+        tam: bytesXml.length, comprimido: comprimido });
+    } else if (e.nome === '[Content_Types].xml' || e.nome === 'xl/_rels/workbook.xml.rels') {
+      var texto = dec.decode(await ponteZipExtrair(e))
+        .replace(/<Override[^>]*calcChain[^>]*\/>/g, '')
+        .replace(/<Relationship[^>]*calcChain[^>]*\/>/g, '');
+      var bytes = enc.encode(texto);
+      novas.push({ nome: e.nome, metodo: 8, crc: ponteCrc32(bytes),
+        tam: bytes.length, comprimido: await ponteZipComprimir(bytes) });
+    } else novas.push(e);
+  }
+  return { buffer: ponteZipMontar(novas), escritos: resultado.escritos,
+    falhas: resultado.falhas };
+}
+function ponteArquivoTravadoExcel(nomesNaPasta, nomeArquivo) {
+  /* ~$<nome> na pasta = Excel com o arquivo aberto: não escrever. */
+  var trava = '~$' + String(nomeArquivo || '');
+  return (nomesNaPasta || []).some(function (n) { return n === trava; });
+}
+function ponteTextoEspelho(item) {
+  /* Texto que entra na planilha: descrição como está; apto na frente só se
+     a descrição ainda não o menciona (padrão da equipe: "312 - ..."). */
+  var desc = String(item.descricao || '').trim();
+  var apto = String(item.apto || '').replace(/\D/g, '');
+  if (!apto) return desc;
+  var inicio = desc.match(/^\s*(\d{3})\s*[-—–]/);
+  if (inicio && inicio[1] === apto) return desc;
+  if (new RegExp('\\bapt\\.?\\s*' + apto + '\\b', 'i').test(desc)) return desc;
+  if (new RegExp('\\bapto\\s+' + apto + '\\b', 'i').test(desc)) return desc;
+  return apto + ' - ' + desc;
+}
+/*PONTE-ESPELHO-PURO-FIM*/
+var PONTE = { estado: 'desconhecido', pasta: null, timer: null, iniciado: false,
+  lendo: false, ultimaChave: '', ultimoSinalEm: 0, arquivoNome: '',
+  aguardando: 0, nomesPasta: [] };
+function ponteSuportada() {
+  return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function'
+    && typeof indexedDB !== 'undefined';
+}
+function pontePodeUsar() {
+  return ponteSuportada() && !!S.token && typeof pode === 'function' && pode('painel');
+}
+function pontePlanilhaBotaoHtml() {
+  if (!pontePodeUsar()) return '';
+  if (PONTE.estado === 'sem-pasta')
+    return '<button type="button" class="fchip selo-planilha" onclick="ponteConectarPasta(this)"'
+      + ' title="Apontar uma vez para a pasta onde mora a planilha PASSAGEM DE PLANTÃO.xlsx neste computador. O painel passa a ler e espelhar sozinho (leitura e escrita), sem depender de ninguém.">'
+      + '📁 Conectar pasta da planilha</button>';
+  if (PONTE.estado === 'sem-arquivo')
+    return '<button type="button" class="fchip selo-planilha velha" onclick="ponteReconectarPasta(this)"'
+      + ' title="A pasta conectada não tem nenhum arquivo PASSAGEM*.xlsx agora. Toque para procurar de novo ou escolher outra pasta.">'
+      + '📁 arquivo não achado na pasta ⚠</button>';
+  if (PONTE.estado === 'reconectar' || PONTE.estado === 'erro')
+    return '<button type="button" class="fchip selo-planilha erro" onclick="ponteReconectarPasta(this)"'
+      + ' title="O navegador perdeu a permissão de leitura e escrita da pasta da planilha. Toque para reconectar.">'
+      + '📁 Reconectar pasta ⚠</button>';
+  return ''; /* conectado (ou ainda conferindo): sem botão, o selo conta */
+}
+function ponteMudarEstado(estado) {
+  if (PONTE.estado === estado) return;
+  PONTE.estado = estado;
+  if (S.view === 'painel' && S.token) render('painel');
+}
+function ponteIdb() {
+  return new Promise(function (resolve, reject) {
+    var req = indexedDB.open('passagem-ponte', 1);
+    req.onupgradeneeded = function () { req.result.createObjectStore('handles'); };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onerror = function () { reject(req.error); };
+  });
+}
+async function ponteIdbGet(chave) {
+  var db = await ponteIdb();
+  return new Promise(function (resolve, reject) {
+    var req = db.transaction('handles', 'readonly').objectStore('handles').get(chave);
+    req.onsuccess = function () { resolve(req.result || null); };
+    req.onerror = function () { reject(req.error); };
+  });
+}
+async function ponteIdbSet(chave, valor) {
+  var db = await ponteIdb();
+  return new Promise(function (resolve, reject) {
+    var req = db.transaction('handles', 'readwrite').objectStore('handles').put(valor, chave);
+    req.onsuccess = function () { resolve(); };
+    req.onerror = function () { reject(req.error); };
+  });
+}
+function ponteBase64(buffer) {
+  var bytes = new Uint8Array(buffer), partes = [];
+  for (var i = 0; i < bytes.length; i += 32768)
+    partes.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)));
+  return btoa(partes.join(''));
+}
+async function ponteVarrerPasta() {
+  var entradas = [];
+  PONTE.nomesPasta = [];
+  for await (var entrada of PONTE.pasta.values()) {
+    if (entrada && entrada.kind === 'file') PONTE.nomesPasta.push(entrada.name);
+    if (!entrada || entrada.kind !== 'file' || !ponteNomeArquivoValido(entrada.name)) continue;
+    try {
+      var f = await entrada.getFile();
+      entradas.push({ name: entrada.name, kind: 'file', handle: entrada,
+        lastModified: f.lastModified, size: f.size });
+    } catch (e) { /* arquivo sumiu no meio da varredura: ignora */ }
+  }
+  return ponteEscolherArquivo(entradas);
+}
+async function ponteCiclo() {
+  if (PONTE.lendo || !PONTE.pasta || !S.token) return;
+  PONTE.lendo = true;
+  try {
+    var escolhido = await ponteVarrerPasta();
+    if (!escolhido) { ponteMudarEstado('sem-arquivo'); return; }
+    PONTE.arquivoNome = escolhido.name;
+    var salvoEm = new Date(escolhido.lastModified).toISOString();
+    var chave = ponteChaveArquivo(escolhido.name, escolhido.lastModified, escolhido.size);
+    if (chave !== PONTE.ultimaChave) {
+      var arquivo = await escolhido.handle.getFile();
+      /* O Excel pode salvar entre a varredura e a leitura: usa o arquivo
+         realmente lido (nome/hora/tamanho dele) como identidade. */
+      salvoEm = new Date(arquivo.lastModified).toISOString();
+      chave = ponteChaveArquivo(escolhido.name, arquivo.lastModified, arquivo.size);
+      var r = await api('planilhaPonteLeitura', {
+        arquivoBase64: ponteBase64(await arquivo.arrayBuffer()),
+        arquivoNome: escolhido.name, arquivoSalvoEm: salvoEm });
+      PONTE.ultimoSinalEm = Date.now();
+      /* Candidata: NÃO marca a chave — o próximo ciclo reenvia a mesma
+         leitura para o servidor confirmar (duas leituras iguais semeiam). */
+      if (!r || r.estado !== 'candidata') PONTE.ultimaChave = chave;
+      ponteMudarEstado('conectado');
+      DIVP.chave = '';
+      await carregarDivergencias(true);
+    } else {
+      ponteMudarEstado('conectado');
+      if (Date.now() - PONTE.ultimoSinalEm >= 5 * 60 * 1000) {
+        await api('planilhaPonteSinal', { arquivoNome: escolhido.name, arquivoSalvoEm: salvoEm });
+        PONTE.ultimoSinalEm = Date.now();
+        DIVP.chave = '';
+        await carregarDivergencias(true);
+      }
+    }
+    await ponteEspelharFila(escolhido);
+  } catch (e) {
+    /* Permissão perdida/arquivo travado/sem rede: botão Reconectar aparece
+       e o painel segue normal. Sessão expirada já cai na tela de login. */
+    if (S.token) ponteMudarEstado('erro');
+  } finally { PONTE.lendo = false; }
+}
+async function ponteEspelharFila(escolhido) {
+  /* Espelho sistema -> planilha: item aberto no sistema que ainda não está
+     na planilha entra na primeira linha vazia da seção, só adicionando.
+     Excel aberto (~$ na pasta) ou arquivo salvo no meio do caminho =
+     espera o próximo ciclo em silêncio; nunca sobrescreve a equipe. */
+  var r;
+  try { r = await api('planilhaPonteFila', {}); }
+  catch (e) { return; } /* sem rede/sem snapshot: próximo ciclo tenta */
+  var fila = (r && r.fila) || [];
+  if (PONTE.aguardando !== fila.length) {
+    PONTE.aguardando = fila.length;
+    if (S.view === 'painel' && S.token) render('painel');
+  }
+  if (!fila.length) return;
+  if (ponteArquivoTravadoExcel(PONTE.nomesPasta, escolhido.name)) return;
+  try {
+    var arquivo = await escolhido.handle.getFile();
+    if (arquivo.lastModified !== escolhido.lastModified || arquivo.size !== escolhido.size)
+      return; /* equipe salvou depois da leitura: próximo ciclo relê */
+    var itens = fila.map(function (i) {
+      return { id: i.id, categoria: i.categoria, texto: ponteTextoEspelho(i) };
+    });
+    var resultado = await ponteEspelharNoArquivo(await arquivo.arrayBuffer(), itens);
+    if (!resultado.buffer) {
+      if (resultado.falhas.length)
+        await api('planilhaPonteConfirmar', { escritos: [], falhas: resultado.falhas });
+      return;
+    }
+    var arquivo2 = await escolhido.handle.getFile();
+    if (arquivo2.lastModified !== arquivo.lastModified || arquivo2.size !== arquivo.size)
+      return; /* salvou enquanto preparava: aborta, fila continua */
+    var gravador = await escolhido.handle.createWritable();
+    try { await gravador.write(resultado.buffer); await gravador.close(); }
+    catch (e) { try { await gravador.abort(); } catch (_) {} throw e; }
+    await api('planilhaPonteConfirmar',
+      { escritos: resultado.escritos, falhas: resultado.falhas });
+    PONTE.aguardando = Math.max(0, fila.length - resultado.escritos.length);
+    PONTE.ultimaChave = ''; /* próximo ciclo relê, semeia e a divergência some */
+    if (S.view === 'painel' && S.token) render('painel');
+  } catch (e) {
+    /* Falha de escrita: fila continua, selo mostra aguardando, painel segue.
+       Permissão de escrita perdida cai no Reconectar. */
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'))
+      ponteMudarEstado('erro');
+  }
+}
+function ponteLigarTimer() {
+  if (PONTE.timer) return;
+  PONTE.timer = setInterval(ponteCiclo, 60 * 1000);
+}
+function pontePlanilhaParar() {
+  if (PONTE.timer) { clearInterval(PONTE.timer); PONTE.timer = null; }
+  PONTE.iniciado = false;
+  PONTE.estado = 'desconhecido';
+  PONTE.ultimaChave = '';
+  PONTE.ultimoSinalEm = 0;
+  PONTE.aguardando = 0;
+  PONTE.nomesPasta = [];
+}
+async function pontePlanilhaIniciar() {
+  if (PONTE.iniciado || !pontePodeUsar()) return;
+  PONTE.iniciado = true;
+  try {
+    if (!PONTE.pasta) PONTE.pasta = await ponteIdbGet('pasta-planilha');
+    if (!PONTE.pasta) { ponteMudarEstado('sem-pasta'); return; }
+    var permissao = await PONTE.pasta.queryPermission({ mode: 'readwrite' });
+    if (permissao === 'granted') {
+      ponteLigarTimer();
+      ponteCiclo();
+    } else ponteMudarEstado('reconectar');
+  } catch (e) { ponteMudarEstado('erro'); }
+}
+async function ponteConectarPasta(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    var pasta = await window.showDirectoryPicker({ id: 'passagem-planilha', mode: 'readwrite' });
+    PONTE.pasta = pasta;
+    await ponteIdbSet('pasta-planilha', pasta);
+    PONTE.iniciado = true;
+    PONTE.ultimaChave = '';
+    ponteLigarTimer();
+    await ponteCiclo();
+    if (PONTE.estado === 'conectado')
+      confirmacao('Pasta da planilha conectada ✓ O painel lê e espelha sozinho a cada minuto, sem depender de ninguém.');
+    else if (PONTE.estado === 'sem-arquivo')
+      erroConfirmacao('Pasta conectada, mas não achei nenhum arquivo PASSAGEM*.xlsx nela. Confira a pasta e toque no aviso para procurar de novo.');
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    if (e && e.name === 'AbortError') return; /* cancelou a escolha: nada muda */
+    erroConfirmacao('Não consegui conectar a pasta agora. Tente de novo.');
+  }
+}
+async function ponteReconectarPasta(btn) {
+  if (btn) btn.disabled = true;
+  try {
+    if (!PONTE.pasta) PONTE.pasta = await ponteIdbGet('pasta-planilha');
+    if (PONTE.pasta) {
+      var permissao = await PONTE.pasta.requestPermission({ mode: 'readwrite' });
+      if (permissao === 'granted') {
+        PONTE.iniciado = true;
+        ponteLigarTimer();
+        await ponteCiclo();
+        if (PONTE.estado === 'conectado') {
+          confirmacao('Pasta da planilha reconectada ✓ Leitura e espelho automáticos retomados.');
+          return;
+        }
+        if (PONTE.estado === 'sem-arquivo') return; /* aviso já está na tela */
+      }
+    }
+    /* Sem permissão ou sem pasta guardada: escolher a pasta de novo. */
+    await ponteConectarPasta(btn);
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    if (e && e.name === 'AbortError') return;
+    erroConfirmacao('Não consegui reconectar a pasta agora. Tente de novo.');
+  }
+}
+
 function divLadoHtml(titulo, i) {
   if (!i) return '<div class="div-lado"><h5>' + titulo + '</h5><div class="div-desc"><span class="vazio">não consta</span></div></div>';
   return '<div class="div-lado"><h5>' + titulo + (i.apto ? ' · Apto ' + esc(i.apto) : '') + ' · ' + esc(cat(i.categoria)[0]) + '</h5>'
@@ -3239,6 +3891,7 @@ function dataComemorativaAcentoHtml() {
 
 function painel() {
   setTimeout(function(){ carregarDivergencias(false); }, 60);
+  if (typeof pontePlanilhaIniciar === 'function') pontePlanilhaIniciar();
   const ab = feedAbertos(), reais = feedAbertosReais(), fixos = ab.length - reais.length;
   const late = reais.filter(i => dias(i.data) >= 7).length;
   let last = null; for (const t of S.turnos) if (!last || String(t.data + t.registrado_em) > String(last.data + last.registrado_em)) last = t;
@@ -3247,7 +3900,7 @@ function painel() {
   /* Categoria sem observacao aberta nao aparece (Chefe 21/12): nem card, nem filtro. */
   if (S.feed.cat && S.feed.cat !== 'divergencia' && !cont[S.feed.cat]) S.feed.cat = '';
   if (S.feed.cat === 'divergencia' && !DIVP.lista.length) S.feed.cat = '';
-  const chips = [seloConexaoPlanilhaHtml()].concat(DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
+  const chips = [seloConexaoPlanilhaHtml(), pontePlanilhaBotaoHtml()].filter(Boolean).concat(DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
     .concat(feedOrdemCategorias(ab).filter(k => cont[k] > 0).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
@@ -3973,6 +4626,7 @@ function tokenGuardado() {
   return '';
 }
 function telaLogin(msg, loginDigitado) {
+  if (typeof pontePlanilhaParar === 'function') pontePlanilhaParar();
   document.documentElement.classList.remove('sessao-guardada'); /* sessao expirou/falhou: login aparece */
   desligarObserverCards();
   cardVivoMostrar(false);
@@ -4009,7 +4663,7 @@ async function doLogin(e) {
     entrarPainel(); /* sai do login na hora; o 'all' busca em 2º plano */
   } catch (err) { telaLogin(err.message, loginDigitado); }
 }
-function sair() { if (typeof _notifSair === 'function') _notifSair(); aquecido = false; cacheAt = 0; assinatura = ''; try { if (S.eu && S.eu.login) localStorage.removeItem(dadosChave(S.eu.login)); } catch (e) {} limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; sessaoValidada = false; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; limparSessaoGuardada(); setMe(); telaLogin(); }
+function sair() { if (typeof pontePlanilhaParar === 'function') pontePlanilhaParar(); if (typeof _notifSair === 'function') _notifSair(); aquecido = false; cacheAt = 0; assinatura = ''; try { if (S.eu && S.eu.login) localStorage.removeItem(dadosChave(S.eu.login)); } catch (e) {} limparNotaMemoria(); limparLayoutMemoria(); limparFotoMemoria(); document.body.dataset.view = ''; sessaoValidada = false; S.token = ''; S.eu = {login:'', nome:'', perfil:''}; limparSessaoGuardada(); setMe(); telaLogin(); }
 async function addTipo() {
   const nome = $('#tn').value.trim(); if (!nome) { toast('Digite o nome do tipo.'); return; }
   if (Object.values(CAT).some(c => c[0].toLowerCase() === nome.toLowerCase())) { toast('Já existe um tipo com esse nome.'); return; }
@@ -7255,7 +7909,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-26.2001-carimbovigia1";
+var VERSAO_LOCAL="2026-12-26.2210-espelhopainel1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
