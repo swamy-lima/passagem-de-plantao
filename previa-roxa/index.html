@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-26.2312-trocarpasta1">
+<meta name="pdv-versao" content="2026-12-26.2329-identificaarquivo1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1469,7 +1469,10 @@ function seloConexaoPlanilhaHtml() {
     var carimboParado = idade !== null && idade > 180;
     var carimboAtrasado = idade !== null && idade > 60;
     classe += carimboParado ? ' erro' : (velho || carimboAtrasado) ? ' velha' : ' ok';
-    texto = '⇄ Planilha verificada ' + esc(seloPlanilhaCarimboHora() || seloPlanilhaLidaEm())
+    var nomeArquivo = (typeof PONTE !== 'undefined' && PONTE.arquivoNome)
+      ? ponteNomeCurtoArquivo(PONTE.arquivoNome) : '';
+    texto = '⇄ ' + (nomeArquivo ? esc(nomeArquivo) + ' · verificada ' : 'Planilha verificada ')
+      + esc(seloPlanilhaCarimboHora() || seloPlanilhaLidaEm())
       + (seloPlanilhaSalvaHora() ? ' · planilha salva ' + esc(seloPlanilhaSalvaHora()) : '')
       + ' · ' + esc(DIVP.plantonista) + (DIVP.turno ? '/' + esc(DIVP.turno) : '')
       + ' · sem mudança desde ' + esc(seloPlanilhaLidaEm())
@@ -1482,7 +1485,7 @@ function seloConexaoPlanilhaHtml() {
   var verif = DIVP.verificadoEm ? ' Última verificação: '
     + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(DIVP.verificadoEm)) + '.' : '';
   return '<button type="button" class="' + classe + '" onclick="verificarConexaoPlanilha(this)"'
-    + ' title="Conexão com a planilha PASSAGEM DE PLANTÃO.xlsx — toque para verificar agora.' + esc(verif) + '">'
+    + ' title="Conexão com a planilha identificada pelo nome na pasta deste computador — toque para verificar agora.' + esc(verif) + '">'
     + texto + '</button>';
 }
 async function verificarConexaoPlanilha(btn) {
@@ -1502,7 +1505,8 @@ async function verificarConexaoPlanilha(btn) {
 }
 /* ===== Ponte da planilha pela pasta (Chefe 26/12/2026 20:48) =====
    O painel aberto no PC da recepção aponta UMA vez para a pasta onde mora
-   a planilha, acha o .xlsx sozinho, lê a cada minuto e manda pro servidor
+   a planilha, identifica o arquivo PELO NOME (26/12 23:28: somente esse,
+   nunca "o mais recente"), lê a cada minuto e manda pro servidor
    comparar/semear/carimbar. Espelho completo (26/12 22:10): inserir no
    sistema é inserir na planilha e vice-versa, só adicionando — o painel
    escreve o item novo na seção certa do arquivo e confirma ao servidor.
@@ -1512,17 +1516,39 @@ async function verificarConexaoPlanilha(btn) {
 function ponteNomeArquivoValido(nome) {
   var n = String(nome || '');
   if (n.indexOf('~$') === 0) return false; /* temporário do Excel aberto */
-  var semAcento = n.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-  return semAcento.indexOf('PASSAGEM') >= 0 && /\.XLSX$/.test(semAcento);
+  if (n.charAt(0) === '.') return false; /* oculto */
+  return /\.(xlsx|xlsm)$/i.test(n);
 }
-function ponteEscolherArquivo(entradas) {
+function ponteCandidatosArquivo(entradas) {
   var candidatos = (entradas || []).filter(function (e) {
     return e && e.kind === 'file' && ponteNomeArquivoValido(e.name);
   });
-  candidatos.sort(function (a, b) {
-    return (Number(b.lastModified) || 0) - (Number(a.lastModified) || 0);
-  });
-  return candidatos[0] || null;
+  candidatos.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'pt-BR'); });
+  return candidatos;
+}
+function ponteEscolherArquivo(entradas, nomeGravado) {
+  /* Identificação pelo nome (Chefe 26/12 23:28): com nome gravado, só ele
+     serve — sumiu da pasta, devolve null em vez de pegar outro arquivo.
+     Sem nome gravado, só escolhe sozinho quando há um único candidato;
+     vários = o usuário clica no modal, nunca "o mais recente". */
+  var candidatos = ponteCandidatosArquivo(entradas);
+  if (nomeGravado) {
+    for (var i = 0; i < candidatos.length; i++)
+      if (candidatos[i].name === nomeGravado) return candidatos[i];
+    return null;
+  }
+  return candidatos.length === 1 ? candidatos[0] : null;
+}
+function ponteNomeCurtoArquivo(nome) {
+  /* Selo: sem extensão (quem identifica é o nome) e teto de 28 caracteres
+     para não estourar a linha dos chips; nome inteiro fica no modal/botões. */
+  var base = String(nome || '').replace(/\.(xlsx|xlsm)$/i, '');
+  return base.length > 28 ? base.slice(0, 27) + '…' : base;
+}
+function ponteTamanhoArquivo(size) {
+  var n = Number(size) || 0;
+  if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+  return Math.max(1, Math.round(n / 1024)) + ' KB';
 }
 function ponteChaveArquivo(nome, lastModified, size) {
   return String(nome || '') + '|' + (Number(lastModified) || 0) + '|' + (Number(size) || 0);
@@ -1909,7 +1935,7 @@ function ponteTextoEspelho(item) {
 /*PONTE-ESPELHO-PURO-FIM*/
 var PONTE = { estado: 'desconhecido', pasta: null, timer: null, iniciado: false,
   lendo: false, ultimaChave: '', ultimoSinalEm: 0, arquivoNome: '',
-  aguardando: 0, nomesPasta: [] };
+  aguardando: 0, nomesPasta: [], escolhendoArquivo: false };
 function ponteSuportada() {
   return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function'
     && typeof indexedDB !== 'undefined';
@@ -1921,19 +1947,24 @@ function pontePlanilhaBotaoHtml() {
   if (!pontePodeUsar()) return '';
   if (PONTE.estado === 'sem-pasta')
     return '<button type="button" class="fchip selo-planilha" onclick="ponteConectarPasta(this)"'
-      + ' title="Apontar uma vez para a pasta onde mora a planilha PASSAGEM DE PLANTÃO.xlsx neste computador. O painel passa a ler e espelhar sozinho (leitura e escrita), sem depender de ninguém.">'
+      + ' title="Apontar uma vez para a pasta onde mora a planilha neste computador e identificar o arquivo pelo nome. O painel passa a ler e espelhar somente esse arquivo, sem depender de ninguém.">'
       + '📁 Conectar pasta da planilha</button>';
+  if (PONTE.estado === 'escolher-arquivo')
+    return '<button type="button" class="fchip selo-planilha velha" onclick="ponteEscolherArquivoDeNovo(this)"'
+      + ' title="Pasta conectada, mas o arquivo da planilha ainda não foi identificado pelo nome. Toque para escolher qual arquivo é a planilha; depois disso o painel lê e espelha somente ele.">'
+      + '📁 Escolher arquivo da planilha</button>';
   if (PONTE.estado === 'sem-arquivo')
-    return '<button type="button" class="fchip selo-planilha velha" onclick="ponteReconectarPasta(this)"'
-      + ' title="A pasta conectada não tem nenhum arquivo PASSAGEM*.xlsx agora. Toque para procurar de novo ou escolher outra pasta.">'
-      + '📁 arquivo não achado na pasta ⚠</button>';
+    return '<button type="button" class="fchip selo-planilha velha" onclick="ponteEscolherArquivoDeNovo(this)"'
+      + ' title="O arquivo identificado não está mais na pasta conectada. Toque para escolher o arquivo da planilha de novo.">'
+      + '📁 arquivo ' + esc(ponteNomeCurtoArquivo(PONTE.arquivoNome) || 'da planilha')
+      + ' não achado na pasta ⚠</button>';
   if (PONTE.estado === 'reconectar' || PONTE.estado === 'erro')
     return '<button type="button" class="fchip selo-planilha erro" onclick="ponteReconectarPasta(this)"'
       + ' title="O navegador perdeu a permissão de leitura e escrita da pasta da planilha. Toque para reconectar.">'
       + '📁 Reconectar pasta ⚠</button>';
   if (PONTE.estado === 'conectado')
     return '<button type="button" class="fchip selo-planilha" onclick="ponteTrocarPasta(this)"'
-      + ' title="Pasta da planilha conectada e lendo/espelhando sozinha. Toque para trocar a pasta neste computador.">'
+      + ' title="Arquivo ' + esc(PONTE.arquivoNome) + ' identificado e lendo/espelhando sozinho. Toque para trocar a pasta neste computador (a identificação do arquivo é refeita).">'
       + '📁 Trocar pasta</button>';
   return ''; /* ainda conferindo: sem botão, o selo conta */
 }
@@ -1972,27 +2003,119 @@ function ponteBase64(buffer) {
     partes.push(String.fromCharCode.apply(null, bytes.subarray(i, i + 32768)));
   return btoa(partes.join(''));
 }
-async function ponteVarrerPasta() {
+async function ponteListarCandidatos(pasta) {
   var entradas = [];
-  PONTE.nomesPasta = [];
-  for await (var entrada of PONTE.pasta.values()) {
-    if (entrada && entrada.kind === 'file') PONTE.nomesPasta.push(entrada.name);
+  for await (var entrada of pasta.values()) {
     if (!entrada || entrada.kind !== 'file' || !ponteNomeArquivoValido(entrada.name)) continue;
     try {
       var f = await entrada.getFile();
       entradas.push({ name: entrada.name, kind: 'file', handle: entrada,
         lastModified: f.lastModified, size: f.size });
-    } catch (e) { /* arquivo sumiu no meio da varredura: ignora */ }
+    } catch (e) { /* arquivo sumiu no meio da listagem: ignora */ }
   }
-  return ponteEscolherArquivo(entradas);
+  return ponteCandidatosArquivo(entradas);
+}
+function ponteModalEscolherArquivo(candidatos) {
+  /* Vários .xlsx/.xlsm na pasta: quem identifica é o usuário, clicando no
+     nome. Cancelar (botão, fundo ou Esc) resolve null e nada muda. */
+  return new Promise(function (resolve) {
+    var fundo = document.createElement('div');
+    fundo.className = 'modal-fundo'; fundo.id = 'modal-ponte-arquivo';
+    fundo.style.zIndex = '88';
+    var fmtData = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo',
+      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    var linhas = candidatos.map(function (c, i) {
+      return '<button type="button" class="btn ghost" data-ponte-arquivo="' + i + '"'
+        + ' style="display:block;width:100%;text-align:left;margin-top:10px">'
+        + '📄 ' + esc(c.name)
+        + '<span style="display:block;font-weight:400;opacity:.75">modificado '
+        + esc(fmtData.format(new Date(c.lastModified)).replace(', ', ' às '))
+        + ' · ' + esc(ponteTamanhoArquivo(c.size)) + '</span></button>';
+    }).join('');
+    fundo.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true"'
+      + ' aria-label="Qual arquivo é a planilha" style="width:min(480px,100%)">'
+      + '<h3>Qual arquivo é a planilha?</h3>'
+      + '<p class="meta">Achei ' + candidatos.length + ' planilhas nessa pasta. Toque na certa:'
+      + ' o painel passa a ler e espelhar somente ela, pelo nome.</p>'
+      + linhas
+      + '<div class="modal-acoes"><button type="button" class="btn ghost" data-ponte-cancelar="1">Cancelar</button></div>'
+      + '</div>';
+    document.body.appendChild(fundo);
+    var pronto = false;
+    function fechar(nome) {
+      if (pronto) return; pronto = true;
+      document.removeEventListener('keydown', escTecla, true);
+      fundo.remove();
+      resolve(nome);
+    }
+    function escTecla(e) { if (e.key === 'Escape') { e.stopPropagation(); fechar(null); } }
+    document.addEventListener('keydown', escTecla, true);
+    fundo.onclick = function (e) { if (e.target === fundo) fechar(null); };
+    fundo.querySelector('[data-ponte-cancelar]').onclick = function () { fechar(null); };
+    fundo.querySelectorAll('[data-ponte-arquivo]').forEach(function (btn) {
+      btn.onclick = function () { fechar(candidatos[Number(btn.dataset.ponteArquivo)].name); };
+    });
+  });
+}
+async function ponteIdentificarArquivo(pasta, nomeGravado) {
+  /* Devolve { estado: 'ok'|'cancelado'|'sem-candidato'|'sumiu', nome }.
+     Nome gravado que existe: usa direto, sem perguntar. Sem nome: um só
+     candidato usa ele; vários, modal; nenhum, sem-candidato. */
+  var candidatos = await ponteListarCandidatos(pasta);
+  if (nomeGravado) {
+    return ponteEscolherArquivo(candidatos, nomeGravado)
+      ? { estado: 'ok', nome: nomeGravado }
+      : { estado: 'sumiu', nome: nomeGravado };
+  }
+  if (!candidatos.length) return { estado: 'sem-candidato', nome: '' };
+  var unico = ponteEscolherArquivo(candidatos, '');
+  if (unico) return { estado: 'ok', nome: unico.name };
+  if (PONTE.escolhendoArquivo) return { estado: 'cancelado', nome: '' };
+  PONTE.escolhendoArquivo = true;
+  try {
+    var escolhido = await ponteModalEscolherArquivo(candidatos);
+    return escolhido ? { estado: 'ok', nome: escolhido } : { estado: 'cancelado', nome: '' };
+  } finally { PONTE.escolhendoArquivo = false; }
+}
+async function ponteAtivarPasta(pasta, nome) {
+  /* Só troca pasta+nome gravados depois da identificação confirmada:
+     cancelar antes disso mantém a pasta e o arquivo anteriores intactos. */
+  while (PONTE.lendo) await new Promise(function (r) { setTimeout(r, 250); });
+  PONTE.pasta = pasta;
+  PONTE.arquivoNome = nome;
+  await ponteIdbSet('pasta-planilha', pasta);
+  await ponteIdbSet('arquivo-planilha-nome', nome);
+  PONTE.iniciado = true;
+  PONTE.ultimaChave = '';
+  PONTE.ultimoSinalEm = 0;
+  PONTE.aguardando = 0;
+  PONTE.nomesPasta = [];
+  ponteLigarTimer();
+  await ponteCiclo(); /* leitura + fila do espelho já no arquivo identificado */
+}
+async function ponteArquivoIdentificado() {
+  /* Ciclo lê/escreve SOMENTE o arquivo identificado, pelo nome gravado.
+     Sumiu da pasta: sem-arquivo, nunca substitui por outro arquivo. */
+  if (!PONTE.arquivoNome) { ponteMudarEstado('escolher-arquivo'); return null; }
+  PONTE.nomesPasta = [];
+  for await (var entrada of PONTE.pasta.values())
+    if (entrada && entrada.kind === 'file') PONTE.nomesPasta.push(entrada.name);
+  var handle;
+  try { handle = await PONTE.pasta.getFileHandle(PONTE.arquivoNome); }
+  catch (e) {
+    if (e && e.name === 'NotFoundError') { ponteMudarEstado('sem-arquivo'); return null; }
+    throw e;
+  }
+  var f = await handle.getFile();
+  return { name: PONTE.arquivoNome, kind: 'file', handle: handle,
+    lastModified: f.lastModified, size: f.size };
 }
 async function ponteCiclo() {
   if (PONTE.lendo || !PONTE.pasta || !S.token) return;
   PONTE.lendo = true;
   try {
-    var escolhido = await ponteVarrerPasta();
-    if (!escolhido) { ponteMudarEstado('sem-arquivo'); return; }
-    PONTE.arquivoNome = escolhido.name;
+    var escolhido = await ponteArquivoIdentificado();
+    if (!escolhido) return; /* estado já marcado: escolher-arquivo/sem-arquivo */
     var salvoEm = new Date(escolhido.lastModified).toISOString();
     var chave = ponteChaveArquivo(escolhido.name, escolhido.lastModified, escolhido.size);
     if (chave !== PONTE.ultimaChave) {
@@ -2091,6 +2214,8 @@ async function pontePlanilhaIniciar() {
   PONTE.iniciado = true;
   try {
     if (!PONTE.pasta) PONTE.pasta = await ponteIdbGet('pasta-planilha');
+    if (!PONTE.arquivoNome)
+      PONTE.arquivoNome = (await ponteIdbGet('arquivo-planilha-nome')) || '';
     if (!PONTE.pasta) { ponteMudarEstado('sem-pasta'); return; }
     var permissao = await PONTE.pasta.queryPermission({ mode: 'readwrite' });
     if (permissao === 'granted') {
@@ -2103,26 +2228,57 @@ async function ponteConectarPasta(btn) {
   if (btn) btn.disabled = true;
   try {
     var pasta = await window.showDirectoryPicker({ id: 'passagem-planilha', mode: 'readwrite' });
-    PONTE.pasta = pasta;
-    await ponteIdbSet('pasta-planilha', pasta);
-    PONTE.iniciado = true;
-    PONTE.ultimaChave = '';
-    ponteLigarTimer();
-    await ponteCiclo();
+    var id = await ponteIdentificarArquivo(pasta, '');
+    if (id.estado === 'cancelado') { if (btn) btn.disabled = false; return; }
+    if (id.estado === 'sem-candidato') {
+      if (btn) btn.disabled = false;
+      erroConfirmacao('Não achei nenhuma planilha .xlsx ou .xlsm nessa pasta. Nada foi conectado; confira a pasta e tente de novo.');
+      return;
+    }
+    await ponteAtivarPasta(pasta, id.nome);
     if (PONTE.estado === 'conectado')
-      confirmacao('Pasta da planilha conectada ✓ O painel lê e espelha sozinho a cada minuto, sem depender de ninguém.');
-    else if (PONTE.estado === 'sem-arquivo')
-      erroConfirmacao('Pasta conectada, mas não achei nenhum arquivo PASSAGEM*.xlsx nela. Confira a pasta e toque no aviso para procurar de novo.');
+      confirmacao('Arquivo ' + id.nome + ' identificado ✓ O painel lê e espelha somente ele, sozinho a cada minuto.');
   } catch (e) {
     if (btn) btn.disabled = false;
     if (e && e.name === 'AbortError') return; /* cancelou a escolha: nada muda */
     erroConfirmacao('Não consegui conectar a pasta agora. Tente de novo.');
   }
 }
+async function ponteEscolherArquivoDeNovo(btn) {
+  /* Pasta já conectada, arquivo sem identificação ou sumido: reabre a lista
+     da mesma pasta. Cancelar mantém o estado anterior. */
+  if (btn) btn.disabled = true;
+  try {
+    if (!PONTE.pasta) PONTE.pasta = await ponteIdbGet('pasta-planilha');
+    if (!PONTE.pasta) { await ponteConectarPasta(btn); return; }
+    var permissao = await PONTE.pasta.requestPermission({ mode: 'readwrite' });
+    if (permissao !== 'granted') {
+      if (btn) btn.disabled = false;
+      erroConfirmacao('Sem permissão de leitura e escrita na pasta. Nada mudou.');
+      return;
+    }
+    var id = await ponteIdentificarArquivo(PONTE.pasta, '');
+    if (id.estado === 'cancelado') { if (btn) btn.disabled = false; return; }
+    if (id.estado === 'sem-candidato') {
+      if (btn) btn.disabled = false;
+      erroConfirmacao('Não achei nenhuma planilha .xlsx ou .xlsm na pasta conectada. Confira a pasta ou troque de pasta.');
+      return;
+    }
+    await ponteAtivarPasta(PONTE.pasta, id.nome);
+    if (PONTE.estado === 'conectado')
+      confirmacao('Arquivo ' + id.nome + ' identificado ✓ O painel lê e espelha somente ele, sozinho a cada minuto.');
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    if (e && e.name === 'AbortError') return;
+    erroConfirmacao('Não consegui identificar o arquivo agora. Tente de novo.');
+  }
+}
 async function ponteReconectarPasta(btn) {
   if (btn) btn.disabled = true;
   try {
     if (!PONTE.pasta) PONTE.pasta = await ponteIdbGet('pasta-planilha');
+    if (!PONTE.arquivoNome)
+      PONTE.arquivoNome = (await ponteIdbGet('arquivo-planilha-nome')) || '';
     if (PONTE.pasta) {
       var permissao = await PONTE.pasta.requestPermission({ mode: 'readwrite' });
       if (permissao === 'granted') {
@@ -2133,7 +2289,8 @@ async function ponteReconectarPasta(btn) {
           confirmacao('Pasta da planilha reconectada ✓ Leitura e espelho automáticos retomados.');
           return;
         }
-        if (PONTE.estado === 'sem-arquivo') return; /* aviso já está na tela */
+        if (PONTE.estado === 'sem-arquivo' || PONTE.estado === 'escolher-arquivo')
+          return; /* aviso já está na tela, com o botão de escolher */
       }
     }
     /* Sem permissão ou sem pasta guardada: escolher a pasta de novo. */
@@ -2157,23 +2314,19 @@ async function ponteTrocarPasta(btn) {
       erroConfirmacao('Sem permissão de leitura e escrita na pasta nova. A pasta atual continua conectada.');
       return;
     }
-    /* Ciclo em andamento na pasta velha termina antes da troca, para não
-       escrever/marcar chave misturando as duas pastas. */
-    while (PONTE.lendo) await new Promise(function (r) { setTimeout(r, 250); });
-    PONTE.pasta = nova;
-    await ponteIdbSet('pasta-planilha', nova);
-    PONTE.iniciado = true;
-    PONTE.ultimaChave = '';
-    PONTE.ultimoSinalEm = 0;
-    PONTE.aguardando = 0;
-    PONTE.nomesPasta = [];
-    PONTE.arquivoNome = '';
-    ponteLigarTimer();
-    await ponteCiclo(); /* leitura + fila do espelho já na pasta nova */
+    /* Trocar de pasta zera a identificação: o arquivo é identificado de
+       novo pelo nome na pasta nova. Cancelar a lista ou pasta sem planilha
+       mantém pasta e arquivo atuais intactos. */
+    var id = await ponteIdentificarArquivo(nova, '');
+    if (id.estado === 'cancelado') { if (btn) btn.disabled = false; return; }
+    if (id.estado === 'sem-candidato') {
+      if (btn) btn.disabled = false;
+      erroConfirmacao('Não achei nenhuma planilha .xlsx ou .xlsm na pasta nova. A pasta atual continua conectada.');
+      return;
+    }
+    await ponteAtivarPasta(nova, id.nome);
     if (PONTE.estado === 'conectado')
-      confirmacao('Pasta da planilha trocada ✓ O painel já está lendo e espelhando a pasta nova.');
-    else if (PONTE.estado === 'sem-arquivo')
-      erroConfirmacao('Pasta trocada, mas não achei nenhum arquivo PASSAGEM*.xlsx nela. Confira a pasta e toque no aviso para procurar de novo.');
+      confirmacao('Pasta trocada e arquivo ' + id.nome + ' identificado ✓ O painel já está lendo e espelhando somente ele.');
   } catch (e) {
     if (btn) btn.disabled = false;
     if (e && e.name === 'AbortError') return; /* cancelou: pasta atual intacta */
@@ -7949,7 +8102,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-26.2312-trocarpasta1";
+var VERSAO_LOCAL="2026-12-26.2329-identificaarquivo1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
