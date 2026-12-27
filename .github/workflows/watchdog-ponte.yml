@@ -1,0 +1,43 @@
+# Watchdog da ponte da planilha — Passagem de Plantão
+# Roda na conta GitHub do dono, sem cartão e sem IA: a cada 10 min pergunta
+# à API a idade do carimbo da ponte. Ponte parada há mais de 20 min =
+# este workflow FALHA de propósito e o GitHub manda e-mail ao dono.
+# Anti-spam no servidor: alerta 1x por episódio; voltou, registra e rearma.
+# Instalar em .github/workflows/watchdog-ponte.yml do repo do sistema.
+# Segredos do repositório (Settings > Secrets and variables > Actions):
+#   WATCHDOG_TOKEN  — mesmo valor do secret WATCHDOG_TOKEN no Supabase
+# Variável do repositório (Variables):
+#   PASSAGEM_API_URL — URL da Edge Function passagem-api de produção
+name: Watchdog ponte da planilha
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  saude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Perguntar idade do carimbo à API
+        env:
+          API_URL: ${{ vars.PASSAGEM_API_URL }}
+          TOKEN: ${{ secrets.WATCHDOG_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${API_URL:-}" ] || [ -z "${TOKEN:-}" ]; then
+            echo "::error::Falta PASSAGEM_API_URL (variable) ou WATCHDOG_TOKEN (secret)."
+            exit 1
+          fi
+          RESP=$(curl -sS --max-time 30 -X POST "$API_URL" \
+            -H "Content-Type: application/json" \
+            -H "x-watchdog-token: $TOKEN" \
+            -d '{"action":"planilhaSaude"}')
+          echo "Resposta: $RESP"
+          echo "$RESP" >> "$GITHUB_STEP_SUMMARY"
+          ALERTAR=$(printf '%s' "$RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); print('sim' if d.get('alertar') else 'nao')")
+          if [ "$ALERTAR" = "sim" ]; then
+            echo "::error::Ponte da planilha parada — abrir o painel no PC da recepção e conferir o selo."
+            exit 1
+          fi
+          echo "Ponte ok ou episódio já alertado."
