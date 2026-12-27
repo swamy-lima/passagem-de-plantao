@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-26.2210-espelhopainel1">
+<meta name="pdv-versao" content="2026-12-26.2312-trocarpasta1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1931,7 +1931,11 @@ function pontePlanilhaBotaoHtml() {
     return '<button type="button" class="fchip selo-planilha erro" onclick="ponteReconectarPasta(this)"'
       + ' title="O navegador perdeu a permissão de leitura e escrita da pasta da planilha. Toque para reconectar.">'
       + '📁 Reconectar pasta ⚠</button>';
-  return ''; /* conectado (ou ainda conferindo): sem botão, o selo conta */
+  if (PONTE.estado === 'conectado')
+    return '<button type="button" class="fchip selo-planilha" onclick="ponteTrocarPasta(this)"'
+      + ' title="Pasta da planilha conectada e lendo/espelhando sozinha. Toque para trocar a pasta neste computador.">'
+      + '📁 Trocar pasta</button>';
+  return ''; /* ainda conferindo: sem botão, o selo conta */
 }
 function ponteMudarEstado(estado) {
   if (PONTE.estado === estado) return;
@@ -2138,6 +2142,42 @@ async function ponteReconectarPasta(btn) {
     if (btn) btn.disabled = false;
     if (e && e.name === 'AbortError') return;
     erroConfirmacao('Não consegui reconectar a pasta agora. Tente de novo.');
+  }
+}
+
+async function ponteTrocarPasta(btn) {
+  /* Trocar a pasta sem desconectar a atual antes da hora: cancelar o
+     seletor ou negar a permissão mantém a pasta atual intacta. */
+  if (btn) btn.disabled = true;
+  try {
+    var nova = await window.showDirectoryPicker({ id: 'passagem-planilha', mode: 'readwrite' });
+    var permissao = await nova.requestPermission({ mode: 'readwrite' });
+    if (permissao !== 'granted') {
+      if (btn) btn.disabled = false;
+      erroConfirmacao('Sem permissão de leitura e escrita na pasta nova. A pasta atual continua conectada.');
+      return;
+    }
+    /* Ciclo em andamento na pasta velha termina antes da troca, para não
+       escrever/marcar chave misturando as duas pastas. */
+    while (PONTE.lendo) await new Promise(function (r) { setTimeout(r, 250); });
+    PONTE.pasta = nova;
+    await ponteIdbSet('pasta-planilha', nova);
+    PONTE.iniciado = true;
+    PONTE.ultimaChave = '';
+    PONTE.ultimoSinalEm = 0;
+    PONTE.aguardando = 0;
+    PONTE.nomesPasta = [];
+    PONTE.arquivoNome = '';
+    ponteLigarTimer();
+    await ponteCiclo(); /* leitura + fila do espelho já na pasta nova */
+    if (PONTE.estado === 'conectado')
+      confirmacao('Pasta da planilha trocada ✓ O painel já está lendo e espelhando a pasta nova.');
+    else if (PONTE.estado === 'sem-arquivo')
+      erroConfirmacao('Pasta trocada, mas não achei nenhum arquivo PASSAGEM*.xlsx nela. Confira a pasta e toque no aviso para procurar de novo.');
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    if (e && e.name === 'AbortError') return; /* cancelou: pasta atual intacta */
+    erroConfirmacao('Não consegui trocar a pasta agora. A pasta atual continua conectada.');
   }
 }
 
@@ -7909,7 +7949,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-26.2210-espelhopainel1";
+var VERSAO_LOCAL="2026-12-26.2312-trocarpasta1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
