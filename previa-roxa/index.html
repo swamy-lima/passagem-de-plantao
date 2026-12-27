@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-26.2329-identificaarquivo1">
+<meta name="pdv-versao" content="2026-12-27.0010-desfazantigos1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1477,7 +1477,8 @@ function seloConexaoPlanilhaHtml() {
       + ' · ' + esc(DIVP.plantonista) + (DIVP.turno ? '/' + esc(DIVP.turno) : '')
       + ' · sem mudança desde ' + esc(seloPlanilhaLidaEm())
       + ' · divergências ' + DIVP.lista.length
-      + ((typeof PONTE !== 'undefined' && PONTE.aguardando) ? ' · ' + PONTE.aguardando + ' aguardando espelhar' : '')
+      + ((typeof PONTE !== 'undefined' && PONTE.limpando) ? ' · limpando ' + PONTE.limpando + (PONTE.limpando === 1 ? ' linha antiga' : ' linhas antigas') : '')
+      + ((typeof PONTE !== 'undefined' && PONTE.aguardando) ? ' · ' + PONTE.aguardando + ' aprovado aguardando espelhar' : '')
       + (carimboParado ? ' · verificação parada há ' + Math.floor(idade / 60) + 'h ⚠'
         : carimboAtrasado ? ' · verificação atrasada ⚠'
         : velho ? ' · cabeçalho de ' + esc(fmt(DIVP.data)) + ' ⚠' : ' ✓');
@@ -1507,9 +1508,11 @@ async function verificarConexaoPlanilha(btn) {
    O painel aberto no PC da recepção aponta UMA vez para a pasta onde mora
    a planilha, identifica o arquivo PELO NOME (26/12 23:28: somente esse,
    nunca "o mais recente"), lê a cada minuto e manda pro servidor
-   comparar/semear/carimbar. Espelho completo (26/12 22:10): inserir no
-   sistema é inserir na planilha e vice-versa, só adicionando — o painel
-   escreve o item novo na seção certa do arquivo e confirma ao servidor.
+   comparar/semear/carimbar. Regra final (27/12 00:08-00:10): a planilha
+   sempre tem razão, item antigo fora dela já deu baixa e nada entra na
+   planilha sem o Chefe decidir na Conferir divergência — o painel só
+   escreve item novo aprovado por ele (Manter) e desfaz as linhas antigas
+   que o espelho automático escreveu antes da regra.
    Autonomia total: nenhum passo depende de IA; painel fechado
    ou PC desligado = ninguém lê, e o selo envelhece mostrando o atraso. */
 /*PONTE-PURO-INICIO*/
@@ -1869,9 +1872,64 @@ function ponteInserirItensSheet(xml, shared, itens) {
   });
   return { xml: xml, escritos: escritos, falhas: falhas };
 }
-async function ponteEspelharNoArquivo(buffer, itens) {
-  /* buffer .xlsx + itens -> {buffer novo, escritos, falhas}. Só a aba
-     principal muda; todo o resto do zip é copiado byte a byte. */
+function ponteSimilarTexto(a, b) {
+  var na = ponteNormTexto(a), nb = ponteNormTexto(b);
+  if (!na || !nb) return 0;
+  if (na === nb) return 1;
+  var A = {}, B = {}, inter = 0, totalA = 0, totalB = 0;
+  na.split(' ').forEach(function (w) { if (w.length > 2 && !A[w]) { A[w] = 1; totalA++; } });
+  nb.split(' ').forEach(function (w) { if (w.length > 2 && !B[w]) { B[w] = 1; totalB++; } });
+  if (!totalA || !totalB) return 0;
+  Object.keys(A).forEach(function (w) { if (B[w]) inter++; });
+  return inter / Math.min(totalA, totalB);
+}
+function ponteRemoverMerge(xml, r) {
+  var ref = 'A' + r + ':K' + r;
+  var m = xml.match(new RegExp('<mergeCell ref="' + ref + '"/>'));
+  if (!m) return xml;
+  xml = xml.replace(m[0], '');
+  var mc = xml.match(/<mergeCells count="(\d+)">/);
+  if (mc) {
+    var novo = Number(mc[1]) - 1;
+    xml = novo > 0
+      ? xml.replace(mc[0], '<mergeCells count="' + novo + '">')
+      : xml.replace(/<mergeCells count="\d+">[\s\S]*?<\/mergeCells>/, '');
+  }
+  return xml;
+}
+function ponteApagarLinhasSheet(xml, shared, alvos) {
+  /* Desfazer (Chefe 27/12 00:09 "quero ela como tava"): apaga SÓ a linha
+     que o espelho antigo escreveu, conferindo antes que a célula A ainda
+     contém o texto esperado. Texto divergente = não apaga e reporta.
+     Linha já vazia/sumida = já está como tava, confirma sem mexer. */
+  var apagados = [], falhas = [];
+  alvos.forEach(function (alvo) {
+    var m = String(alvo.celula || '').match(/^A(\d+)$/);
+    if (!m) { falhas.push({ id: alvo.id, motivo: 'célula inválida ' + alvo.celula }); return; }
+    var r = Number(m[1]);
+    var linhas = ponteLinhasSheet(xml, shared);
+    var linha = null;
+    linhas.forEach(function (l) { if (l.r === r) linha = l; });
+    if (!linha || !String(linha.textoA).trim()) { apagados.push(alvo.id); return; }
+    if (ponteSimilarTexto(linha.textoA, alvo.texto) < 0.85) {
+      falhas.push({ id: alvo.id,
+        motivo: 'texto em A' + r + ' não confere com o espelhado — não apaguei' });
+      return;
+    }
+    var s = linha.estiloA ? ' s="' + linha.estiloA + '"' : '';
+    var vazia = '<row r="' + r + '" spans="1:11"'
+      + (linha.altura ? ' ht="' + linha.altura + '" customHeight="1"' : '')
+      + '><c r="A' + r + '"' + s + '/></row>';
+    xml = xml.slice(0, linha.inicio) + vazia + xml.slice(linha.fim);
+    xml = ponteRemoverMerge(xml, r);
+    apagados.push(alvo.id);
+  });
+  return { xml: xml, apagados: apagados, falhas: falhas };
+}
+async function ponteReescreverAba(buffer, transformar) {
+  /* buffer .xlsx + transformar(xml, shared) -> {buffer novo|null, ...}.
+     Só a aba principal muda; todo o resto do zip é copiado byte a byte.
+     buffer null quando transformar não mexeu (resultado.semMudanca). */
   var entradas = ponteZipEntradas(buffer);
   var porNome = {};
   entradas.forEach(function (e) { porNome[e.nome] = e; });
@@ -1888,9 +1946,8 @@ async function ponteEspelharNoArquivo(buffer, itens) {
     if (ponteLinhaCabecalho(ponteLinhasSheet(xml, shared)) >= 0) { alvo = abas[i]; xmlAlvo = xml; break; }
   }
   if (!alvo) throw new Error('aba principal da planilha não achada');
-  var resultado = ponteInserirItensSheet(xmlAlvo, shared, itens);
-  if (!resultado.escritos.length)
-    return { buffer: null, escritos: [], falhas: resultado.falhas };
+  var resultado = transformar(xmlAlvo, shared);
+  if (resultado.semMudanca) { resultado.buffer = null; return resultado; }
   var bytesXml = enc.encode(resultado.xml);
   var comprimido = await ponteZipComprimir(bytesXml);
   /* calcChain.xml guarda referências de fórmula da gravação anterior;
@@ -1912,8 +1969,26 @@ async function ponteEspelharNoArquivo(buffer, itens) {
         tam: bytes.length, comprimido: await ponteZipComprimir(bytes) });
     } else novas.push(e);
   }
-  return { buffer: ponteZipMontar(novas), escritos: resultado.escritos,
-    falhas: resultado.falhas };
+  resultado.buffer = ponteZipMontar(novas);
+  return resultado;
+}
+async function ponteEspelharNoArquivo(buffer, itens) {
+  var r = await ponteReescreverAba(buffer, function (xml, shared) {
+    var res = ponteInserirItensSheet(xml, shared, itens);
+    res.semMudanca = !res.escritos.length;
+    return res;
+  });
+  return { buffer: r.buffer, escritos: r.escritos, falhas: r.falhas };
+}
+async function ponteDesfazerNoArquivo(buffer, alvos) {
+  var r = await ponteReescreverAba(buffer, function (xml, shared) {
+    var res = ponteApagarLinhasSheet(xml, shared, alvos);
+    /* Só reescreve o arquivo se alguma linha foi de fato apagada; linha já
+       vazia confirma sem tocar no arquivo. */
+    res.semMudanca = res.xml === xml;
+    return res;
+  });
+  return { buffer: r.buffer, apagados: r.apagados, falhas: r.falhas };
 }
 function ponteArquivoTravadoExcel(nomesNaPasta, nomeArquivo) {
   /* ~$<nome> na pasta = Excel com o arquivo aberto: não escrever. */
@@ -1935,7 +2010,7 @@ function ponteTextoEspelho(item) {
 /*PONTE-ESPELHO-PURO-FIM*/
 var PONTE = { estado: 'desconhecido', pasta: null, timer: null, iniciado: false,
   lendo: false, ultimaChave: '', ultimoSinalEm: 0, arquivoNome: '',
-  aguardando: 0, nomesPasta: [], escolhendoArquivo: false };
+  aguardando: 0, limpando: 0, nomesPasta: [], escolhendoArquivo: false };
 function ponteSuportada() {
   return typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function'
     && typeof indexedDB !== 'undefined';
@@ -2089,6 +2164,7 @@ async function ponteAtivarPasta(pasta, nome) {
   PONTE.ultimaChave = '';
   PONTE.ultimoSinalEm = 0;
   PONTE.aguardando = 0;
+  PONTE.limpando = 0;
   PONTE.nomesPasta = [];
   ponteLigarTimer();
   await ponteCiclo(); /* leitura + fila do espelho já no arquivo identificado */
@@ -2150,25 +2226,69 @@ async function ponteCiclo() {
     if (S.token) ponteMudarEstado('erro');
   } finally { PONTE.lendo = false; }
 }
+async function ponteRelendoAposDesfazer(escolhido) {
+  /* Depois de apagar linha antiga, relê o arquivo limpo e manda pro
+     servidor semear/carimbar na hora: divergências recalculam já. */
+  try {
+    var arquivo = await escolhido.handle.getFile();
+    var r = await api('planilhaPonteLeitura', {
+      arquivoBase64: ponteBase64(await arquivo.arrayBuffer()),
+      arquivoNome: escolhido.name,
+      arquivoSalvoEm: new Date(arquivo.lastModified).toISOString() });
+    PONTE.ultimoSinalEm = Date.now();
+    PONTE.ultimaChave = (!r || r.estado !== 'candidata')
+      ? ponteChaveArquivo(escolhido.name, arquivo.lastModified, arquivo.size) : '';
+    DIVP.chave = '';
+    await carregarDivergencias(true);
+  } catch (e) { PONTE.ultimaChave = ''; /* próximo ciclo relê */ }
+}
 async function ponteEspelharFila(escolhido) {
-  /* Espelho sistema -> planilha: item aberto no sistema que ainda não está
-     na planilha entra na primeira linha vazia da seção, só adicionando.
+  /* Regra 27/12 00:10: nada escreve na planilha sem decisão expressa do
+     Chefe — a fila do servidor só traz item novo aprovado (Manter) e,
+     antes dela, o desfazer das linhas antigas do espelho automático.
      Excel aberto (~$ na pasta) ou arquivo salvo no meio do caminho =
      espera o próximo ciclo em silêncio; nunca sobrescreve a equipe. */
   var r;
   try { r = await api('planilhaPonteFila', {}); }
   catch (e) { return; } /* sem rede/sem snapshot: próximo ciclo tenta */
   var fila = (r && r.fila) || [];
-  if (PONTE.aguardando !== fila.length) {
+  var desfazer = (r && r.desfazer) || [];
+  if (PONTE.aguardando !== fila.length || PONTE.limpando !== desfazer.length) {
     PONTE.aguardando = fila.length;
+    PONTE.limpando = desfazer.length;
     if (S.view === 'painel' && S.token) render('painel');
   }
-  if (!fila.length) return;
+  if (!fila.length && !desfazer.length) return;
   if (ponteArquivoTravadoExcel(PONTE.nomesPasta, escolhido.name)) return;
   try {
     var arquivo = await escolhido.handle.getFile();
     if (arquivo.lastModified !== escolhido.lastModified || arquivo.size !== escolhido.size)
       return; /* equipe salvou depois da leitura: próximo ciclo relê */
+    if (desfazer.length) {
+      /* Desfazer primeiro; escrita aprovada espera o próximo ciclo, já
+         sobre o arquivo limpo e snapshot recalculado. */
+      var limpo = await ponteDesfazerNoArquivo(await arquivo.arrayBuffer(), desfazer);
+      if (!limpo.buffer) {
+        await api('planilhaPonteConfirmar', { escritos: [], falhas: [],
+          desfazerApagados: limpo.apagados, desfazerFalhas: limpo.falhas });
+        PONTE.limpando = 0;
+        if (S.view === 'painel' && S.token) render('painel');
+        return;
+      }
+      var arquivoLimpo2 = await escolhido.handle.getFile();
+      if (arquivoLimpo2.lastModified !== arquivo.lastModified
+          || arquivoLimpo2.size !== arquivo.size)
+        return; /* salvou enquanto preparava: aborta, desfazer continua */
+      var gravadorLimpo = await escolhido.handle.createWritable();
+      try { await gravadorLimpo.write(limpo.buffer); await gravadorLimpo.close(); }
+      catch (e) { try { await gravadorLimpo.abort(); } catch (_) {} throw e; }
+      await api('planilhaPonteConfirmar', { escritos: [], falhas: [],
+        desfazerApagados: limpo.apagados, desfazerFalhas: limpo.falhas });
+      PONTE.limpando = 0;
+      await ponteRelendoAposDesfazer(escolhido);
+      if (S.view === 'painel' && S.token) render('painel');
+      return;
+    }
     var itens = fila.map(function (i) {
       return { id: i.id, categoria: i.categoria, texto: ponteTextoEspelho(i) };
     });
@@ -2207,6 +2327,7 @@ function pontePlanilhaParar() {
   PONTE.ultimaChave = '';
   PONTE.ultimoSinalEm = 0;
   PONTE.aguardando = 0;
+  PONTE.limpando = 0;
   PONTE.nomesPasta = [];
 }
 async function pontePlanilhaIniciar() {
@@ -2365,12 +2486,15 @@ function divergenciasHtml() {
   var itens = lista.map(function(d, idx){
     var acoes = DIVP.podeDecidir
       ? '<div class="div-acoes">'
-        + '<button type="button" class="btn" title="' + (d.tipo === 'so_planilha' ? 'Entra no sistema, no card dela' : d.tipo === 'so_sistema' ? 'Ainda está pendente' : 'Fica o texto do sistema') + '" onclick="decidirDivergencia(this,' + idx + ',\'manter\')">Manter</button>'
+        + '<button type="button" class="btn" title="' + (d.tipo === 'so_planilha' ? 'Entra no sistema, no card dela' : d.tipo === 'so_sistema' && d.sugestao === 'manter' ? 'Aprova: entra na planilha no próximo ciclo da ponte' : d.tipo === 'so_sistema' ? 'Ainda está pendente' : 'Fica o texto do sistema') + '" onclick="decidirDivergencia(this,' + idx + ',\'manter\')">Manter</button>'
         + '<button type="button" class="btn ghost" title="' + (d.tipo === 'so_planilha' ? 'Descartar, sem lançar' : 'Já foi resolvida') + '" onclick="decidirDivergencia(this,' + idx + ',\'baixa\')">Dar baixa</button></div>'
       : '<div class="div-meta">Aguardando o Admin conferir — você vê o alerta, a decisão é dele.</div>';
     return '<article class="feed-item div-item"><div class="div-topo"><span class="div-selo">' + rotulo[d.tipo] + '</span>'
       + divUrgenteHtml(d) + '</div>'
-      + divLadoHtml('No sistema', d.sistema) + divLadoHtml('Na planilha', d.planilha) + acoes + '</article>';
+      + divLadoHtml('No sistema', d.sistema) + divLadoHtml('Na planilha', d.planilha)
+      + (d.sugestao === 'baixa' ? '<div class="div-meta">Sugestão: Dar baixa — ' + esc(d.motivo || 'não está na planilha — planilha manda') + '.</div>'
+        : d.sugestao === 'manter' ? '<div class="div-meta">Aguardando sua decisão — ' + esc(d.motivo || 'Manter aprova entrar na planilha') + '.</div>' : '')
+      + acoes + '</article>';
   }).join('');
   return '<section class="feed-grupo div-grupo" aria-label="Conferir divergência">'
     + '<h3 class="feed-grupo-head" style="--cat:#6F9A2F;--cat-fim:#93B84B;--cat-escuro:#4C6B1E;background:linear-gradient(118deg,color-mix(in srgb,#6F9A2F 80%,#fff),#6F9A2F 45%,#93B84B 100%)">'
@@ -2383,6 +2507,7 @@ async function decidirDivergencia(btn, idx, decisao) {
   var d = DIVP.lista[idx]; if (!d) return;
   var texto = decisao === 'manter'
     ? (d.tipo === 'so_planilha' ? 'Manter: esta observação entra no sistema, no card dela. Confirmar?'
+      : d.tipo === 'so_sistema' && d.sugestao === 'manter' ? 'Manter: você aprova e esta observação entra na planilha no próximo ciclo da ponte. Confirmar?'
       : d.tipo === 'so_sistema' ? 'Manter: continua pendente no sistema e não volta a alertar. Confirmar?'
       : 'Manter: fica o texto do sistema e não volta a alertar. Confirmar?')
     : (d.tipo === 'so_planilha' ? 'Dar baixa: descartar o que está só na planilha, sem lançar no sistema. Confirmar?'
@@ -8102,7 +8227,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-26.2329-identificaarquivo1";
+var VERSAO_LOCAL="2026-12-27.0010-desfazantigos1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
