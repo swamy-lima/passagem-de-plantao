@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-31.0312-divclique1">
+<meta name="pdv-versao" content="2026-12-31.0322-divabre1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -88,6 +88,8 @@ button.vel-ocup{cursor:pointer;font:inherit;text-align:left}button.vel-ocup:focu
 .div-grupo{--cat:#6F9A2F;--cat-pastel:#EFF6DC;--cat-fim:#93B84B;--cat-escuro:#4C6B1E}
 .div-item{--cat:#6F9A2F;--cat-pastel:#EFF6DC;--cat-fim:#93B84B;--cat-escuro:#4C6B1E;transition:transform .45s cubic-bezier(.22,.9,.32,1),opacity .45s cubic-bezier(.22,.9,.32,1),box-shadow .3s ease}
 .div-item.div-saindo{transform:translateX(26px);opacity:0;pointer-events:none}
+.div-grupo{scroll-margin-top:205px}
+@media(max-width:1080px){.div-grupo{scroll-margin-top:190px}}
 .div-topo{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:2px}
 .div-selo{display:inline-flex;align-items:center;gap:4px;color:#4C6B1E;background:rgba(255,255,255,.72);border:1px solid rgba(111,154,47,.28);font:700 11.5px 'Public Sans',sans-serif;border-radius:999px;padding:2px 9px}
 .div-lado{padding:7px 0 2px}
@@ -1479,18 +1481,16 @@ function seloConexaoPlanilhaHtml() {
     + texto + '</button>';
 }
 async function verificarConexaoPlanilha(btn) {
-  if (btn) btn.disabled = true;
-  DIVP.estado = 'carregando';
-  if (S.view === 'painel') render('painel');
+  /* 31/12 03:22: abre a fila NA HORA com o que ja tem; verificar a API
+     depois, sem travar o clique esperando rede. */
+  if (DIVP.lista.length) feedChip('divergencia');
   await carregarDivergencias(true);
+  if (DIVP.lista.length) { if (S.feed.cat === 'divergencia') feedChip('divergencia'); else if (S.view === 'painel') render('painel'); return; }
   if (S.view === 'painel') render('painel');
-  if (DIVP.estado === 'ok') {
-    /* 31/12 03:12: apertar no selo abre a fila, nao so avisa. */
-    if (DIVP.lista.length) { feedChip('divergencia'); }
-    else confirmacao('Último print lido ' + seloPlanilhaLidaEm()
+  if (DIVP.estado === 'ok')
+    confirmacao('Último print lido ' + seloPlanilhaLidaEm()
       + ' · ' + DIVP.plantonista + (DIVP.turno ? '/' + DIVP.turno : '')
       + '. Sem divergências.');
-  }
   else if (DIVP.estado === 'sem')
     erroConfirmacao('Nenhum print lido ainda. Cole o print da planilha.');
   else
@@ -3844,9 +3844,13 @@ function feedGruposHtml() {
 }
 function feedChip(k) {
   S.feed.cat = k;
+  if (k === 'divergencia' && S.feed.q) { S.feed.q = ''; const b = document.getElementById('feed-busca'); if (b) b.value = ''; }
   document.querySelectorAll('.fchip[data-cat]').forEach(c => c.classList.toggle('on', c.dataset.cat === k));
   const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml();
-  if (k === 'divergencia') { const g = document.querySelector('.div-grupo'); if (g) g.scrollIntoView({behavior:'smooth', block:'start'}); }
+  if (k === 'divergencia') {
+    const g = document.querySelector('.div-grupo');
+    if (g) requestAnimationFrame(() => g.scrollIntoView({behavior:'smooth', block:'start'}));
+  }
 }
 function limparFeed() { S.feed = {q:'', cat:''}; render('painel'); }
 function fecharNotas() { if (!S.notasAberto) return; S.notasAberto = false; const p = document.getElementById('notas-painel'), b = document.getElementById('notas-fab'); if (p) p.classList.remove('aberta'); if (b) b.setAttribute('aria-expanded', 'false'); }
@@ -8395,7 +8399,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-31.0312-divclique1";
+var VERSAO_LOCAL="2026-12-31.0322-divabre1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
