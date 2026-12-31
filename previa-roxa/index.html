@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-31.0251-printplanilha1">
+<meta name="pdv-versao" content="2026-12-31.0306-soprint1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1460,33 +1460,22 @@ function seloPlanilhaCabecalhoVelho() {
   return DIVP.data < limite.toISOString().slice(0, 10);
 }
 function seloConexaoPlanilhaHtml() {
+  /* So print (Chefe 31/12/2026 03:06): selo mostra o ultimo print lido. */
   var classe = 'fchip selo-planilha', texto;
-  if (DIVP.estado === 'erro') { classe += ' erro'; texto = '⇄ Planilha: sem conexão ⚠'; }
-  else if (DIVP.estado === 'sem') { classe += ' erro'; texto = '⇄ Planilha: sem leitura na fila ⚠'; }
+  if (DIVP.estado === 'erro') { classe += ' erro'; texto = '🖼 Print da planilha: sem conexão ⚠'; }
+  else if (DIVP.estado === 'sem') { classe += ' velha'; texto = '🖼 Nenhum print lido ainda — cole o print da planilha'; }
   else if (DIVP.estado === 'ok') {
     var velho = seloPlanilhaCabecalhoVelho();
-    var idade = seloPlanilhaCarimboIdadeMin();
-    var carimboParado = idade !== null && idade > 180;
-    var carimboAtrasado = idade !== null && idade > 60;
-    classe += carimboParado ? ' erro' : (velho || carimboAtrasado) ? ' velha' : ' ok';
-    var nomeArquivo = (typeof PONTE !== 'undefined' && PONTE.arquivoNome)
-      ? ponteNomeCurtoArquivo(PONTE.arquivoNome) : '';
-    texto = '⇄ ' + (nomeArquivo ? esc(nomeArquivo) + ' · verificada ' : 'Planilha verificada ')
-      + esc(seloPlanilhaCarimboHora() || seloPlanilhaLidaEm())
-      + (seloPlanilhaSalvaHora() ? ' · planilha salva ' + esc(seloPlanilhaSalvaHora()) : '')
+    classe += velho ? ' velha' : ' ok';
+    texto = '🖼 Último print lido ' + esc(seloPlanilhaLidaEm())
       + ' · ' + esc(DIVP.plantonista) + (DIVP.turno ? '/' + esc(DIVP.turno) : '')
-      + ' · sem mudança desde ' + esc(seloPlanilhaLidaEm())
       + ' · divergências ' + DIVP.lista.length
-      + ((typeof PONTE !== 'undefined' && PONTE.limpando) ? ' · limpando ' + PONTE.limpando + (PONTE.limpando === 1 ? ' linha antiga' : ' linhas antigas') : '')
-      + ((typeof PONTE !== 'undefined' && PONTE.aguardando) ? ' · ' + PONTE.aguardando + ' aprovado aguardando espelhar' : '')
-      + (carimboParado ? ' · verificação parada há ' + Math.floor(idade / 60) + 'h ⚠'
-        : carimboAtrasado ? ' · verificação atrasada ⚠'
-        : velho ? ' · cabeçalho de ' + esc(fmt(DIVP.data)) + ' ⚠' : ' ✓');
-  } else texto = '⇄ Planilha: verificando…';
+      + (velho ? ' · cabeçalho de ' + esc(fmt(DIVP.data)) + ' ⚠' : ' ✓');
+  } else texto = '🖼 Print da planilha: verificando…';
   var verif = DIVP.verificadoEm ? ' Última verificação: '
     + new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(DIVP.verificadoEm)) + '.' : '';
   return '<button type="button" class="' + classe + '" onclick="verificarConexaoPlanilha(this)"'
-    + ' title="Conexão com a planilha identificada pelo nome na pasta deste computador — toque para verificar agora.' + esc(verif) + '">'
+    + ' title="Método único: colar o print da planilha. Toque para verificar as divergências agora.' + esc(verif) + '">'
     + texto + '</button>';
 }
 async function verificarConexaoPlanilha(btn) {
@@ -1496,13 +1485,13 @@ async function verificarConexaoPlanilha(btn) {
   await carregarDivergencias(true);
   if (S.view === 'painel') render('painel');
   if (DIVP.estado === 'ok')
-    confirmacao('Planilha conectada ✓ Verificada ' + (seloPlanilhaCarimboHora() || seloPlanilhaLidaEm())
+    confirmacao('Último print lido ' + seloPlanilhaLidaEm()
       + ' · ' + DIVP.plantonista + (DIVP.turno ? '/' + DIVP.turno : '')
-      + ', sem mudança desde ' + seloPlanilhaLidaEm() + '. Divergências: ' + DIVP.lista.length + '.');
+      + '. Divergências: ' + DIVP.lista.length + '.');
   else if (DIVP.estado === 'sem')
-    erroConfirmacao('Sem leitura da planilha na fila da vigia. Nada foi alterado.');
+    erroConfirmacao('Nenhum print lido ainda. Cole o print da planilha.');
   else
-    erroConfirmacao('Sem conexão com a planilha agora. O painel segue com o que já estava guardado; tente de novo em instantes.');
+    erroConfirmacao('Sem conexão agora. O painel segue com o que já estava guardado; tente de novo em instantes.');
 }
 /* ===== Ponte da planilha pela pasta (Chefe 26/12/2026 20:48) =====
    O painel aberto no PC da recepção aponta UMA vez para a pasta onde mora
@@ -2018,36 +2007,12 @@ function ponteSuportada() {
 function pontePodeUsar() {
   return ponteSuportada() && !!S.token && typeof pode === 'function' && pode('painel');
 }
-function pontePlanilhaBotaoHtml() {
-  if (!pontePodeUsar()) return '';
-  if (PONTE.estado === 'sem-pasta')
-    return '<button type="button" class="fchip selo-planilha" onclick="ponteConectarPasta(this)"'
-      + ' title="Apontar uma vez para a pasta onde mora a planilha neste computador e identificar o arquivo pelo nome. O painel passa a ler e espelhar somente esse arquivo, sem depender de ninguém.">'
-      + '📁 Conectar pasta da planilha</button>';
-  if (PONTE.estado === 'escolher-arquivo')
-    return '<button type="button" class="fchip selo-planilha velha" onclick="ponteEscolherArquivoDeNovo(this)"'
-      + ' title="Pasta conectada, mas o arquivo da planilha ainda não foi identificado pelo nome. Toque para escolher qual arquivo é a planilha; depois disso o painel lê e espelha somente ele.">'
-      + '📁 Escolher arquivo da planilha</button>';
-  if (PONTE.estado === 'sem-arquivo')
-    return '<button type="button" class="fchip selo-planilha velha" onclick="ponteEscolherArquivoDeNovo(this)"'
-      + ' title="O arquivo identificado não está mais na pasta conectada. Toque para escolher o arquivo da planilha de novo.">'
-      + '📁 arquivo ' + esc(ponteNomeCurtoArquivo(PONTE.arquivoNome) || 'da planilha')
-      + ' não achado na pasta ⚠</button>';
-  if (PONTE.estado === 'reconectar' || PONTE.estado === 'erro')
-    return '<button type="button" class="fchip selo-planilha erro" onclick="ponteReconectarPasta(this)"'
-      + ' title="O navegador perdeu a permissão de leitura e escrita da pasta da planilha. Toque para reconectar.">'
-      + '📁 Reconectar pasta ⚠</button>';
-  if (PONTE.estado === 'conectado')
-    return '<button type="button" class="fchip selo-planilha" onclick="ponteTrocarPasta(this)"'
-      + ' title="Arquivo ' + esc(PONTE.arquivoNome) + ' identificado e lendo/espelhando sozinho. Toque para trocar a pasta neste computador (a identificação do arquivo é refeita).">'
-      + '📁 Trocar pasta</button>';
-  return ''; /* ainda conferindo: sem botão, o selo conta */
-}
+function pontePlanilhaBotaoHtml() { return ''; } /* So print (31/12 03:06) */
 /* ===== Print da planilha (Chefe 31/12/2026 02:51) =====
    Colar print (Ctrl+V), arrastar ou escolher imagem: OCR no navegador
    (Tesseract.js, pt-BR), previa do que foi lido pra conferir, e so com
    a confirmacao dele semeia — divergencias na Conferir divergencia,
-   decisao item a item so do dono. Ponte pela pasta segue como esta. */
+   decisao item a item so do dono. Metodo unico desde 31/12 03:06. */
 /*PRINT-PURO-INICIO*/
 function printNorm(s) {
   return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
@@ -2110,7 +2075,7 @@ function printParseTexto(texto) {
 var PRINT_PLANILHA = { aberto: false, lendo: false, dados: null, urlImagem: '' };
 function printPlanilhaBotaoHtml() {
   if (!S.token || typeof pode !== 'function' || !pode('painel')) return '';
-  return '<button type="button" class="fchip selo-planilha" onclick="printPlanilhaAbrir()"'
+  return '<button type="button" class="fchip selo-planilha ok" style="font-size:14px;padding:8px 14px" onclick="printPlanilhaAbrir()"'
     + ' title="Colar um print da planilha: o sistema le a imagem, mostra o que entendeu e aponta as divergencias.">'
     + '🖼 Colar print da planilha</button>';
 }
@@ -2556,6 +2521,7 @@ function pontePlanilhaParar() {
   PONTE.nomesPasta = [];
 }
 async function pontePlanilhaIniciar() {
+  return; /* So print (31/12 03:06): sem ciclo de leitura de arquivo. */
   if (PONTE.iniciado || !pontePodeUsar()) return;
   PONTE.iniciado = true;
   try {
@@ -4450,7 +4416,7 @@ function painel() {
   /* Categoria sem observacao aberta nao aparece (Chefe 21/12): nem card, nem filtro. */
   if (S.feed.cat && S.feed.cat !== 'divergencia' && !cont[S.feed.cat]) S.feed.cat = '';
   if (S.feed.cat === 'divergencia' && !DIVP.lista.length) S.feed.cat = '';
-  const chips = [seloConexaoPlanilhaHtml(), pontePlanilhaBotaoHtml(), printPlanilhaBotaoHtml()].filter(Boolean).concat(DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
+  const chips = [printPlanilhaBotaoHtml(), seloConexaoPlanilhaHtml()].filter(Boolean).concat(DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
     .concat(feedOrdemCategorias(ab).filter(k => cont[k] > 0).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
@@ -8425,7 +8391,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-31.0251-printplanilha1";
+var VERSAO_LOCAL="2026-12-31.0306-soprint1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
