@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-31.0306-soprint1">
+<meta name="pdv-versao" content="2026-12-31.0312-divclique1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -1484,10 +1484,13 @@ async function verificarConexaoPlanilha(btn) {
   if (S.view === 'painel') render('painel');
   await carregarDivergencias(true);
   if (S.view === 'painel') render('painel');
-  if (DIVP.estado === 'ok')
-    confirmacao('Último print lido ' + seloPlanilhaLidaEm()
+  if (DIVP.estado === 'ok') {
+    /* 31/12 03:12: apertar no selo abre a fila, nao so avisa. */
+    if (DIVP.lista.length) { feedChip('divergencia'); }
+    else confirmacao('Último print lido ' + seloPlanilhaLidaEm()
       + ' · ' + DIVP.plantonista + (DIVP.turno ? '/' + DIVP.turno : '')
-      + '. Divergências: ' + DIVP.lista.length + '.');
+      + '. Sem divergências.');
+  }
   else if (DIVP.estado === 'sem')
     erroConfirmacao('Nenhum print lido ainda. Cole o print da planilha.');
   else
@@ -3843,6 +3846,7 @@ function feedChip(k) {
   S.feed.cat = k;
   document.querySelectorAll('.fchip[data-cat]').forEach(c => c.classList.toggle('on', c.dataset.cat === k));
   const l = $('#feed-lista'); if (l) l.innerHTML = feedGruposHtml();
+  if (k === 'divergencia') { const g = document.querySelector('.div-grupo'); if (g) g.scrollIntoView({behavior:'smooth', block:'start'}); }
 }
 function limparFeed() { S.feed = {q:'', cat:''}; render('painel'); }
 function fecharNotas() { if (!S.notasAberto) return; S.notasAberto = false; const p = document.getElementById('notas-painel'), b = document.getElementById('notas-fab'); if (p) p.classList.remove('aberta'); if (b) b.setAttribute('aria-expanded', 'false'); }
@@ -8391,7 +8395,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-31.0306-soprint1";
+var VERSAO_LOCAL="2026-12-31.0312-divclique1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
