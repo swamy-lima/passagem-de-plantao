@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-31.0322-divabre1">
+<meta name="pdv-versao" content="2026-12-31.0337-antiduplicata1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -2714,6 +2714,7 @@ async function decidirDivergencia(btn, decisao) {
     : (d.tipo === 'so_planilha' ? 'Dar baixa: descartar o que está só na planilha, sem lançar no sistema.'
       : 'Dar baixa: marcar como resolvida no sistema (fica no histórico).');
   if (!await confirmar(texto + '\n\nItem: ' + nome + '\n\nConfirmar?')) return;
+  if (card0 && card0.querySelectorAll) card0.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
   try {
     var r = await api('planilhaDecidir', { chave: d.chave, decisao: decisao, hash: DIVP.hash });
     var card = btn && btn.closest ? btn.closest('.div-item') : null;
@@ -2836,7 +2837,7 @@ let cacheAt = 0, carregando = null, assinatura = '';
 const TTL = 60000;
 function assinar() { let h = S.itens.length * 31 + S.turnos.length; for (const i of S.itens) h = (h * 33 + i.id.length + String(i.descricao || '').length * 7 + String(i.apto || '').length * 13 + (i.status === 'aberto' ? 7 : 13)) % 1e9; return h + ':' + (S.caixaMovs||[]).length + ':' + (S.caixaMovs||[]).reduce((a,m)=>a+Number(m.valor||0),0) + ':' + S.users.length + ':' + S.tipos.length + ':' + (S.notaEm || '') + ':' + (S.nota ? S.nota.length : 0) + ':' + (S.layoutEm || '') + ':' + (S.fotoEm || '') + ':' + S.fotos.map(f => f.login + f.foto.length).join(','); }
 function aplicarDados(d) {
-  S.turnos = d.turnos || []; S.caixaMovs = d.caixaMovimentacoes || d.caixaMovs || []; S.itens = d.itens || []; S.tipos = d.tipos || []; S.users = d.usuarios || []; if (d.eu) S.eu = d.eu;
+  S.turnos = d.turnos || []; S.caixaMovs = d.caixaMovimentacoes || d.caixaMovs || []; S.itens = [...new Map((d.itens || []).map(i => [i.id, i])).values()]; S.tipos = d.tipos || []; S.users = d.usuarios || []; if (d.eu) S.eu = d.eu;
   Object.keys(CAT).forEach(k => { if (!(k in CAT0)) delete CAT[k]; });
   S.tipos.forEach(t => CAT[t.id] = [t.nome, t.cor || '#6B46C1']);
   adotarNota(d);
@@ -4550,7 +4551,8 @@ async function salvarNovoRegistro(e, outro) {
   try {
     const rAdd = await api('addItem', {item, idempotencyKey:item.id});
     if (rAdd && rAdd.id) item.id = rAdd.id; /* id do servidor: Resolver acha o item */
-    S.itens.push(item); tocarCache();
+    if (rAdd && rAdd.duplicado) { botoes.forEach(b => { if (b) b.disabled = false; }); toast('Esse registro já existe em aberto. Não duplicou.'); return; }
+    if (!S.itens.some(i => i.id === item.id)) S.itens.push(item); tocarCache();
     if (!S.itens.some(i => i.id === item.id)) throw new Error('o registro não apareceu no feed');
     if (outro) {
       $('#nr-ds').value = ''; $('#nr-ap').value = '';
@@ -4679,7 +4681,7 @@ async function enviar(e) {
   const resolver = [...f.querySelectorAll('.res:checked')].map(c => c.value);
   try { const rTurno = await api('saveTurno', {turno:t, itens, resolver});
     if (rTurno && Array.isArray(rTurno.itensIds)) itens.forEach((it, ix) => { if (rTurno.itensIds[ix]) it.id = rTurno.itensIds[ix]; });
-    S.turnos.push(t); S.itens.push(...itens);
+    if (!S.turnos.some(x => x.id === t.id)) S.turnos.push(t); itens.forEach(it => { if (!S.itens.some(i => i.id === it.id)) S.itens.push(it); });
     const ids = new Set(resolver);
     for (const i of S.itens) if (ids.has(i.id)) Object.assign(i, {status:'resolvido', resolvido_em:now, resolvido_por:t.plantonista});
     tocarCache(); S.user = t.plantonista; S.stage = []; if (!S.turnos.some(x => x.id === t.id)) throw new Error('a passagem não apareceu nos registros'); confirmacao('Passagem salva e conferida.'); go('painel');
@@ -6840,7 +6842,7 @@ async function criarPendenciaDoAlerta(data, x, btn) {
   try {
     const rAdd2 = await api('addItem', {item, idempotencyKey:item.id});
     if (rAdd2 && rAdd2.id) item.id = rAdd2.id;
-    S.itens.push(item); tocarCache(); marcarPassado(chaveAlerta(data, x));
+    if (!S.itens.some(i => i.id === item.id)) S.itens.push(item); tocarCache(); marcarPassado(chaveAlerta(data, x));
     if (btn) btn.textContent = 'Passado para o próximo turno ✓';
     if (S.itens.some(i => i.id === item.id)) confirmacao('Pendência criada para o próximo turno (' + cat(item.categoria)[0] + ').');
     return true;
@@ -8399,7 +8401,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-31.0322-divabre1";
+var VERSAO_LOCAL="2026-12-31.0337-antiduplicata1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
