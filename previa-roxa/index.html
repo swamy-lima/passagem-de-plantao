@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Passagem de Plantão · Hotel Praia Ponta D'Areia</title>
-<meta name="pdv-versao" content="2026-12-27.0034-p0decisao1">
+<meta name="pdv-versao" content="2026-12-31.0251-printplanilha1">
 <style id="sem-piscar-login">/* Chefe 24/12 20:36: Ctrl+Shift+R piscava login antes do painel.
    Sessao guardada nesta URL: formulario nasce escondido e so "Entrando..."
    aparece ate validar; telaLogin() remove a classe se expirar/falhar. */
@@ -2043,6 +2043,231 @@ function pontePlanilhaBotaoHtml() {
       + '📁 Trocar pasta</button>';
   return ''; /* ainda conferindo: sem botão, o selo conta */
 }
+/* ===== Print da planilha (Chefe 31/12/2026 02:51) =====
+   Colar print (Ctrl+V), arrastar ou escolher imagem: OCR no navegador
+   (Tesseract.js, pt-BR), previa do que foi lido pra conferir, e so com
+   a confirmacao dele semeia — divergencias na Conferir divergencia,
+   decisao item a item so do dono. Ponte pela pasta segue como esta. */
+/*PRINT-PURO-INICIO*/
+function printNorm(s) {
+  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+var PRINT_SECOES = [
+  [/^informac/, 'informacao'], [/^pendenc/, 'pendencia'],
+  [/repassar para a chefia/, 'chefia'], [/^maleiro/, 'maleiro'],
+  [/^enxoval/, 'enxoval'], [/^encomenda/, 'encomenda'],
+  [/^auditoria/, 'informacao']
+];
+function printCategoriaSecao(linha) {
+  var n = printNorm(linha);
+  if (n.length > 60) return null;
+  for (var i = 0; i < PRINT_SECOES.length; i++)
+    if (PRINT_SECOES[i][0].test(n)) return PRINT_SECOES[i][1];
+  return null;
+}
+function printExtrairApto(descricao) {
+  var inicio = String(descricao).match(/^\s*(\d{3})\s*[-—–]/);
+  if (inicio) return inicio[1];
+  var apt = String(descricao).match(/\bapt\.?\s*(\d{3})\b/i)
+    || String(descricao).match(/\bapto\s+(\d{3})\b/i);
+  return apt ? apt[1] : '';
+}
+function printParseTexto(texto) {
+  var linhas = String(texto || '').split(/\r?\n/)
+    .map(function (l) { return l.replace(/\s+/g, ' ').trim(); })
+    .filter(Boolean);
+  var plantonista = '', data = '', turno = '', caixa = '';
+  var itens = [], categoria = null, vistos = {};
+  linhas.forEach(function (linha) {
+    var n = printNorm(linha);
+    if (/passagem de plantao/.test(n) && n.length < 30) return;
+    if (/^plantonista\b/.test(n) && /data/.test(n)) return;
+    var mData = linha.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (!data && mData && linha.length < 60 && !/caixa/i.test(linha)) {
+      data = mData[3] + '-' + mData[2].padStart(2, '0') + '-' + mData[1].padStart(2, '0');
+      turno = /noturno/i.test(linha) ? 'Noturno' : /diurno/i.test(linha) ? 'Diurno' : '';
+      plantonista = linha.replace(mData[0], ' ')
+        .replace(/noturno|diurno/gi, ' ').replace(/[^A-Za-zÀ-ÿ ]/g, ' ')
+        .replace(/\s+/g, ' ').trim();
+      return;
+    }
+    if (/caixa do dia/.test(n)) { caixa = linha; return; }
+    var secao = printCategoriaSecao(linha);
+    if (secao) { categoria = secao; return; }
+    if (!categoria) return;
+    if (linha.replace(/[^A-Za-zÀ-ÿ0-9]/g, '').length < 4) return;
+    var chave = printNorm(linha);
+    if (vistos[chave]) return;
+    vistos[chave] = 1;
+    itens.push({ categoria: categoria, apto: printExtrairApto(linha),
+      descricao: linha, celula: 'print' });
+  });
+  return { plantonista: plantonista, data: data, turno: turno,
+    caixa: caixa, itens: itens };
+}
+/*PRINT-PURO-FIM*/
+var PRINT_PLANILHA = { aberto: false, lendo: false, dados: null, urlImagem: '' };
+function printPlanilhaBotaoHtml() {
+  if (!S.token || typeof pode !== 'function' || !pode('painel')) return '';
+  return '<button type="button" class="fchip selo-planilha" onclick="printPlanilhaAbrir()"'
+    + ' title="Colar um print da planilha: o sistema le a imagem, mostra o que entendeu e aponta as divergencias.">'
+    + '🖼 Colar print da planilha</button>';
+}
+function printPlanilhaFechar() {
+  PRINT_PLANILHA.aberto = false; PRINT_PLANILHA.lendo = false;
+  PRINT_PLANILHA.dados = null;
+  if (PRINT_PLANILHA.urlImagem) URL.revokeObjectURL(PRINT_PLANILHA.urlImagem);
+  PRINT_PLANILHA.urlImagem = '';
+  document.removeEventListener('paste', printPlanilhaColar, true);
+  var m = document.getElementById('modal-print-planilha');
+  if (m) m.remove();
+}
+function printPlanilhaColar(e) {
+  if (!PRINT_PLANILHA.aberto) return;
+  var itens = (e.clipboardData && e.clipboardData.items) || [];
+  for (var i = 0; i < itens.length; i++) {
+    if (itens[i].type && itens[i].type.indexOf('image') === 0) {
+      e.preventDefault();
+      printPlanilhaLer(itens[i].getAsFile());
+      return;
+    }
+  }
+}
+function printPlanilhaAbrir() {
+  if (PRINT_PLANILHA.aberto) return;
+  PRINT_PLANILHA.aberto = true;
+  var fundo = document.createElement('div');
+  fundo.className = 'modal-fundo'; fundo.id = 'modal-print-planilha';
+  fundo.style.zIndex = '89';
+  fundo.innerHTML = '<div class="modal-card" role="dialog" aria-modal="true"'
+    + ' aria-label="Colar print da planilha" style="width:min(640px,100%);max-height:92vh;overflow:auto">'
+    + '<h3>Colar print da planilha</h3>'
+    + '<p class="meta">Cole a imagem com <b>Ctrl+V</b>, arraste pra ca ou escolha o arquivo.'
+    + ' O sistema le o print, mostra o que entendeu e so aponta divergencia depois que voce confirmar.</p>'
+    + '<div id="print-area" style="border:2px dashed #999;border-radius:12px;padding:22px;text-align:center">'
+    + 'Solte o print aqui ou <label style="text-decoration:underline;cursor:pointer">escolha a imagem'
+    + '<input id="print-arquivo" type="file" accept="image/*" style="display:none"></label></div>'
+    + '<div id="print-status" class="meta" style="margin-top:10px"></div>'
+    + '<div id="print-previa"></div>'
+    + '<div class="modal-acoes"><button type="button" class="btn ghost" id="print-cancelar">Cancelar</button></div>'
+    + '</div>';
+  document.body.appendChild(fundo);
+  document.addEventListener('paste', printPlanilhaColar, true);
+  fundo.onclick = function (e) { if (e.target === fundo) printPlanilhaFechar(); };
+  fundo.querySelector('#print-cancelar').onclick = printPlanilhaFechar;
+  fundo.querySelector('#print-arquivo').onchange = function (e) {
+    if (e.target.files && e.target.files[0]) printPlanilhaLer(e.target.files[0]);
+  };
+  var area = fundo.querySelector('#print-area');
+  area.ondragover = function (e) { e.preventDefault(); };
+  area.ondrop = function (e) {
+    e.preventDefault();
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) printPlanilhaLer(f);
+  };
+}
+function printPlanilhaStatus(txt) {
+  var el = document.getElementById('print-status');
+  if (el) el.textContent = txt;
+}
+function printCarregarOcr() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise(function (resolve, reject) {
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    s.onload = resolve;
+    s.onerror = function () { reject(new Error('ocr')); };
+    document.head.appendChild(s);
+  });
+}
+async function printPlanilhaLer(arquivo) {
+  if (!arquivo || PRINT_PLANILHA.lendo) return;
+  PRINT_PLANILHA.lendo = true;
+  printPlanilhaStatus('Lendo o print… a primeira vez demora um pouco.');
+  try {
+    await printCarregarOcr();
+    if (PRINT_PLANILHA.urlImagem) URL.revokeObjectURL(PRINT_PLANILHA.urlImagem);
+    PRINT_PLANILHA.urlImagem = URL.createObjectURL(arquivo);
+    var worker = await Tesseract.createWorker('por', 1, {
+      logger: function (m) {
+        if (m.status === 'recognizing text')
+          printPlanilhaStatus('Lendo o print… ' + Math.round((m.progress || 0) * 100) + '%');
+      }
+    });
+    await worker.setParameters({ tessedit_pageseg_mode: '4' });
+    var r = await worker.recognize(PRINT_PLANILHA.urlImagem);
+    await worker.terminate();
+    var dados = printParseTexto(r && r.data ? r.data.text : '');
+    PRINT_PLANILHA.dados = dados;
+    printPlanilhaStatus(dados.itens.length
+      ? 'Li ' + dados.itens.length + ' itens. Confira abaixo e desmarque o que estiver errado.'
+      : 'Nao achei itens nesse print. Tente um print maior, so da planilha.');
+    printPlanilhaPrevia(dados);
+  } catch (e) {
+    printPlanilhaStatus('Nao consegui ler a imagem agora. Confira a internet e tente de novo — nada foi alterado.');
+  } finally { PRINT_PLANILHA.lendo = false; }
+}
+function printPlanilhaPrevia(dados) {
+  var el = document.getElementById('print-previa');
+  if (!el) return;
+  var linhas = dados.itens.map(function (i, idx) {
+    return '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px">'
+      + '<input type="checkbox" data-print-item="' + idx + '" checked style="margin-top:4px">'
+      + '<span><b>' + esc(i.categoria) + '</b> · ' + esc(i.descricao) + '</span></label>';
+  }).join('');
+  el.innerHTML = '<div style="margin-top:12px">'
+    + '<p class="meta">Confira o cabecalho lido (corrija se o OCR errou):</p>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    + '<input id="print-plantonista" value="' + esc(dados.plantonista || '') + '" placeholder="Plantonista" style="flex:2;min-width:120px">'
+    + '<input id="print-data" type="date" value="' + esc(dados.data || '') + '" style="flex:1;min-width:130px">'
+    + '<select id="print-turno" style="flex:1;min-width:110px">'
+    + '<option value="">Turno…</option>'
+    + '<option' + (dados.turno === 'Diurno' ? ' selected' : '') + '>Diurno</option>'
+    + '<option' + (dados.turno === 'Noturno' ? ' selected' : '') + '>Noturno</option></select></div>'
+    + (dados.caixa ? '<p class="meta">' + esc(dados.caixa) + '</p>' : '')
+    + linhas
+    + (dados.itens.length
+      ? '<div class="modal-acoes"><button type="button" class="btn" id="print-confirmar">'
+        + 'Confirmar leitura e apontar divergencias</button></div>' : '')
+    + '</div>';
+  var btn = el.querySelector('#print-confirmar');
+  if (btn) btn.onclick = printPlanilhaConfirmar;
+}
+async function printPlanilhaConfirmar() {
+  var dados = PRINT_PLANILHA.dados;
+  if (!dados) return;
+  var marcados = {};
+  document.querySelectorAll('[data-print-item]').forEach(function (c) {
+    if (c.checked) marcados[c.dataset.printItem] = 1;
+  });
+  var itens = dados.itens.filter(function (_, idx) { return marcados[idx]; });
+  if (!itens.length) { printPlanilhaStatus('Nenhum item marcado.'); return; }
+  dados.plantonista = (document.getElementById('print-plantonista') || {}).value || dados.plantonista;
+  dados.data = (document.getElementById('print-data') || {}).value || dados.data;
+  dados.turno = (document.getElementById('print-turno') || {}).value || dados.turno;
+  if (!dados.plantonista || !dados.data || !dados.turno) {
+    printPlanilhaStatus('Complete plantonista, data e turno na previa antes de confirmar.');
+    return;
+  }
+  var btn = document.getElementById('print-confirmar');
+  if (btn) btn.disabled = true;
+  printPlanilhaStatus('Semeando leitura e apontando divergencias…');
+  try {
+    var r = await api('planilhaPrintLeitura', { snapshot: {
+      plantonista: dados.plantonista, data: dados.data, turno: dados.turno,
+      lidoEm: new Date().toISOString(), itens: itens } });
+    printPlanilhaFechar();
+    DIVP.chave = '';
+    await carregarDivergencias(true);
+    if (S.view === 'painel') render('painel');
+    confirmacao('Print lido ✓ ' + (r.itens || itens.length) + ' itens semeados. Divergencias: '
+      + DIVP.lista.length + ' — decida item a item na Conferir divergencia.');
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    printPlanilhaStatus('Nao semeou: ' + ((e && e.message) || 'erro') + ' Nada foi alterado.');
+  }
+}
 function ponteMudarEstado(estado) {
   if (PONTE.estado === estado) return;
   PONTE.estado = estado;
@@ -2206,7 +2431,7 @@ async function ponteCiclo() {
       PONTE.ultimoSinalEm = Date.now();
       /* Candidata: NÃO marca a chave — o próximo ciclo reenvia a mesma
          leitura para o servidor confirmar (duas leituras iguais semeiam). */
-      if (!r || r.estado !== 'candidata') PONTE.ultimaChave = chave;
+      if (!r || (r.estado !== 'candidata' && r.estado !== 'barrado')) PONTE.ultimaChave = chave;
       ponteMudarEstado('conectado');
       DIVP.chave = '';
       await carregarDivergencias(true);
@@ -2236,7 +2461,7 @@ async function ponteRelendoAposDesfazer(escolhido) {
       arquivoNome: escolhido.name,
       arquivoSalvoEm: new Date(arquivo.lastModified).toISOString() });
     PONTE.ultimoSinalEm = Date.now();
-    PONTE.ultimaChave = (!r || r.estado !== 'candidata')
+    PONTE.ultimaChave = (!r || (r.estado !== 'candidata' && r.estado !== 'barrado'))
       ? ponteChaveArquivo(escolhido.name, arquivo.lastModified, arquivo.size) : '';
     DIVP.chave = '';
     await carregarDivergencias(true);
@@ -4225,7 +4450,7 @@ function painel() {
   /* Categoria sem observacao aberta nao aparece (Chefe 21/12): nem card, nem filtro. */
   if (S.feed.cat && S.feed.cat !== 'divergencia' && !cont[S.feed.cat]) S.feed.cat = '';
   if (S.feed.cat === 'divergencia' && !DIVP.lista.length) S.feed.cat = '';
-  const chips = [seloConexaoPlanilhaHtml(), pontePlanilhaBotaoHtml()].filter(Boolean).concat(DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
+  const chips = [seloConexaoPlanilhaHtml(), pontePlanilhaBotaoHtml(), printPlanilhaBotaoHtml()].filter(Boolean).concat(DIVP.lista.length ? [`<button type="button" class="fchip${S.feed.cat === 'divergencia' ? ' on' : ''}" data-cat="divergencia" style="--chip:#6F9A2F;--chip-pastel:#EFF6DC;--chip-escuro:#4C6B1E;--chip-fim:#93B84B" onclick="feedChip('divergencia')">⇄ Conferir divergência<span class="cont">${DIVP.lista.length}</span></button>`] : []).concat([`<button type="button" class="fchip${!S.feed.cat ? ' on' : ''}" data-cat="" onclick="feedChip('')">Todas<span class="cont">${reais.length}</span></button>`])
     .concat(feedOrdemCategorias(ab).filter(k => cont[k] > 0).map(k =>
       `<button type="button" class="fchip${S.feed.cat === k ? ' on' : ''}" data-cat="${esc(k)}" style="--chip:${feedVisual(k)[0]};--chip-pastel:${feedVisual(k)[1]};--chip-escuro:${feedVisual(k)[2]};--chip-fim:${feedVisual(k)[4]||feedVisual(k)[0]}" onclick="feedChip('${esc(k)}')"><i style="background:linear-gradient(135deg,${feedVisual(k)[0]},${feedVisual(k)[4]||feedVisual(k)[0]})"></i>${esc(feedNome(k))}<span class="cont">${cont[k]}</span></button>`))
 ;
@@ -8200,7 +8425,7 @@ aplicar();
    por versao. Dispensar no x pausa ate interagir de novo e parar outra vez. */
 (function(){
 "use strict";
-var VERSAO_LOCAL="2026-12-27.0034-p0decisao1";
+var VERSAO_LOCAL="2026-12-31.0251-printplanilha1";
 var INTERVALO=5*60*1000, MINIMO=60*1000, PARADO=60*1000, RETENTAR=15*1000;
 var ultimaVerificacao=0, etagBase=null, aviso=null, verificando=false;
 var pendente=null, ultimaInteracao=Date.now(), dispensada=null, timerRetentar=null;
